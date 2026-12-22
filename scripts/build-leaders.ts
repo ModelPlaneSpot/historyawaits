@@ -209,6 +209,7 @@ const CURRENT_LEADERS: Record<string, Partial<Leader>> = {
   MAR: { headOfGovernment: 'Fatima Ezzahra El Mansouri' }, // Sep 29, 2026
   ROU: { headOfGovernment: 'Luca Niculescu' }, // Oct 20, 2026
   UKR: { headOfGovernment: 'Serhii Koretskyi' }, // Jul 16, 2026
+  BIH: { headOfState: 'Željka Cvijanović & Denis Bećirović & Darijana Filipović' }, // took office Nov 16, 2026
 }
 
 type Row = Record<string, string>

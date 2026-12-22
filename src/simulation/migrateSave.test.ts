@@ -37,3 +37,16 @@ describe('migrateSave', () => {
     expect(migrateSave(current).entities.FRA.government.headOfState).toBe('France Military Council')
   })
 })
+
+describe('migrateSave: parties', () => {
+  it('replaces the old generated parties with the real ones', () => {
+    const save = produce(createNewGame('USA'), (d) => {
+      d.entities.DEU.parties = [
+        { id: 'party-0', name: 'Progressive Front', ideology: { economicLeft: 50, socialLiberal: 50, nationalism: 50 }, approval: 55, ruling: true },
+        { id: 'party-1', name: 'National Unity', ideology: { economicLeft: 50, socialLiberal: 50, nationalism: 50 }, approval: 16, ruling: false },
+      ]
+    })
+    const migrated = migrateSave(save)
+    expect(migrated.entities.DEU.parties[0].name).toMatch(/Christian Democratic Union/)
+  })
+})

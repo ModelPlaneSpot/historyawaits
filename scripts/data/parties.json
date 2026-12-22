@@ -1,0 +1,5921 @@
+{
+  "AFG": {
+    "system": "none",
+    "parties": [],
+    "note": "Taliban rule: political parties are banned."
+  },
+  "AGO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Popular Movement for the Liberation of Angola (MPLA)",
+        "seatShare": 56.4,
+        "ruling": true
+      },
+      {
+        "name": "National Union for the Total Independence of Angola (UNITA)",
+        "seatShare": 40.9,
+        "ruling": false
+      },
+      {
+        "name": "Social Renewal Party (PRS)",
+        "seatShare": 0.9,
+        "ruling": false
+      },
+      {
+        "name": "Angolan National Liberation Front (FNLA)",
+        "seatShare": 0.9,
+        "ruling": false
+      },
+      {
+        "name": "Humanist Party of Angola (PHA)",
+        "seatShare": 0.9,
+        "ruling": false
+      }
+    ],
+    "source": "August 2022 parliamentary election"
+  },
+  "ALB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Socialist Party of Albania (PS)",
+        "seatShare": 59.3,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Party - Alliance for a Greater Albania (PD-ASHM)",
+        "seatShare": 35.7,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party of Albania (PSD)",
+        "seatShare": 2.1,
+        "ruling": false
+      },
+      {
+        "name": "Opportunity Party (MUNDESIA)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Together Movement (BASHKE)",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Albania Becomes Initiative (NISMA-SHB)",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "May 2025 parliamentary election"
+  },
+  "AND": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democrats for Andorra (DA) and its allies",
+        "seatShare": 60.7,
+        "ruling": true
+      },
+      {
+        "name": "Concordia (Concòrdia) and its allies",
+        "seatShare": 17.9,
+        "ruling": false
+      },
+      {
+        "name": "Andorra Forward (Andorra Endavant)",
+        "seatShare": 10.7,
+        "ruling": false
+      },
+      {
+        "name": "Social Democrat Party (PS) - Social Democracy and Progress (SDP)",
+        "seatShare": 10.7,
+        "ruling": false
+      }
+    ],
+    "source": "April 2023 parliamentary election"
+  },
+  "ARE": {
+    "system": "none",
+    "parties": [],
+    "note": "Federal monarchy: no political parties; the Federal National Council is partly appointed."
+  },
+  "ARG": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Freedom Advances (LLA)",
+        "seatShare": 50.4,
+        "ruling": true
+      },
+      {
+        "name": "Homeland Force Coalition",
+        "seatShare": 37,
+        "ruling": false
+      },
+      {
+        "name": "United Provinces Coalition",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Workers’ Left Front - Unity",
+        "seatShare": 2.4,
+        "ruling": false
+      },
+      {
+        "name": "Federal Innovation Coalition",
+        "seatShare": 2.4,
+        "ruling": false
+      },
+      {
+        "name": "Let’s defend Córdoba",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "For San Juan",
+        "seatShare": 0.8,
+        "ruling": false
+      }
+    ],
+    "source": "October 2025 parliamentary election"
+  },
+  "ARM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Civil Contract Party",
+        "seatShare": 61,
+        "ruling": true
+      },
+      {
+        "name": "\"Strong Armenia\" Alliance",
+        "seatShare": 27.6,
+        "ruling": false
+      },
+      {
+        "name": "Armenia Alliance",
+        "seatShare": 11.4,
+        "ruling": false
+      }
+    ],
+    "source": "June 2026 parliamentary election"
+  },
+  "ATG": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Antigua and Barbuda Labour Party (ABLP)",
+        "seatShare": 88.2,
+        "ruling": true
+      },
+      {
+        "name": "United Progressive Party (UPP)",
+        "seatShare": 5.9,
+        "ruling": false
+      },
+      {
+        "name": "Barbuda People's Movement (BPM)",
+        "seatShare": 5.9,
+        "ruling": false
+      }
+    ],
+    "source": "April 2026 parliamentary election"
+  },
+  "AUS": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Australian Labor Party (ALP)",
+        "seatShare": 62.7,
+        "ruling": true
+      },
+      {
+        "name": "Liberal National coalition",
+        "seatShare": 28.7,
+        "ruling": false
+      },
+      {
+        "name": "The Greens",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Centre Alliance",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Katter's Australian Party (KAP)",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "May 2025 parliamentary election"
+  },
+  "AUT": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Freedom Party (FPÖ)",
+        "seatShare": 31.1,
+        "ruling": false
+      },
+      {
+        "name": "People's Party (ÖVP)",
+        "seatShare": 27.9,
+        "ruling": true
+      },
+      {
+        "name": "Social Democratic Party (SPÖ)",
+        "seatShare": 22.4,
+        "ruling": false
+      },
+      {
+        "name": "NEOS",
+        "seatShare": 9.8,
+        "ruling": false
+      },
+      {
+        "name": "Greens",
+        "seatShare": 8.7,
+        "ruling": false
+      }
+    ],
+    "source": "September 2024 parliamentary election"
+  },
+  "AZE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "New Azerbaidjan Party (YAP)",
+        "seatShare": 54.4,
+        "ruling": true
+      },
+      {
+        "name": "Civic Solidarity Party (VHP)",
+        "seatShare": 2.4,
+        "ruling": false
+      },
+      {
+        "name": "Justice, Law and Democracy Party",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Great Azerbaijan Party",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Reform Party",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Great Creation Party (BQP)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Republican Alternative Party",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Motherland Party (AVP)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Azerbaijan National Independence Party",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "National Front Party",
+        "seatShare": 0.8,
+        "ruling": false
+      }
+    ],
+    "source": "September 2024 parliamentary election"
+  },
+  "BDI": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Council for the Defense of Democracy - Front for the Defense of Democracy (CNDD-FDD)",
+        "seatShare": 97.3,
+        "ruling": true
+      },
+      {
+        "name": "Twas",
+        "seatShare": 2.7,
+        "ruling": false
+      }
+    ],
+    "source": "June 2025 parliamentary election"
+  },
+  "BEL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "New Flemish Alliance (N-VA)",
+        "seatShare": 16,
+        "ruling": true
+      },
+      {
+        "name": "Vlaams Belang (Flemish Interest)",
+        "seatShare": 13.3,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Reform (MR)",
+        "seatShare": 13.3,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Party in Wallonia (PS)",
+        "seatShare": 10.7,
+        "ruling": false
+      },
+      {
+        "name": "Workers' Party of Belgium (PTB*PVDA)",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "LES ENGAGÉS",
+        "seatShare": 9.3,
+        "ruling": false
+      },
+      {
+        "name": "Vooruit",
+        "seatShare": 8.7,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democratic and Flemish (CD&V)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Open vld",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "GROEN (Flemish green party)",
+        "seatShare": 4,
+        "ruling": false
+      }
+    ],
+    "source": "June 2024 parliamentary election"
+  },
+  "BEN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Progressive Union for Renewal",
+        "seatShare": 55,
+        "ruling": true
+      },
+      {
+        "name": "Republican Bloc (BR)",
+        "seatShare": 45,
+        "ruling": false
+      }
+    ],
+    "source": "January 2026 parliamentary election"
+  },
+  "BFA": {
+    "system": "none",
+    "parties": [],
+    "note": "Military rule: political parties were dissolved in 2025."
+  },
+  "BGD": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Bangladesh Nationalist Party (BNP)",
+        "seatShare": 70.5,
+        "ruling": true
+      },
+      {
+        "name": "Jamaat-e-Islami (JIB)",
+        "seatShare": 22.8,
+        "ruling": false
+      },
+      {
+        "name": "National Citizen Party (NCP)",
+        "seatShare": 2,
+        "ruling": false
+      }
+    ],
+    "source": "February 2026 parliamentary election"
+  },
+  "BGR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Progressive Bulgaria",
+        "seatShare": 54.6,
+        "ruling": true
+      },
+      {
+        "name": "Citizens for European Development of Bulgaria Party (GERB) - Union of Democratic Forces (UDF)",
+        "seatShare": 16.3,
+        "ruling": false
+      },
+      {
+        "name": "We Continue the Change - Democratic Bulgaria",
+        "seatShare": 15.4,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Rights and Freedoms (DPS)",
+        "seatShare": 8.8,
+        "ruling": false
+      },
+      {
+        "name": "Revival (Vuzrazhdane)",
+        "seatShare": 5,
+        "ruling": false
+      }
+    ],
+    "source": "April 2026 parliamentary election"
+  },
+  "BHR": {
+    "system": "summary",
+    "parties": [],
+    "note": "Political parties are banned; members sit as independents or for \"political societies\"."
+  },
+  "BHS": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Progressive Liberal Party (PLP)",
+        "seatShare": 80.5,
+        "ruling": true
+      },
+      {
+        "name": "Free National Movement (FNM)",
+        "seatShare": 19.5,
+        "ruling": false
+      }
+    ],
+    "source": "May 2026 parliamentary election"
+  },
+  "BIH": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Party of Democratic Action (SDA)",
+        "seatShare": 21.4,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party of Bosnia and Herzegovina (SDP)",
+        "seatShare": 11.9,
+        "ruling": false
+      },
+      {
+        "name": "HDZ BiH, HSS, HSP BiH, HKDU, HSPAS, HDU, HSPHB, HRAST",
+        "seatShare": 9.5,
+        "ruling": true
+      },
+      {
+        "name": "Party for Bosnia-Herzegovina (SBiH)",
+        "seatShare": 7.1,
+        "ruling": false
+      },
+      {
+        "name": "Safe Srpska Movement (PSS, PDP, NPSP)",
+        "seatShare": 4.8,
+        "ruling": false
+      },
+      {
+        "name": "Serb Democratic Party (SDS)",
+        "seatShare": 4.8,
+        "ruling": false
+      },
+      {
+        "name": "People and Justice (NAROD I PRAVDA)",
+        "seatShare": 4.8,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Front (DF) - Civic Alliance (GS)",
+        "seatShare": 4.8,
+        "ruling": false
+      },
+      {
+        "name": "Croatian Five HDZ 1990, HRS, HNP, HDS, HSS",
+        "seatShare": 2.4,
+        "ruling": false
+      },
+      {
+        "name": "NES, PDA and Naprijed – For European BiH together",
+        "seatShare": 2.4,
+        "ruling": false
+      }
+    ],
+    "source": "October 2026 parliamentary election"
+  },
+  "BLR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Belaya Rus party",
+        "seatShare": 46.4,
+        "ruling": true
+      },
+      {
+        "name": "Republican Party of Labour and Justice",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Communist Party of Belarus",
+        "seatShare": 6.4,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Democratic Party of Belarus",
+        "seatShare": 3.6,
+        "ruling": false
+      }
+    ],
+    "source": "February 2024 parliamentary election"
+  },
+  "BLZ": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's United Party (PUP)",
+        "seatShare": 83.9,
+        "ruling": true
+      },
+      {
+        "name": "United Democratic Party (UDP)",
+        "seatShare": 16.1,
+        "ruling": false
+      }
+    ],
+    "source": "March 2025 parliamentary election"
+  },
+  "BOL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Christian Democratic Party (PDC)",
+        "seatShare": 37.7,
+        "ruling": true
+      },
+      {
+        "name": "LIBRE",
+        "seatShare": 30,
+        "ruling": false
+      },
+      {
+        "name": "Unity",
+        "seatShare": 20,
+        "ruling": false
+      },
+      {
+        "name": "Popular Alliance",
+        "seatShare": 6.2,
+        "ruling": false
+      },
+      {
+        "name": "Autonomy for Bolivia – Súmate (APB-Súmate)",
+        "seatShare": 3.8,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Socialism (MAS-IPSP)",
+        "seatShare": 1.5,
+        "ruling": false
+      },
+      {
+        "name": "Yuqui Bia Recuate Indigenous Council (BIA-YUQUI)",
+        "seatShare": 0.8,
+        "ruling": false
+      }
+    ],
+    "source": "August 2025 parliamentary election"
+  },
+  "BRA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Liberal Party (PL)",
+        "seatShare": 23.8,
+        "ruling": false
+      },
+      {
+        "name": "Workers' Party (PT)",
+        "seatShare": 13.9,
+        "ruling": true
+      },
+      {
+        "name": "Brazil Union (União)",
+        "seatShare": 8.5,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (PSD)",
+        "seatShare": 8.5,
+        "ruling": false
+      },
+      {
+        "name": "Progressive Party (PP)",
+        "seatShare": 8.1,
+        "ruling": false
+      },
+      {
+        "name": "Republicans (Republicanos)",
+        "seatShare": 8.1,
+        "ruling": false
+      },
+      {
+        "name": "Brazilian Democratic Movement (MDB)",
+        "seatShare": 7.1,
+        "ruling": false
+      },
+      {
+        "name": "Podemos (PODE)",
+        "seatShare": 5.1,
+        "ruling": false
+      },
+      {
+        "name": "Brazilian Socialist Party (PSB)",
+        "seatShare": 3,
+        "ruling": false
+      },
+      {
+        "name": "Socialism and Liberty Party (PSOL)",
+        "seatShare": 2.8,
+        "ruling": false
+      }
+    ],
+    "source": "October 2026 parliamentary election"
+  },
+  "BRB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Barbados Labour Party (BLP)",
+        "seatShare": 100,
+        "ruling": true
+      }
+    ],
+    "source": "February 2026 parliamentary election"
+  },
+  "BRN": {
+    "system": "none",
+    "parties": [],
+    "note": "Absolute monarchy ruled by decree; no elected legislature."
+  },
+  "BTN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's Democratic Party (PDP)",
+        "seatShare": 63.8,
+        "ruling": true
+      },
+      {
+        "name": "Bhutan Tendrel Party (BTP)",
+        "seatShare": 36.2,
+        "ruling": false
+      }
+    ],
+    "source": "January 2024 parliamentary election"
+  },
+  "BWA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Umbrella for Democratic Change (UDC)",
+        "seatShare": 59,
+        "ruling": true
+      },
+      {
+        "name": "Botswana Congress Party (BCP)",
+        "seatShare": 24.6,
+        "ruling": false
+      },
+      {
+        "name": "Botswana Patriotic Front (BPF)",
+        "seatShare": 8.2,
+        "ruling": false
+      },
+      {
+        "name": "Botswana Democratic Party (BDP)",
+        "seatShare": 6.6,
+        "ruling": false
+      }
+    ],
+    "source": "October 2024 parliamentary election"
+  },
+  "CAF": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United Hearts Movement (MCU)",
+        "seatShare": 79.9,
+        "ruling": true
+      },
+      {
+        "name": "KELEMBAS-KPS",
+        "seatShare": 3.6,
+        "ruling": false
+      },
+      {
+        "name": "EMERGENCE",
+        "seatShare": 3.6,
+        "ruling": false
+      },
+      {
+        "name": "BEKOU (URCA, MLPC and Independents)",
+        "seatShare": 3.6,
+        "ruling": false
+      }
+    ],
+    "source": "December 2025 parliamentary election"
+  },
+  "CAN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Liberal Party",
+        "seatShare": 49.3,
+        "ruling": true
+      },
+      {
+        "name": "Conservative Party",
+        "seatShare": 42,
+        "ruling": false
+      },
+      {
+        "name": "Bloc Québécois (BQ)",
+        "seatShare": 6.4,
+        "ruling": false
+      },
+      {
+        "name": "NDP-New Democratic Party (NDP)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 0.3,
+        "ruling": false
+      }
+    ],
+    "source": "April 2025 parliamentary election"
+  },
+  "CHE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Swiss People's Party (SVP/UDC)",
+        "seatShare": 31,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Party (SP/PS)",
+        "seatShare": 20.5,
+        "ruling": false
+      },
+      {
+        "name": "Centre Party",
+        "seatShare": 14.5,
+        "ruling": false
+      },
+      {
+        "name": "FDP/The Liberals (FDP/PLR)",
+        "seatShare": 14,
+        "ruling": false
+      },
+      {
+        "name": "Green Party (GPS/PES)",
+        "seatShare": 11.5,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Green Party (GLP/PVL)",
+        "seatShare": 5,
+        "ruling": false
+      },
+      {
+        "name": "Federal Democratic Union (EDU)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Evangelical People's Party (EVP/PEV)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Geneva Citizens' Movement (MCR/MCG)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Ticino League (Lega)",
+        "seatShare": 0.5,
+        "ruling": false
+      }
+    ],
+    "source": "October 2023 parliamentary election"
+  },
+  "CHL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Unity for Chile",
+        "seatShare": 39.4,
+        "ruling": false
+      },
+      {
+        "name": "Change for Chile",
+        "seatShare": 27.1,
+        "ruling": true
+      },
+      {
+        "name": "Great and United Chile",
+        "seatShare": 21.9,
+        "ruling": false
+      },
+      {
+        "name": "Party of the People",
+        "seatShare": 9,
+        "ruling": false
+      },
+      {
+        "name": "Greens, Regionalists and Humanists",
+        "seatShare": 1.9,
+        "ruling": false
+      }
+    ],
+    "source": "November 2025 parliamentary election"
+  },
+  "CHN": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Chinese Communist Party (CCP)",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "One-party state: the Communist Party rules; eight minor parties accept its leadership."
+  },
+  "CIV": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Rally of Houphouetists for Democracy and Peace (RHDP)",
+        "seatShare": 77.5,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Party of Côte d'Ivoire-African Democratic Rally (PDCI-RDA)",
+        "seatShare": 12.3,
+        "ruling": false
+      },
+      {
+        "name": "Ivorian Popular Front (FPI)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "The Buffalo – Victory for Development",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Union for the Republic (UNPR)",
+        "seatShare": 0.4,
+        "ruling": false
+      }
+    ],
+    "source": "December 2025 parliamentary election"
+  },
+  "CMR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Cameroon People's Democratic Movement (RDPC/CPDM)",
+        "seatShare": 84.4,
+        "ruling": true
+      },
+      {
+        "name": "National Union for Democracy and Progress (UNDP)",
+        "seatShare": 3.9,
+        "ruling": false
+      },
+      {
+        "name": "Cameroon Party for National Reconciliation (PCRN)",
+        "seatShare": 2.8,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Front (SDF)",
+        "seatShare": 2.8,
+        "ruling": false
+      },
+      {
+        "name": "Cameroon Democratic Union (UDC)",
+        "seatShare": 2.2,
+        "ruling": false
+      },
+      {
+        "name": "Front for the National Salvation of Cameroon (FSNC)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Movement for the Defense of the Republic (MDR)",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Union of Socialist Movement (UMS)",
+        "seatShare": 1.1,
+        "ruling": false
+      }
+    ],
+    "source": "February 2020 parliamentary election"
+  },
+  "COD": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Union for Democracy and Social Progress/TSHISEKEDI (UDPS/TSHISEKEDI)",
+        "seatShare": 14.5,
+        "ruling": true
+      },
+      {
+        "name": "Action of Allies and Union for the Congolese Nation (A/A-UNC)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Alliance of Democratic Forces of Congo and Allies (AFDC-A)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Act and Build (AB)",
+        "seatShare": 5.5,
+        "ruling": false
+      },
+      {
+        "name": "Action of Allies/All for the Development of the Congo (2A/TDC)",
+        "seatShare": 4.4,
+        "ruling": false
+      },
+      {
+        "name": "Alliance of Stakeholders for the People (AAAP)",
+        "seatShare": 4.4,
+        "ruling": false
+      },
+      {
+        "name": "Alliance Bloc 50 (A/B50)",
+        "seatShare": 4.2,
+        "ruling": false
+      },
+      {
+        "name": "Congo Liberation Movement (MLC)",
+        "seatShare": 4,
+        "ruling": false
+      },
+      {
+        "name": "Together for the Republic (ENSEMBLE)",
+        "seatShare": 3.8,
+        "ruling": false
+      },
+      {
+        "name": "Alternative Action of Stakeholders for the Love of the Congo (4AC)",
+        "seatShare": 3.4,
+        "ruling": false
+      }
+    ],
+    "source": "December 2023 parliamentary election"
+  },
+  "COG": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Congolese Workers Party (PCT)",
+        "seatShare": 74.2,
+        "ruling": true
+      },
+      {
+        "name": "Pan-African Union for Social Democracy (UPADS)",
+        "seatShare": 4.6,
+        "ruling": false
+      },
+      {
+        "name": "Union of Humanist Democrats-YUKI (UDH-YUKI)",
+        "seatShare": 4.6,
+        "ruling": false
+      },
+      {
+        "name": "Action & Renewal Movement (MAR)",
+        "seatShare": 2.6,
+        "ruling": false
+      },
+      {
+        "name": "Rally for Democracy and Social Progress (RDPS)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Club 2002 - Party for the Unity of the Republic (PUR)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Republican Liberal Party (PRL)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Republican Dynamics for Development (DRD)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "La Chaîne",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Unity, Solidarity, and Work (MUST)",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "July 2022 parliamentary election"
+  },
+  "COL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Liberal Party (PL)",
+        "seatShare": 19.4,
+        "ruling": false
+      },
+      {
+        "name": "Historic Pact",
+        "seatShare": 16.4,
+        "ruling": false
+      },
+      {
+        "name": "Conservative Party (CP)",
+        "seatShare": 15.2,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Centre (CD)",
+        "seatShare": 9.7,
+        "ruling": false
+      },
+      {
+        "name": "Radical Change (CR)",
+        "seatShare": 9.7,
+        "ruling": false
+      },
+      {
+        "name": "Union Party for the People “Partido de la U”",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "Green Alliance - Hope Centre coalition",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Hope Centre coalition",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "League of Anti-Corruption Governors",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "Alternatives",
+        "seatShare": 1.2,
+        "ruling": false
+      }
+    ],
+    "source": "March 2022 parliamentary election"
+  },
+  "COM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Convention for the Renewal of the Comoros (CRC)",
+        "seatShare": 93.9,
+        "ruling": true
+      },
+      {
+        "name": "Party for the Reform of Institutions (PARI)",
+        "seatShare": 3,
+        "ruling": false
+      }
+    ],
+    "source": "January 2025 parliamentary election"
+  },
+  "CPV": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "African Party for the Independence of Cape Verde (PAICV)",
+        "seatShare": 51.4,
+        "ruling": true
+      },
+      {
+        "name": "Movement for Democracy (MpD)",
+        "seatShare": 45.8,
+        "ruling": false
+      },
+      {
+        "name": "Cape Verdean Independent and Democratic Union (UCID)",
+        "seatShare": 2.8,
+        "ruling": false
+      }
+    ],
+    "source": "May 2026 National Assembly election"
+  },
+  "CRI": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Sovereign People’s Party (PPSO)",
+        "seatShare": 54.4,
+        "ruling": true
+      },
+      {
+        "name": "National Liberation Party (PLN)",
+        "seatShare": 29.8,
+        "ruling": false
+      },
+      {
+        "name": "Broad Front (FA)",
+        "seatShare": 12.3,
+        "ruling": false
+      },
+      {
+        "name": "Christian Social Unity Party (USC)",
+        "seatShare": 1.8,
+        "ruling": false
+      },
+      {
+        "name": "Citizen Agenda Coalition (PAC)",
+        "seatShare": 1.8,
+        "ruling": false
+      }
+    ],
+    "source": "February 2026 parliamentary election"
+  },
+  "CUB": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Communist Party of Cuba (PCC)",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "One-party state: the Communist Party is constitutionally the leading force of society."
+  },
+  "CYN": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "National Unity Party (UBP)",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "Parliamentary system; the National Unity Party (UBP) leads the governing coalition."
+  },
+  "CYP": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democratic Rally (DISY)",
+        "seatShare": 30.4,
+        "ruling": false
+      },
+      {
+        "name": "Progressive Party of the Working People (AKEL)",
+        "seatShare": 26.8,
+        "ruling": false
+      },
+      {
+        "name": "National Popular Front (ELAM)",
+        "seatShare": 14.3,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Party (DIKO)",
+        "seatShare": 14.3,
+        "ruling": false
+      },
+      {
+        "name": "Alma - Citizens for Cyprus",
+        "seatShare": 7.1,
+        "ruling": false
+      },
+      {
+        "name": "Direct Democracy Cyprus",
+        "seatShare": 7.1,
+        "ruling": false
+      }
+    ],
+    "source": "May 2026 parliamentary election"
+  },
+  "CZE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "ANO",
+        "seatShare": 40,
+        "ruling": true
+      },
+      {
+        "name": "SPOLU",
+        "seatShare": 26,
+        "ruling": false
+      },
+      {
+        "name": "Czech Pirate Party",
+        "seatShare": 9,
+        "ruling": false
+      },
+      {
+        "name": "Freedom and Direct Democracy (SPD)",
+        "seatShare": 7.5,
+        "ruling": false
+      },
+      {
+        "name": "Motoristé sobě (AUTO)",
+        "seatShare": 6.5,
+        "ruling": false
+      }
+    ],
+    "source": "October 2025 parliamentary election"
+  },
+  "DEU": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Christian Democratic Union (CDU)",
+        "seatShare": 26,
+        "ruling": true
+      },
+      {
+        "name": "Alternative for Germany (AfD)",
+        "seatShare": 24.1,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (SPD)",
+        "seatShare": 19,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 13.5,
+        "ruling": false
+      },
+      {
+        "name": "Left Party (Die Linke)",
+        "seatShare": 10.2,
+        "ruling": false
+      },
+      {
+        "name": "Christian Social Union of Bavaria (CSU)",
+        "seatShare": 7,
+        "ruling": false
+      },
+      {
+        "name": "The South-Schleswigian Voters’ Association",
+        "seatShare": 0.2,
+        "ruling": false
+      }
+    ],
+    "source": "February 2025 parliamentary election"
+  },
+  "DJI": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Union for the Presidential Majority (UMP)",
+        "seatShare": 89.2,
+        "ruling": true
+      },
+      {
+        "name": "Union for Democracy and Justice (UDJ)",
+        "seatShare": 10.8,
+        "ruling": false
+      }
+    ],
+    "source": "February 2023 parliamentary election"
+  },
+  "DMA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Dominica Labor Party (DLP)",
+        "seatShare": 76.2,
+        "ruling": true
+      },
+      {
+        "name": "United Workers Party (UWP)",
+        "seatShare": 19,
+        "ruling": false
+      }
+    ],
+    "source": "December 2026 parliamentary election"
+  },
+  "DNK": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Social Democratic Party",
+        "seatShare": 21.7,
+        "ruling": true
+      },
+      {
+        "name": "Green Left (Socialist People's Party, SF)",
+        "seatShare": 11.4,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Party (Venstre)",
+        "seatShare": 10.3,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Alliance",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "Danish People's Party",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "Moderates (M)",
+        "seatShare": 8,
+        "ruling": false
+      },
+      {
+        "name": "Conservative People's Party",
+        "seatShare": 7.4,
+        "ruling": false
+      },
+      {
+        "name": "Unity List-Red-Green Alliance",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Social Liberal Party (RV)",
+        "seatShare": 5.7,
+        "ruling": false
+      },
+      {
+        "name": "Danish Democrats (Æ)",
+        "seatShare": 5.7,
+        "ruling": false
+      }
+    ],
+    "source": "March 2026 parliamentary election"
+  },
+  "DOM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Modern Revolutionary Party (PRM) and its allies",
+        "seatShare": 76.8,
+        "ruling": true
+      },
+      {
+        "name": "People’s Force (FP) and its allies",
+        "seatShare": 14.7,
+        "ruling": false
+      },
+      {
+        "name": "Dominican Liberation Party (PLD) and its allies",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "Dominican Liberation Party (PLD)",
+        "seatShare": 2.1,
+        "ruling": false
+      },
+      {
+        "name": "Dominican Revolutionary Party (PRD) and its allies",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Civic Renovation Party (PCR) and its allies",
+        "seatShare": 0.5,
+        "ruling": false
+      }
+    ],
+    "source": "May 2024 parliamentary election"
+  },
+  "DZA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Liberation Front (FLN)",
+        "seatShare": 22.4,
+        "ruling": false
+      },
+      {
+        "name": "National Democratic Rally (RND)",
+        "seatShare": 18.2,
+        "ruling": false
+      },
+      {
+        "name": "El-Moustakbel Front (Future\", FM)",
+        "seatShare": 13.8,
+        "ruling": false
+      },
+      {
+        "name": "Movement of Society for Peace (MSP)",
+        "seatShare": 10.6,
+        "ruling": false
+      },
+      {
+        "name": "El Binaa Movement",
+        "seatShare": 9.8,
+        "ruling": false
+      },
+      {
+        "name": "Sawt Echaab party (Voice of the People)",
+        "seatShare": 3.9,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Forces Front (FFS)",
+        "seatShare": 2.9,
+        "ruling": false
+      }
+    ],
+    "source": "July 2026 parliamentary election"
+  },
+  "ECU": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Citizen Revolution Movement (RC) - Renewal Movement (RETO)",
+        "seatShare": 44.4,
+        "ruling": false
+      },
+      {
+        "name": "National Democratic Action (ADN)",
+        "seatShare": 43.7,
+        "ruling": true
+      },
+      {
+        "name": "Pachakutik",
+        "seatShare": 6,
+        "ruling": false
+      },
+      {
+        "name": "Social Christian Party (PSC)",
+        "seatShare": 2.6,
+        "ruling": false
+      },
+      {
+        "name": "Social Christian Party (PSC) - Democracy Yes and Patriotic Society Party",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Movimiento Construye (MC25)",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "People Equality and Democracy, Popular Unity and Socialist Party",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Citizen Agreement",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "United South Movement",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "February 2025 parliamentary election"
+  },
+  "EGY": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Future of the Nation (Mostakbal Watan)",
+        "seatShare": 53.5,
+        "ruling": true
+      },
+      {
+        "name": "Republican People's party (El Shaab el Gomhory)",
+        "seatShare": 8.3,
+        "ruling": false
+      },
+      {
+        "name": "New Wafd party (Al Wafd El Gadeed)",
+        "seatShare": 4.2,
+        "ruling": false
+      },
+      {
+        "name": "Homeland Defenders Party",
+        "seatShare": 3.9,
+        "ruling": false
+      },
+      {
+        "name": "Modern Egypt Party (Masr Al Haditha)",
+        "seatShare": 2.2,
+        "ruling": false
+      },
+      {
+        "name": "Reform and Development Party",
+        "seatShare": 1.5,
+        "ruling": false
+      },
+      {
+        "name": "Egyptian Conference Party",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Al-Nour Party",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "Egyptian Freedom Party",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "Egyptian Social Democratic Party",
+        "seatShare": 1.2,
+        "ruling": false
+      }
+    ],
+    "source": "October 2020 parliamentary election"
+  },
+  "ERI": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "People’s Front for Democracy and Justice (PFDJ)",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "One-party state: no national elections have been held since independence."
+  },
+  "ESH": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Polisario Front",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "The Sahrawi Republic is governed by a single movement."
+  },
+  "ESP": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's Party (PP)",
+        "seatShare": 38.9,
+        "ruling": false
+      },
+      {
+        "name": "Spanish Socialist Workers' Party (PSOE)",
+        "seatShare": 34.9,
+        "ruling": true
+      },
+      {
+        "name": "Vox",
+        "seatShare": 9.4,
+        "ruling": false
+      },
+      {
+        "name": "SUMAR",
+        "seatShare": 8.9,
+        "ruling": false
+      },
+      {
+        "name": "Republican Left of Catalonia (ERC)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Junts per Catalunya - Junts",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Unite Basque Country (Euskal Herria Bildueh Bildu, EH Bildu)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Basque Nationalist Party (EAJ-PNV)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Galician Nationalist Bloc (BNG)",
+        "seatShare": 0.3,
+        "ruling": false
+      },
+      {
+        "name": "Canarian Coalition",
+        "seatShare": 0.3,
+        "ruling": false
+      }
+    ],
+    "source": "July 2023 parliamentary election"
+  },
+  "EST": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Reform Party",
+        "seatShare": 36.6,
+        "ruling": true
+      },
+      {
+        "name": "Conservative People's Party (EKRE)",
+        "seatShare": 16.8,
+        "ruling": false
+      },
+      {
+        "name": "Centre Party",
+        "seatShare": 15.8,
+        "ruling": false
+      },
+      {
+        "name": "Estonia 200 (Eesti 200)",
+        "seatShare": 13.9,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party",
+        "seatShare": 8.9,
+        "ruling": false
+      },
+      {
+        "name": "Pro Patria (Isamaa)",
+        "seatShare": 7.9,
+        "ruling": false
+      }
+    ],
+    "source": "March 2023 parliamentary election"
+  },
+  "ETH": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Prosperity Party",
+        "seatShare": 90.1,
+        "ruling": true
+      },
+      {
+        "name": "Ethiopian Citizens for Social Justice (EZEMA)",
+        "seatShare": 2.7,
+        "ruling": false
+      },
+      {
+        "name": "National Movement of Amhara (NAMA)",
+        "seatShare": 1.2,
+        "ruling": false
+      }
+    ],
+    "source": "June 2026 parliamentary election"
+  },
+  "FIN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Coalition Party (KOK)",
+        "seatShare": 24,
+        "ruling": true
+      },
+      {
+        "name": "The Finns Party (PS)",
+        "seatShare": 23,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (SDP)",
+        "seatShare": 21.5,
+        "ruling": false
+      },
+      {
+        "name": "Center Party (KESK)",
+        "seatShare": 11.5,
+        "ruling": false
+      },
+      {
+        "name": "The Greens",
+        "seatShare": 6.5,
+        "ruling": false
+      },
+      {
+        "name": "Left Alliance (Vas)",
+        "seatShare": 5.5,
+        "ruling": false
+      },
+      {
+        "name": "Swedish People’s Party of Finland",
+        "seatShare": 4.5,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democrats (KD)",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Movement Now (Liike Nyt)",
+        "seatShare": 0.5,
+        "ruling": false
+      }
+    ],
+    "source": "April 2023 parliamentary election"
+  },
+  "FJI": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "FijiFirst",
+        "seatShare": 47.3,
+        "ruling": false
+      },
+      {
+        "name": "People's Alliance",
+        "seatShare": 38.2,
+        "ruling": true
+      },
+      {
+        "name": "National Federation Party (NFP)",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Liberal Party (Soldelpa)",
+        "seatShare": 5.5,
+        "ruling": false
+      }
+    ],
+    "source": "December 2022 parliamentary election"
+  },
+  "FRA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "New Popular Front (NFP)/UG",
+        "seatShare": 30.8,
+        "ruling": false
+      },
+      {
+        "name": "Ensemble (presidential majority)",
+        "seatShare": 26,
+        "ruling": true
+      },
+      {
+        "name": "National Rally (RN)",
+        "seatShare": 21.7,
+        "ruling": false
+      },
+      {
+        "name": "The Republicans (LR)",
+        "seatShare": 6.8,
+        "ruling": false
+      },
+      {
+        "name": "Union of the far right",
+        "seatShare": 2.9,
+        "ruling": false
+      },
+      {
+        "name": "Regionalist (REG)",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Horizons (HOR)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Party (PS)",
+        "seatShare": 0.3,
+        "ruling": false
+      },
+      {
+        "name": "Ecologist (ECO)",
+        "seatShare": 0.2,
+        "ruling": false
+      },
+      {
+        "name": "Far Right (EXD)",
+        "seatShare": 0.2,
+        "ruling": false
+      }
+    ],
+    "source": "June 2024 parliamentary election"
+  },
+  "FSM": {
+    "system": "none",
+    "parties": [],
+    "note": "Non-partisan democracy: no political parties."
+  },
+  "GAB": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Democratic Union of Builders (UDB)",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "President Oligui Nguema’s Democratic Union of Builders won a large majority in the 2025 legislative election."
+  },
+  "GBR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Labour Party",
+        "seatShare": 63.2,
+        "ruling": true
+      },
+      {
+        "name": "Conservative Party",
+        "seatShare": 18.6,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Democrats",
+        "seatShare": 11.1,
+        "ruling": false
+      },
+      {
+        "name": "Scottish National Party",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Sinn Féin",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Unionist Party",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Reform UK",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Plaid Cymru",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic and Labour Party (SDLP)",
+        "seatShare": 0.3,
+        "ruling": false
+      }
+    ],
+    "source": "July 2024 parliamentary election"
+  },
+  "GEO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Georgian Dream",
+        "seatShare": 59.3,
+        "ruling": true
+      },
+      {
+        "name": "Coalition for Changes",
+        "seatShare": 12.7,
+        "ruling": false
+      },
+      {
+        "name": "Unity - National Movement",
+        "seatShare": 10.7,
+        "ruling": false
+      },
+      {
+        "name": "Strong Georgia – Lelo, For people, For Liberty!",
+        "seatShare": 9.3,
+        "ruling": false
+      },
+      {
+        "name": "For Georgia",
+        "seatShare": 8,
+        "ruling": false
+      }
+    ],
+    "source": "October 2024 parliamentary election"
+  },
+  "GHA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Democratic Congress (NDC)",
+        "seatShare": 66.5,
+        "ruling": true
+      },
+      {
+        "name": "New Patriotic Party (NPP)",
+        "seatShare": 32,
+        "ruling": false
+      }
+    ],
+    "source": "December 2024 parliamentary election"
+  },
+  "GIN": {
+    "system": "none",
+    "parties": [],
+    "note": "Military-led transition; parliament replaced by an appointed council."
+  },
+  "GMB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National People's Party (NPP)",
+        "seatShare": 34,
+        "ruling": true
+      },
+      {
+        "name": "United Democratic Party (UDP)",
+        "seatShare": 28.3,
+        "ruling": false
+      },
+      {
+        "name": "National Reconciliation Party (NRP)",
+        "seatShare": 7.5,
+        "ruling": false
+      },
+      {
+        "name": "Alliance for Patriotic Re-Orientation and Construction (APRC)",
+        "seatShare": 3.8,
+        "ruling": false
+      },
+      {
+        "name": "People's Democratic Organisation for Independence and Socialism (PDOIS)",
+        "seatShare": 3.8,
+        "ruling": false
+      }
+    ],
+    "source": "April 2022 parliamentary election"
+  },
+  "GNB": {
+    "system": "summary",
+    "parties": [],
+    "note": "Parliament was dissolved in 2023; a military-led transition has governed since the November 2025 coup."
+  },
+  "GNQ": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democratic Party of Equatorial Guinea (PDGE) and its allies",
+        "seatShare": 100,
+        "ruling": true
+      }
+    ],
+    "source": "November 2022 parliamentary election"
+  },
+  "GRC": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "New Democracy (ND)",
+        "seatShare": 52.7,
+        "ruling": true
+      },
+      {
+        "name": "Coalition of the Radical Left (SYRIZA)",
+        "seatShare": 15.7,
+        "ruling": false
+      },
+      {
+        "name": "Panhellenic Socialist Movement - Movement for Change (PASOK-KINAL)",
+        "seatShare": 10.7,
+        "ruling": false
+      },
+      {
+        "name": "Communist Party (KKE)",
+        "seatShare": 7,
+        "ruling": false
+      },
+      {
+        "name": "SPARTIATES",
+        "seatShare": 4,
+        "ruling": false
+      },
+      {
+        "name": "Greek Solution (EL)",
+        "seatShare": 4,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Patriotic Movement “ΝΙΚΕ”",
+        "seatShare": 3.3,
+        "ruling": false
+      },
+      {
+        "name": "PLEFSI-ELEFTHERIAS",
+        "seatShare": 2.7,
+        "ruling": false
+      }
+    ],
+    "source": "June 2023 parliamentary election"
+  },
+  "GRD": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Democratic Congress (NDC)",
+        "seatShare": 93.3,
+        "ruling": true
+      },
+      {
+        "name": "New National Party (NNP)",
+        "seatShare": 6.7,
+        "ruling": false
+      }
+    ],
+    "source": "November 2026 parliamentary election"
+  },
+  "GTM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Let’s Go for a Different Guatemala (Vamos)",
+        "seatShare": 24.4,
+        "ruling": false
+      },
+      {
+        "name": "National Unity of Hope Party (UNE)",
+        "seatShare": 17.5,
+        "ruling": false
+      },
+      {
+        "name": "Seed Movement (Semilla)",
+        "seatShare": 14.4,
+        "ruling": true
+      },
+      {
+        "name": "Cabal",
+        "seatShare": 11.3,
+        "ruling": false
+      },
+      {
+        "name": "Vision with Values (VIVA)",
+        "seatShare": 6.9,
+        "ruling": false
+      },
+      {
+        "name": "Coalition between the Unionist Party and Valor",
+        "seatShare": 4.4,
+        "ruling": false
+      },
+      {
+        "name": "All together for Guatemala (TODOS)",
+        "seatShare": 3.8,
+        "ruling": false
+      },
+      {
+        "name": "VALOR",
+        "seatShare": 3.1,
+        "ruling": false
+      },
+      {
+        "name": "National Welfare (BIEN)",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Will, Opportunity and Solidarity (Vos)",
+        "seatShare": 2.5,
+        "ruling": false
+      }
+    ],
+    "source": "June 2023 parliamentary election"
+  },
+  "GUY": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's Progressive Party/Civic (PPP/C)",
+        "seatShare": 55.4,
+        "ruling": true
+      },
+      {
+        "name": "We Invest in Nationhood (W.I.N.)",
+        "seatShare": 24.6,
+        "ruling": false
+      },
+      {
+        "name": "A Partnership for National Unity (APNU)",
+        "seatShare": 18.5,
+        "ruling": false
+      },
+      {
+        "name": "Forward Guyana Movement (FGM)",
+        "seatShare": 1.5,
+        "ruling": false
+      }
+    ],
+    "source": "September 2025 parliamentary election"
+  },
+  "HND": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Party (PN)",
+        "seatShare": 38.3,
+        "ruling": true
+      },
+      {
+        "name": "Liberal Party (PL)",
+        "seatShare": 32,
+        "ruling": false
+      },
+      {
+        "name": "Liberty and Refoundation Party (LIBRE)",
+        "seatShare": 27.3,
+        "ruling": false
+      },
+      {
+        "name": "Innovation and Unity Party (PINU)",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democratic Party of Honduras (DC)",
+        "seatShare": 0.8,
+        "ruling": false
+      }
+    ],
+    "source": "November 2025 parliamentary election"
+  },
+  "HRV": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Croatian Democratic Union (HDZ)",
+        "seatShare": 36.4,
+        "ruling": true
+      },
+      {
+        "name": "Social Democratic Party of Croatia (SDP)",
+        "seatShare": 24.5,
+        "ruling": false
+      },
+      {
+        "name": "Homeland Movement (DP)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "We Can! – Political Platform (Možemo!)",
+        "seatShare": 6.6,
+        "ruling": false
+      },
+      {
+        "name": "Bridge (Most)",
+        "seatShare": 4.6,
+        "ruling": false
+      },
+      {
+        "name": "Centre",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Croatian Social Liberal Party (HSLS)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Istrian Democratic Assembly (IDS)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Civic Liberal Alliance (GLAS)",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Croatian Demochristian Party (HDS)",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "April 2024 parliamentary election"
+  },
+  "HTI": {
+    "system": "none",
+    "parties": [],
+    "note": "No elected parliament since 2023."
+  },
+  "HUN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "TISZA Party",
+        "seatShare": 70.9,
+        "ruling": true
+      },
+      {
+        "name": "Hungarian Civic Union-Christian Democratic People's Party (FIDESZ-KDNP)",
+        "seatShare": 26.1,
+        "ruling": false
+      },
+      {
+        "name": "Our Homeland (Mi Hazánk)",
+        "seatShare": 3,
+        "ruling": false
+      }
+    ],
+    "source": "April 2026 parliamentary election"
+  },
+  "IDN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Indonesian Democratic Party - Struggle (PDI-P)",
+        "seatShare": 19,
+        "ruling": false
+      },
+      {
+        "name": "Party of Functional Groups (Golkar)",
+        "seatShare": 17.6,
+        "ruling": false
+      },
+      {
+        "name": "Great Indonesia Movement (Gerindra)",
+        "seatShare": 14.8,
+        "ruling": true
+      },
+      {
+        "name": "National Democratic Party (NasDem)",
+        "seatShare": 11.9,
+        "ruling": false
+      },
+      {
+        "name": "National Awakening Party (PKB)",
+        "seatShare": 11.7,
+        "ruling": false
+      },
+      {
+        "name": "Prosperous Justice Party (PKS)",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "National Mandate Party (PAN)",
+        "seatShare": 8.3,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Party (PD)",
+        "seatShare": 7.6,
+        "ruling": false
+      }
+    ],
+    "source": "February 2024 parliamentary election"
+  },
+  "IND": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Bharatiya Janata Party (BJP)",
+        "seatShare": 44.2,
+        "ruling": true
+      },
+      {
+        "name": "Indian National Congress (INC)",
+        "seatShare": 18.2,
+        "ruling": false
+      },
+      {
+        "name": "Samajwadi Party (SP)",
+        "seatShare": 6.8,
+        "ruling": false
+      },
+      {
+        "name": "All India Trinamool Congress (AITC)",
+        "seatShare": 5.3,
+        "ruling": false
+      },
+      {
+        "name": "Dravida Munnetra Kazhagam (DMK)",
+        "seatShare": 4.1,
+        "ruling": false
+      },
+      {
+        "name": "Telugu Desam Party (TDP)",
+        "seatShare": 2.9,
+        "ruling": false
+      },
+      {
+        "name": "Janata Dal (United) (JD(U))",
+        "seatShare": 2.2,
+        "ruling": false
+      },
+      {
+        "name": "Shiv Sena (SS)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Nationalist Congress Party Party – Sharadchandra Pawar (NCPSP)",
+        "seatShare": 1.5,
+        "ruling": false
+      },
+      {
+        "name": "Shiv Sena",
+        "seatShare": 1.3,
+        "ruling": false
+      }
+    ],
+    "source": "April 2024 parliamentary election"
+  },
+  "IRL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Fianna Fáil",
+        "seatShare": 27.6,
+        "ruling": true
+      },
+      {
+        "name": "Sinn Féin",
+        "seatShare": 22.4,
+        "ruling": false
+      },
+      {
+        "name": "Fine Gael",
+        "seatShare": 21.8,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Labour Party",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Solidarity - People Before Profit (SOL-PBP)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Aontú",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "100% Redress",
+        "seatShare": 0.6,
+        "ruling": false
+      }
+    ],
+    "source": "November 2024 parliamentary election"
+  },
+  "IRN": {
+    "system": "summary",
+    "parties": [],
+    "note": "Candidates run as individuals or loose factions, vetted by the Guardian Council; conservatives (Principlists) dominate parliament."
+  },
+  "IRQ": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Reconstruction and Development Coalition",
+        "seatShare": 14,
+        "ruling": false
+      },
+      {
+        "name": "State of Law Coalition",
+        "seatShare": 8.8,
+        "ruling": false
+      },
+      {
+        "name": "Sadiqoun Movement",
+        "seatShare": 8.2,
+        "ruling": false
+      },
+      {
+        "name": "Progress Party (Taqadum)",
+        "seatShare": 8.2,
+        "ruling": false
+      },
+      {
+        "name": "Kurdistan Democratic Party",
+        "seatShare": 7.9,
+        "ruling": false
+      },
+      {
+        "name": "National State Forces Alliance",
+        "seatShare": 5.5,
+        "ruling": false
+      },
+      {
+        "name": "Badr Organization",
+        "seatShare": 5.5,
+        "ruling": false
+      },
+      {
+        "name": "Iraqi al-Azim Alliance",
+        "seatShare": 4.6,
+        "ruling": false
+      },
+      {
+        "name": "Patriotic Union of Kurdistan (PUK)",
+        "seatShare": 4.6,
+        "ruling": false
+      },
+      {
+        "name": "Seats reserved for minority groups",
+        "seatShare": 2.7,
+        "ruling": false
+      }
+    ],
+    "source": "November 2025 parliamentary election"
+  },
+  "ISL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Social Democratic Alliance (SDA)",
+        "seatShare": 23.8,
+        "ruling": true
+      },
+      {
+        "name": "Independence Party (IP)",
+        "seatShare": 22.2,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Reform Party",
+        "seatShare": 17.5,
+        "ruling": false
+      },
+      {
+        "name": "People’s Party",
+        "seatShare": 15.9,
+        "ruling": false
+      },
+      {
+        "name": "Center Party",
+        "seatShare": 12.7,
+        "ruling": false
+      },
+      {
+        "name": "Progressive Party (PP)",
+        "seatShare": 7.9,
+        "ruling": false
+      }
+    ],
+    "source": "November 2024 parliamentary election"
+  },
+  "ISR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Likud",
+        "seatShare": 22.5,
+        "ruling": false
+      },
+      {
+        "name": "Yashar!",
+        "seatShare": 17.5,
+        "ruling": true
+      },
+      {
+        "name": "Beyachad (Together)",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "Joint List (Hadash, Ta’al, Balad)",
+        "seatShare": 9.2,
+        "ruling": false
+      },
+      {
+        "name": "Democratim (Democrats)",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Ra’am",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Yisrael Beiteinu",
+        "seatShare": 5.8,
+        "ruling": false
+      },
+      {
+        "name": "Otzma Yehudit",
+        "seatShare": 5.8,
+        "ruling": false
+      },
+      {
+        "name": "United Torah Judaism (Yahadut Hatorah)",
+        "seatShare": 5.8,
+        "ruling": false
+      },
+      {
+        "name": "Shas",
+        "seatShare": 5,
+        "ruling": false
+      }
+    ],
+    "source": "October 2026 parliamentary election"
+  },
+  "ITA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Coalition Brothers of Italy (FdI) - Lega - Forza Italia - Us Moderates (Noi moderati, NM)",
+        "seatShare": 59.3,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Party - Democratic and Progressive Italy (PD-IDP) - Greens and Left Alliance (AVS) - +EUROPA\" - Civic Commitment (IC)",
+        "seatShare": 21,
+        "ruling": false
+      },
+      {
+        "name": "Five Star Movement (M5s)",
+        "seatShare": 13,
+        "ruling": false
+      },
+      {
+        "name": "Action - Italia Viva",
+        "seatShare": 5.3,
+        "ruling": false
+      },
+      {
+        "name": "South Tyrolean People's Party - PATT (SVP - PATT)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "South calls North (Sud Chiama Nord)",
+        "seatShare": 0.3,
+        "ruling": false
+      },
+      {
+        "name": "Aosta Valley (VdA)",
+        "seatShare": 0.3,
+        "ruling": false
+      },
+      {
+        "name": "Associative Movement of Italians Abroad (MAIE)",
+        "seatShare": 0.3,
+        "ruling": false
+      }
+    ],
+    "source": "September 2022 parliamentary election"
+  },
+  "JAM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Jamaica Labour Party (JLP)",
+        "seatShare": 55.6,
+        "ruling": true
+      },
+      {
+        "name": "People's National Party (PNP)",
+        "seatShare": 44.4,
+        "ruling": false
+      }
+    ],
+    "source": "September 2025 parliamentary election"
+  },
+  "JOR": {
+    "system": "summary",
+    "parties": [],
+    "note": "The Islamic Action Front won the most seats (31 of 138) in 2024; most other members are tribal independents or small pro-government parties."
+  },
+  "JPN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Liberal Democratic Party (LDP)",
+        "seatShare": 67.7,
+        "ruling": true
+      },
+      {
+        "name": "Centrist Reform Alliance",
+        "seatShare": 10.5,
+        "ruling": false
+      },
+      {
+        "name": "Nippon Ishin (Japan Innovation Party)",
+        "seatShare": 7.7,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Party for the People",
+        "seatShare": 6,
+        "ruling": false
+      },
+      {
+        "name": "Sanseito",
+        "seatShare": 3.2,
+        "ruling": false
+      },
+      {
+        "name": "Team Mirai",
+        "seatShare": 2.4,
+        "ruling": false
+      },
+      {
+        "name": "Japanese Communist Party (JCP)",
+        "seatShare": 0.9,
+        "ruling": false
+      },
+      {
+        "name": "Reiwa Shinsengumi",
+        "seatShare": 0.2,
+        "ruling": false
+      },
+      {
+        "name": "Genzei Nippon Yukoku Rengo",
+        "seatShare": 0.2,
+        "ruling": false
+      }
+    ],
+    "source": "February 2026 parliamentary election"
+  },
+  "KAZ": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Ädilet",
+        "seatShare": 75.9,
+        "ruling": true
+      },
+      {
+        "name": "Auyl party",
+        "seatShare": 6.9,
+        "ruling": false
+      },
+      {
+        "name": "Respublica",
+        "seatShare": 6.2,
+        "ruling": false
+      },
+      {
+        "name": "Ak Zhol Democratic Party of Kazakhstan",
+        "seatShare": 5.5,
+        "ruling": false
+      },
+      {
+        "name": "National Social Democratic Party",
+        "seatShare": 5.5,
+        "ruling": false
+      }
+    ],
+    "source": "August 2026 parliamentary election"
+  },
+  "KEN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United Democratic Alliance (UDA)",
+        "seatShare": 41.5,
+        "ruling": true
+      },
+      {
+        "name": "Orange Democratic Movement (ODM)",
+        "seatShare": 24.6,
+        "ruling": false
+      },
+      {
+        "name": "Jubilee Party (JP)",
+        "seatShare": 8,
+        "ruling": false
+      },
+      {
+        "name": "Wiper Democratic Movement-Kenya (WDM-K)",
+        "seatShare": 7.4,
+        "ruling": false
+      },
+      {
+        "name": "Amani National Congress (ANC)",
+        "seatShare": 2.3,
+        "ruling": false
+      },
+      {
+        "name": "United Democratic Movement (UDM)",
+        "seatShare": 2.3,
+        "ruling": false
+      },
+      {
+        "name": "Forum For Restoration of Democracy-Kenya (FORD-KENYA)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Kenya African National Union (KANU)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Action Party (DAP-K)",
+        "seatShare": 1.4,
+        "ruling": false
+      }
+    ],
+    "source": "August 2022 parliamentary election"
+  },
+  "KGZ": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Ata-Jurt Kyrgyzstan (Fatherland)",
+        "seatShare": 17,
+        "ruling": true
+      },
+      {
+        "name": "Ishenim (Trust)",
+        "seatShare": 13.6,
+        "ruling": false
+      },
+      {
+        "name": "Yntymak (Harmony)",
+        "seatShare": 10.2,
+        "ruling": false
+      },
+      {
+        "name": "Alyans (Alliance)",
+        "seatShare": 8,
+        "ruling": false
+      },
+      {
+        "name": "Butun Kyrgyzstan (United)",
+        "seatShare": 6.8,
+        "ruling": false
+      },
+      {
+        "name": "Yiman Nuru (Ray of Faith)",
+        "seatShare": 5.7,
+        "ruling": false
+      }
+    ],
+    "source": "November 2021 parliamentary election"
+  },
+  "KHM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Cambodian People's Party (CPP)",
+        "seatShare": 96,
+        "ruling": true
+      }
+    ],
+    "source": "July 2023 parliamentary election"
+  },
+  "KIR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Boutokaan Kiribati Moa (BKM)",
+        "seatShare": 50,
+        "ruling": false
+      },
+      {
+        "name": "Tobwaan Kiribati Party (TKP)",
+        "seatShare": 50,
+        "ruling": true
+      }
+    ],
+    "source": "April 2020 parliamentary election"
+  },
+  "KNA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "St. Kitts-Nevis Labour Party (SKNLP)",
+        "seatShare": 54.5,
+        "ruling": true
+      },
+      {
+        "name": "Concerned Citizens' Movement (CCM)",
+        "seatShare": 27.3,
+        "ruling": false
+      },
+      {
+        "name": "Peoples Labour Party (PLP)",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "People's Action Movement (PAM)",
+        "seatShare": 9.1,
+        "ruling": false
+      }
+    ],
+    "source": "August 2022 parliamentary election"
+  },
+  "KOR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democratic Party of Korea",
+        "seatShare": 53.7,
+        "ruling": true
+      },
+      {
+        "name": "People Power Party",
+        "seatShare": 30,
+        "ruling": false
+      },
+      {
+        "name": "People Future Party",
+        "seatShare": 6,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Alliance",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "Rebuilding Korea Party",
+        "seatShare": 4,
+        "ruling": false
+      },
+      {
+        "name": "New Reform Party",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "New Future Party",
+        "seatShare": 0.3,
+        "ruling": false
+      },
+      {
+        "name": "Progressive Party",
+        "seatShare": 0.3,
+        "ruling": false
+      }
+    ],
+    "source": "April 2024 parliamentary election"
+  },
+  "KWT": {
+    "system": "none",
+    "parties": [],
+    "note": "Political parties are not legally recognized; the National Assembly is suspended."
+  },
+  "LAO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Lao People's Revolutionary Party (LPRP)",
+        "seatShare": 100,
+        "ruling": true
+      }
+    ],
+    "source": "February 2026 parliamentary election"
+  },
+  "LBN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Strong Republic",
+        "seatShare": 14.8,
+        "ruling": false
+      },
+      {
+        "name": "Strong Lebanon",
+        "seatShare": 14.1,
+        "ruling": false
+      },
+      {
+        "name": "Development and Liberation",
+        "seatShare": 11.7,
+        "ruling": false
+      },
+      {
+        "name": "Loyalty to the Resistance",
+        "seatShare": 11.7,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Gathering",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Northern Parliamentary Meeting",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "Kataeb Representatives",
+        "seatShare": 3.1,
+        "ruling": false
+      },
+      {
+        "name": "Armenian Bloc",
+        "seatShare": 2.3,
+        "ruling": false
+      },
+      {
+        "name": "North of Confrontation",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Projects Association bloc",
+        "seatShare": 1.6,
+        "ruling": false
+      }
+    ],
+    "source": "May 2022 parliamentary election"
+  },
+  "LBR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Congress for Democratic Change (CDC)",
+        "seatShare": 34.2,
+        "ruling": false
+      },
+      {
+        "name": "Unity Party (UP)",
+        "seatShare": 15.1,
+        "ruling": true
+      },
+      {
+        "name": "Collaborating Political Parties (CPP)",
+        "seatShare": 8.2,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Democracy and Reconstruction (MDR)",
+        "seatShare": 5.5,
+        "ruling": false
+      },
+      {
+        "name": "People's Unification Party (PUP)",
+        "seatShare": 2.7,
+        "ruling": false
+      },
+      {
+        "name": "National Democratic Coalition (NDC)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Liberia Restoration Party (LRP)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Liberian National Union (LINU)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Progressive Change (MPC)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "All Liberian Party (ALP)",
+        "seatShare": 1.4,
+        "ruling": false
+      }
+    ],
+    "source": "October 2023 parliamentary election"
+  },
+  "LBY": {
+    "system": "none",
+    "parties": [],
+    "note": "Divided government; parliament elected in 2014, mostly without party lists."
+  },
+  "LCA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Saint Lucia Labour Party (SLP)",
+        "seatShare": 82.4,
+        "ruling": true
+      },
+      {
+        "name": "United Workers Party (UWP)",
+        "seatShare": 5.9,
+        "ruling": false
+      }
+    ],
+    "source": "December 2025 parliamentary election"
+  },
+  "LIE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Patriotic Union (VU)",
+        "seatShare": 40,
+        "ruling": true
+      },
+      {
+        "name": "Progressive Citizens' Party (FBP)",
+        "seatShare": 28,
+        "ruling": false
+      },
+      {
+        "name": "Democrats for Liechtenstein (DpL)",
+        "seatShare": 24,
+        "ruling": false
+      },
+      {
+        "name": "Free List (FL)",
+        "seatShare": 8,
+        "ruling": false
+      }
+    ],
+    "source": "February 2025 parliamentary election"
+  },
+  "LKA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National People's Power (Jathika Jana Balawegaya, NPP)",
+        "seatShare": 70.7,
+        "ruling": true
+      },
+      {
+        "name": "Samagi Jana Balawegaya (SJB)",
+        "seatShare": 17.8,
+        "ruling": false
+      },
+      {
+        "name": "Ilankai Tamil Arasu Kadch",
+        "seatShare": 3.6,
+        "ruling": false
+      },
+      {
+        "name": "New Democratic Front",
+        "seatShare": 2.2,
+        "ruling": false
+      },
+      {
+        "name": "Sri Lanka Podujana Peramuna (SLPP)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Sri Lanka Muslim Congress (SLMC)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Sarvajana Balaya",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "United National Party (UNP)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Tamil National Alliance",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "All Ceylon Tamil Congress (ACTC)",
+        "seatShare": 0.4,
+        "ruling": false
+      }
+    ],
+    "source": "November 2024 parliamentary election"
+  },
+  "LSO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Revolution for Prosperity (RFP)",
+        "seatShare": 47.1,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Congress (DC)",
+        "seatShare": 24.4,
+        "ruling": false
+      },
+      {
+        "name": "All Basotho Convention (ABC)",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Basotho Action Party (BAP)",
+        "seatShare": 5,
+        "ruling": false
+      },
+      {
+        "name": "Alliance of Democrats (AD)",
+        "seatShare": 4.2,
+        "ruling": false
+      },
+      {
+        "name": "Movement for Economic Change (MEC)",
+        "seatShare": 3.4,
+        "ruling": false
+      },
+      {
+        "name": "Lesotho Congress for Democracy (LCD)",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Revolutionaries (SR)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Basotho Covenant Movement (BCM)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Basotho National Party (BNP)",
+        "seatShare": 0.8,
+        "ruling": false
+      }
+    ],
+    "source": "October 2022 parliamentary election"
+  },
+  "LTU": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Lithuanian Social Democratic Party (LSDP)",
+        "seatShare": 36.9,
+        "ruling": true
+      },
+      {
+        "name": "Homeland Union - Lithuanian Christian Democrats (TS-LKD)",
+        "seatShare": 19.9,
+        "ruling": false
+      },
+      {
+        "name": "Political Party \"The Dawn of Nemunas\" (PPNA)",
+        "seatShare": 14.2,
+        "ruling": false
+      },
+      {
+        "name": "Union of Democrats “For Lithuania” (DSVL)",
+        "seatShare": 9.9,
+        "ruling": false
+      },
+      {
+        "name": "Liberals Movement of the Republic of Lithuania (LS)",
+        "seatShare": 8.5,
+        "ruling": false
+      },
+      {
+        "name": "Lithuanian Farmers and Greens Union (LVŽS)",
+        "seatShare": 5.7,
+        "ruling": false
+      },
+      {
+        "name": "Lithuanian Poles Electoral Action (LLRA)",
+        "seatShare": 2.1,
+        "ruling": false
+      },
+      {
+        "name": "National Alliance (NS)",
+        "seatShare": 0.7,
+        "ruling": false
+      },
+      {
+        "name": "Freedom and Justice Party (PLT)",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "October 2024 parliamentary election"
+  },
+  "LUX": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Christian Social People's Party (CSV)",
+        "seatShare": 35,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Party (PD/DP)",
+        "seatShare": 23.3,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Workers' Party (POSL/LSAP)",
+        "seatShare": 18.3,
+        "ruling": false
+      },
+      {
+        "name": "Alternative Democratic Reform Party (ADR)",
+        "seatShare": 8.3,
+        "ruling": false
+      },
+      {
+        "name": "Greens (DEI GRÉNG)",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Pirate Party (PIRATEN)",
+        "seatShare": 5,
+        "ruling": false
+      },
+      {
+        "name": "The Left (DÉI LÉNK)",
+        "seatShare": 3.3,
+        "ruling": false
+      }
+    ],
+    "source": "October 2023 parliamentary election"
+  },
+  "LVA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United List - Latvian Green Party, Latvian Regional Alliance, Liepāja Party",
+        "seatShare": 41,
+        "ruling": true
+      },
+      {
+        "name": "Latvia First",
+        "seatShare": 17,
+        "ruling": false
+      },
+      {
+        "name": "Sovereign Power / Alliance of New Latvians (SP/ANL)",
+        "seatShare": 15,
+        "ruling": false
+      },
+      {
+        "name": "National Alliance of All for Latvia!\" - \"For Fatherland and Freedom / LNNK\" (NA)",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "Progressives",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "New Unity (VIENOTIBA)",
+        "seatShare": 7,
+        "ruling": false
+      }
+    ],
+    "source": "October 2026 parliamentary election"
+  },
+  "MAR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Authenticity and Modernity Party (PAM)",
+        "seatShare": 24.6,
+        "ruling": true
+      },
+      {
+        "name": "Istiqlal Party (PI)",
+        "seatShare": 16.5,
+        "ruling": false
+      },
+      {
+        "name": "Justice and Development Party (PJD)",
+        "seatShare": 13.7,
+        "ruling": false
+      },
+      {
+        "name": "Popular Movement (MP)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Union of Popular Forces (USFP)",
+        "seatShare": 6.6,
+        "ruling": false
+      },
+      {
+        "name": "Progress and Socialism Party (PPS)",
+        "seatShare": 4.8,
+        "ruling": false
+      },
+      {
+        "name": "Constitutional Union (UC)",
+        "seatShare": 4.3,
+        "ruling": false
+      }
+    ],
+    "source": "September 2026 parliamentary election"
+  },
+  "MCO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Monegasque National Union - l’Union",
+        "seatShare": 100,
+        "ruling": true
+      }
+    ],
+    "source": "February 2023 parliamentary election"
+  },
+  "MDA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Action and Solidarity Party (PAS)",
+        "seatShare": 54.5,
+        "ruling": true
+      },
+      {
+        "name": "Electoral Bloc “Patriotic of Socialists, Communists, Heart and Future of Moldova”",
+        "seatShare": 25.7,
+        "ruling": false
+      },
+      {
+        "name": "Alternative Bloc",
+        "seatShare": 7.9,
+        "ruling": false
+      },
+      {
+        "name": "Our Party",
+        "seatShare": 5.9,
+        "ruling": false
+      },
+      {
+        "name": "Democracy at Home Party",
+        "seatShare": 5.9,
+        "ruling": false
+      }
+    ],
+    "source": "September 2025 parliamentary election"
+  },
+  "MDG": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Isika Rehetra Miaraka Amin’i Andry Rajoelina (IRMAR)",
+        "seatShare": 51.5,
+        "ruling": false
+      },
+      {
+        "name": "Firaisankina",
+        "seatShare": 13.5,
+        "ruling": false
+      },
+      {
+        "name": "Fivoi",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Kolektifa",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "GJMP",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 0.6,
+        "ruling": false
+      }
+    ],
+    "source": "May 2024 parliamentary election"
+  },
+  "MDV": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's National Congress (PNC)",
+        "seatShare": 71,
+        "ruling": true
+      },
+      {
+        "name": "Maldivian Democratic Party (MDP)",
+        "seatShare": 12.9,
+        "ruling": false
+      },
+      {
+        "name": "Maldives Development Alliance (MDA)",
+        "seatShare": 2.2,
+        "ruling": false
+      },
+      {
+        "name": "Jumhooree Party (Republican Party, JP)",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Maldives National Party (MNP)",
+        "seatShare": 1.1,
+        "ruling": false
+      }
+    ],
+    "source": "April 2024 parliamentary election"
+  },
+  "MEX": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Regeneration Movement (MORENA)",
+        "seatShare": 47.2,
+        "ruling": true
+      },
+      {
+        "name": "Ecologist Green Party of Mexico (PVEM)",
+        "seatShare": 15.4,
+        "ruling": false
+      },
+      {
+        "name": "National Action Party (PAN)",
+        "seatShare": 14.4,
+        "ruling": false
+      },
+      {
+        "name": "Labour Party (PT)",
+        "seatShare": 10.2,
+        "ruling": false
+      },
+      {
+        "name": "Institutional Revolutionary Party (PRI)",
+        "seatShare": 7,
+        "ruling": false
+      },
+      {
+        "name": "Citizens' Movement (MC)",
+        "seatShare": 5.4,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Revolutionary Party (PRD)",
+        "seatShare": 0.2,
+        "ruling": false
+      }
+    ],
+    "source": "June 2024 parliamentary election"
+  },
+  "MHL": {
+    "system": "none",
+    "parties": [],
+    "note": "Members are elected without formal parties."
+  },
+  "MKD": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Coalition \"Your Macedonia\" (led by VMRO-DPMNE)",
+        "seatShare": 48.3,
+        "ruling": true
+      },
+      {
+        "name": "Coalition \"European Front\" (led by the Democratic Union for Integration – DUI)",
+        "seatShare": 15,
+        "ruling": false
+      },
+      {
+        "name": "Coalition \"For a European Future\" (led by the Social Democratic Union of Macedonia – SDSM)",
+        "seatShare": 15,
+        "ruling": false
+      },
+      {
+        "name": "Coalition VLEN",
+        "seatShare": 11.7,
+        "ruling": false
+      },
+      {
+        "name": "ZNAM (Movement \"I know\": For our Macedonia)",
+        "seatShare": 5,
+        "ruling": false
+      },
+      {
+        "name": "The Left (Levica)",
+        "seatShare": 5,
+        "ruling": false
+      }
+    ],
+    "source": "May 2024 parliamentary election"
+  },
+  "MLI": {
+    "system": "none",
+    "parties": [],
+    "note": "Military rule: political parties were dissolved in 2025."
+  },
+  "MLT": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Labour Party (LP)",
+        "seatShare": 53.2,
+        "ruling": true
+      },
+      {
+        "name": "Nationalist Party (PN)",
+        "seatShare": 46.8,
+        "ruling": false
+      }
+    ],
+    "source": "May 2026 parliamentary election"
+  },
+  "MMR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Union Solidarity and Development Party (USDP)",
+        "seatShare": 52.5,
+        "ruling": true
+      },
+      {
+        "name": "Military appointees (Tatmadaw)",
+        "seatShare": 25,
+        "ruling": false
+      },
+      {
+        "name": "Shan and Nationalities Democratic Party",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Pa-O National Organisation",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Mon Unity Party",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Naga National Party",
+        "seatShare": 0.9,
+        "ruling": false
+      }
+    ],
+    "source": "2025-26 Pyithu Hluttaw election",
+    "note": "Held under military rule and widely denounced as a sham; the National League for Democracy was dissolved in 2023."
+  },
+  "MNE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Europe now! (Evropa sad)",
+        "seatShare": 29.6,
+        "ruling": true
+      },
+      {
+        "name": "Together! For the future that belongs to you (DPS – SD – DUA – LP - UDSh)",
+        "seatShare": 25.9,
+        "ruling": false
+      },
+      {
+        "name": "For the future of Montenegro (New Serb Democracy; Democratic People’s Party of Montenegro, Labour Party)",
+        "seatShare": 16,
+        "ruling": false
+      },
+      {
+        "name": "Bravery counts! (HRABRO se broji!)",
+        "seatShare": 13.6,
+        "ruling": false
+      },
+      {
+        "name": "It’s clear! (Jasno je!) – Bosniak Party",
+        "seatShare": 7.4,
+        "ruling": false
+      },
+      {
+        "name": "Socialist People’s Party of Montenegro (SNP) – DEMOS",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Albanian Forum - Besa for European development\"",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Albanian Alliance",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "Croatian Civic Initiative (HGI) – On the right side of the world",
+        "seatShare": 1.2,
+        "ruling": false
+      }
+    ],
+    "source": "June 2023 parliamentary election"
+  },
+  "MNG": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Mongolian People's Party (MPP)",
+        "seatShare": 54,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Party (DP)",
+        "seatShare": 33.3,
+        "ruling": false
+      },
+      {
+        "name": "HUN Party",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "National Alliance",
+        "seatShare": 3.2,
+        "ruling": false
+      },
+      {
+        "name": "Civil Will – Green Party",
+        "seatShare": 3.2,
+        "ruling": false
+      }
+    ],
+    "source": "June 2024 parliamentary election"
+  },
+  "MOZ": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Mozambique Liberation Front (FRELIMO)",
+        "seatShare": 68.4,
+        "ruling": true
+      },
+      {
+        "name": "Optimist Party for the Development of Mozambique (PODEMOS)",
+        "seatShare": 17.2,
+        "ruling": false
+      },
+      {
+        "name": "Mozambican National Resistance (RENAMO)",
+        "seatShare": 11.2,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Movement of Mozambique (MDM)",
+        "seatShare": 3.2,
+        "ruling": false
+      }
+    ],
+    "source": "October 2024 parliamentary election"
+  },
+  "MRT": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "El Insaf",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "The ruling El Insaf party (formerly UPR) has held a large majority since the 2023 election."
+  },
+  "MUS": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Alliance Du Changement (Alliance for Change, AdC)",
+        "seatShare": 96.8,
+        "ruling": true
+      },
+      {
+        "name": "Organization of the People of Rodrigues (OPR)",
+        "seatShare": 3.2,
+        "ruling": false
+      }
+    ],
+    "source": "November 2024 parliamentary election"
+  },
+  "MWI": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democratic Progressive Party (DPP)",
+        "seatShare": 34.8,
+        "ruling": true
+      },
+      {
+        "name": "Malawi Congress Party (MCP)",
+        "seatShare": 23.2,
+        "ruling": false
+      },
+      {
+        "name": "United Transformation Movement (UTM)",
+        "seatShare": 3.6,
+        "ruling": false
+      },
+      {
+        "name": "United Democratic Front (UDF)",
+        "seatShare": 1.8,
+        "ruling": false
+      },
+      {
+        "name": "Alliance for Democracy (AFORD)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "People's Party (PP)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Freedom's Party (FP)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "National Development Party (NDP)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "People's Development Party (PDP)",
+        "seatShare": 0.4,
+        "ruling": false
+      }
+    ],
+    "source": "September 2025 parliamentary election"
+  },
+  "MYS": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Pakatan Harapan (PH)",
+        "seatShare": 34.2,
+        "ruling": true
+      },
+      {
+        "name": "National Alliance (PN)",
+        "seatShare": 23.4,
+        "ruling": false
+      },
+      {
+        "name": "National Front (BN)",
+        "seatShare": 13.5,
+        "ruling": false
+      },
+      {
+        "name": "Sarawak Parties Alliance (GPS)",
+        "seatShare": 10.4,
+        "ruling": false
+      },
+      {
+        "name": "Pan-Malaysian Islamic Party (PAS)",
+        "seatShare": 9.9,
+        "ruling": false
+      },
+      {
+        "name": "Gabungan Rakyat Sabah (GRS)",
+        "seatShare": 2.7,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Action Party (DAP)",
+        "seatShare": 2.3,
+        "ruling": false
+      },
+      {
+        "name": "Heritage Party (WARISAN)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Parti Bangsa Malaysia (PBM)",
+        "seatShare": 0.5,
+        "ruling": false
+      },
+      {
+        "name": "Kesejahteraan Demokratik Masyarakat (KDM)",
+        "seatShare": 0.5,
+        "ruling": false
+      }
+    ],
+    "source": "November 2022 parliamentary election"
+  },
+  "NAM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "SWAPO Party",
+        "seatShare": 53.1,
+        "ruling": true
+      },
+      {
+        "name": "Affirmative Repositioning (AR)",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Landless People's Movement (LPM)",
+        "seatShare": 5.2,
+        "ruling": false
+      },
+      {
+        "name": "Popular Democratic Movement (PDM)",
+        "seatShare": 5.2,
+        "ruling": false
+      },
+      {
+        "name": "United Democratic Front (UDF)",
+        "seatShare": 2.1,
+        "ruling": false
+      },
+      {
+        "name": "All People's Party (APP)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Body of Christ Party (BCP)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Namibian Economic Freedom Fighters (NEFF)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "National Democratic Party of Namibia (NDP)",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "National Unity Democratic Organisation (NUDO)",
+        "seatShare": 1,
+        "ruling": false
+      }
+    ],
+    "source": "November 2024 parliamentary election"
+  },
+  "NER": {
+    "system": "none",
+    "parties": [],
+    "note": "Military rule: political parties were dissolved in 2025."
+  },
+  "NGA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "All Progressives Congress (APC)",
+        "seatShare": 50,
+        "ruling": true
+      },
+      {
+        "name": "People's Democratic Party (PDP)",
+        "seatShare": 32.2,
+        "ruling": false
+      },
+      {
+        "name": "Labour Party (LP)",
+        "seatShare": 9.7,
+        "ruling": false
+      },
+      {
+        "name": "New Nigeria Peoples Party (NNPP)",
+        "seatShare": 5.3,
+        "ruling": false
+      },
+      {
+        "name": "All Progressives Grand Alliance (APGA)",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (SDP)",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "African Democratic Congress (ADC)",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Young Progressives Party (YPP)",
+        "seatShare": 0.3,
+        "ruling": false
+      }
+    ],
+    "source": "February 2023 parliamentary election"
+  },
+  "NIC": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Sandinista National Liberation Front (FSLN)",
+        "seatShare": 83.3,
+        "ruling": true
+      },
+      {
+        "name": "Liberal and Constitutionalist Party (PLC)",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "Nicaraguan Liberal Alliance (ALN)",
+        "seatShare": 2.2,
+        "ruling": false
+      },
+      {
+        "name": "Alliance for the Republic (APRE)",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "YATAMA (Sons of Mother Earth\")",
+        "seatShare": 1.1,
+        "ruling": false
+      }
+    ],
+    "source": "November 2021 parliamentary election"
+  },
+  "NLD": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democrats 66 (D66)",
+        "seatShare": 17.3,
+        "ruling": true
+      },
+      {
+        "name": "Party for Freedom (PVV)",
+        "seatShare": 17.3,
+        "ruling": false
+      },
+      {
+        "name": "People's Party for Freedom and Democracy (VVD)",
+        "seatShare": 14.7,
+        "ruling": false
+      },
+      {
+        "name": "Green Left - Labour Party (PvdA)",
+        "seatShare": 13.3,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democratic Appeal (CDA)",
+        "seatShare": 12,
+        "ruling": false
+      },
+      {
+        "name": "JA21",
+        "seatShare": 6,
+        "ruling": false
+      },
+      {
+        "name": "Forum for Democracy (FvD)",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "Farmer-Citizen Movement (BoerBurgerBeweging, BBB)",
+        "seatShare": 2.7,
+        "ruling": false
+      },
+      {
+        "name": "Christian Union (CU)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "DENK",
+        "seatShare": 2,
+        "ruling": false
+      }
+    ],
+    "source": "October 2025 parliamentary election"
+  },
+  "NOR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Labour Party",
+        "seatShare": 31.4,
+        "ruling": true
+      },
+      {
+        "name": "Progress Party",
+        "seatShare": 27.8,
+        "ruling": false
+      },
+      {
+        "name": "Conservative Party",
+        "seatShare": 14.2,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Left Party",
+        "seatShare": 5.3,
+        "ruling": false
+      },
+      {
+        "name": "Center Party",
+        "seatShare": 5.3,
+        "ruling": false
+      },
+      {
+        "name": "Red Party",
+        "seatShare": 5.3,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democratic Party",
+        "seatShare": 4.1,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Party",
+        "seatShare": 1.8,
+        "ruling": false
+      }
+    ],
+    "source": "September 2025 parliamentary election"
+  },
+  "NPL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Rastriya Swatantra Party",
+        "seatShare": 66.2,
+        "ruling": true
+      },
+      {
+        "name": "Nepali Congress (NC)",
+        "seatShare": 13.8,
+        "ruling": false
+      },
+      {
+        "name": "Communist Party of Nepal (Unified Marxist-Leninist, UML)",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "Nepali Communist Party",
+        "seatShare": 6.2,
+        "ruling": false
+      },
+      {
+        "name": "Shram Sanskriti Party",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Rastriya Prajatantra Party Nepal (RPP)",
+        "seatShare": 1.8,
+        "ruling": false
+      }
+    ],
+    "source": "March 2026 parliamentary election"
+  },
+  "NRU": {
+    "system": "none",
+    "parties": [],
+    "note": "Non-partisan democracy: members are elected as independents."
+  },
+  "NZL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Party",
+        "seatShare": 30.8,
+        "ruling": true
+      },
+      {
+        "name": "Labour Party",
+        "seatShare": 27.7,
+        "ruling": false
+      },
+      {
+        "name": "Green Party",
+        "seatShare": 13.1,
+        "ruling": false
+      },
+      {
+        "name": "ACT New Zealand",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "New Zealand First",
+        "seatShare": 9.2,
+        "ruling": false
+      },
+      {
+        "name": "Opportunity Party",
+        "seatShare": 5.4,
+        "ruling": false
+      },
+      {
+        "name": "Te Pāti Māori",
+        "seatShare": 3.8,
+        "ruling": false
+      }
+    ],
+    "source": "November 2026 parliamentary election"
+  },
+  "OMN": {
+    "system": "none",
+    "parties": [],
+    "note": "Absolute monarchy: political parties are not permitted."
+  },
+  "PAK": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Pakistan Muslim League-Nawaz (PML-N)",
+        "seatShare": 28.5,
+        "ruling": true
+      },
+      {
+        "name": "Pakistan People's Party Parliamentarians (PPPP)",
+        "seatShare": 20.5,
+        "ruling": false
+      },
+      {
+        "name": "Muttahida Quami Movement Pakistan (MQMP)",
+        "seatShare": 6.5,
+        "ruling": false
+      },
+      {
+        "name": "Jamiat Ulama-e-Islam Pakistan - JUI-P",
+        "seatShare": 1.5,
+        "ruling": false
+      },
+      {
+        "name": "Pakistan Muslim League (PML)",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Istehkam-e-Pakistan Party - IPP",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Balochistan National Party (BNP)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Majlis Wahdat-e-Muslimeen Pakistan – MWM (P)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Pakistan Muslim League (Zia) - PML (Z)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Balochistan National Party (Awami)",
+        "seatShare": 0.4,
+        "ruling": false
+      }
+    ],
+    "source": "February 2024 parliamentary election"
+  },
+  "PAN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Realizing Goals (RM)",
+        "seatShare": 19.7,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Revolutionary Party (PRD)",
+        "seatShare": 18.3,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Change (CD)",
+        "seatShare": 11.3,
+        "ruling": false
+      },
+      {
+        "name": "Panamenista Party",
+        "seatShare": 11.3,
+        "ruling": false
+      },
+      {
+        "name": "Another Way Movement (MOCA)",
+        "seatShare": 4.2,
+        "ruling": false
+      },
+      {
+        "name": "Alliance Party",
+        "seatShare": 2.8,
+        "ruling": false
+      },
+      {
+        "name": "People's Party (PP)",
+        "seatShare": 2.8,
+        "ruling": false
+      },
+      {
+        "name": "Nationalist Republican Liberal Movement (MOLIRENA)",
+        "seatShare": 1.4,
+        "ruling": false
+      }
+    ],
+    "source": "May 2024 parliamentary election"
+  },
+  "PER": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Popular Force (FP)",
+        "seatShare": 31.5,
+        "ruling": true
+      },
+      {
+        "name": "Together for Peru (JP)",
+        "seatShare": 24.6,
+        "ruling": false
+      },
+      {
+        "name": "Party of Good Government",
+        "seatShare": 13.8,
+        "ruling": false
+      },
+      {
+        "name": "Popular Renewal (RP)",
+        "seatShare": 11.5,
+        "ruling": false
+      },
+      {
+        "name": "Civic Party OBRAS",
+        "seatShare": 10.8,
+        "ruling": false
+      },
+      {
+        "name": "Now Nation",
+        "seatShare": 7.7,
+        "ruling": false
+      }
+    ],
+    "source": "April 2026 parliamentary election"
+  },
+  "PHL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Lakas- CMD party",
+        "seatShare": 32.4,
+        "ruling": false
+      },
+      {
+        "name": "Party-list representatives",
+        "seatShare": 20.1,
+        "ruling": false
+      },
+      {
+        "name": "National Unity Party (NUP)",
+        "seatShare": 10.1,
+        "ruling": false
+      },
+      {
+        "name": "Nationalist People's Coalition (NPC)",
+        "seatShare": 9.7,
+        "ruling": false
+      },
+      {
+        "name": "Partido Federal ng Pilipinas (PFP)",
+        "seatShare": 8.5,
+        "ruling": true
+      },
+      {
+        "name": "Nacionalista Party (NP)",
+        "seatShare": 6.9,
+        "ruling": false
+      }
+    ],
+    "source": "May 2025 parliamentary election"
+  },
+  "PLW": {
+    "system": "none",
+    "parties": [],
+    "note": "Non-partisan democracy: no political parties."
+  },
+  "PNG": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Papua & Niugini Union Pati (PANGU)",
+        "seatShare": 33.9,
+        "ruling": true
+      },
+      {
+        "name": "People's National Congress Party (PNC)",
+        "seatShare": 13,
+        "ruling": false
+      },
+      {
+        "name": "United Resource Party (URP)",
+        "seatShare": 9.6,
+        "ruling": false
+      }
+    ],
+    "source": "July 2022 parliamentary election"
+  },
+  "POL": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Law and Justice (PiS)",
+        "seatShare": 42.2,
+        "ruling": false
+      },
+      {
+        "name": "Civic Coalition (KO)",
+        "seatShare": 34.1,
+        "ruling": true
+      },
+      {
+        "name": "The Third Way",
+        "seatShare": 14.1,
+        "ruling": false
+      },
+      {
+        "name": "The New Left (Nowa Lewica)",
+        "seatShare": 5.7,
+        "ruling": false
+      },
+      {
+        "name": "Confederation Liberty and Independence (KWiN)",
+        "seatShare": 3.9,
+        "ruling": false
+      }
+    ],
+    "source": "October 2023 parliamentary election"
+  },
+  "PRK": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Workers' Party of Korea",
+        "seatShare": 88.4,
+        "ruling": true
+      },
+      {
+        "name": "Korean Social Democratic Party",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Chondoist Chongu Party",
+        "seatShare": 3.2,
+        "ruling": false
+      }
+    ],
+    "source": "March 2014 parliamentary election"
+  },
+  "PRT": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Social Democratic Party (PPD/PSD) - Democratic and Social Centre - People's Party (CDS-PP)",
+        "seatShare": 38.3,
+        "ruling": true
+      },
+      {
+        "name": "Chega (CH)",
+        "seatShare": 26.1,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Party (PS)",
+        "seatShare": 25.2,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Initiative (IL)",
+        "seatShare": 3.9,
+        "ruling": false
+      },
+      {
+        "name": "LIVRE (L)",
+        "seatShare": 2.6,
+        "ruling": false
+      },
+      {
+        "name": "Communist Party - Green Coalition (PCP-PEV)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (PPD/PSD) - Democratic and Social Centre - People's Party (CDS-PP) - People's Monarchist Party (PPM)",
+        "seatShare": 1.3,
+        "ruling": false
+      },
+      {
+        "name": "Left Bloc (BE)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Party for People, Animals and Nature (PAN)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Together for the People (JPP)",
+        "seatShare": 0.4,
+        "ruling": false
+      }
+    ],
+    "source": "May 2025 parliamentary election"
+  },
+  "PRY": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Republican Association/Colorado Party (ANR)",
+        "seatShare": 60,
+        "ruling": true
+      },
+      {
+        "name": "Authentic Radical Liberal Party (PLRA) - Alliances",
+        "seatShare": 28.8,
+        "ruling": false
+      },
+      {
+        "name": "National Crusade Party (CN)",
+        "seatShare": 5,
+        "ruling": false
+      },
+      {
+        "name": "National Encounter Alliance",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "National Democratic Conscience (CDN)",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Beloved Fatherland Movement (Patria Querida\", PPQ)",
+        "seatShare": 1.3,
+        "ruling": false
+      }
+    ],
+    "source": "April 2023 parliamentary election"
+  },
+  "PSE": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Fatah",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "The last legislative election was in 2006 (Hamas 74 of 132 seats, Fatah 45); the Legislative Council was dissolved in 2018. Fatah leads the Palestinian Authority."
+  },
+  "QAT": {
+    "system": "none",
+    "parties": [],
+    "note": "Absolute monarchy: political parties are not permitted."
+  },
+  "ROU": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Social Democratic Party (PSD)",
+        "seatShare": 27.6,
+        "ruling": true
+      },
+      {
+        "name": "Alliance for the Union of Romanians (AUR)",
+        "seatShare": 20.2,
+        "ruling": false
+      },
+      {
+        "name": "National Liberal Party (PNL)",
+        "seatShare": 15.7,
+        "ruling": false
+      },
+      {
+        "name": "Save Romania Union (USR)",
+        "seatShare": 12.8,
+        "ruling": false
+      },
+      {
+        "name": "S.O.S. Romania",
+        "seatShare": 9,
+        "ruling": false
+      },
+      {
+        "name": "Party of Young People (POT)",
+        "seatShare": 7.7,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Union of Hungarians in Romania (UDMR)",
+        "seatShare": 7.1,
+        "ruling": false
+      }
+    ],
+    "source": "December 2024 parliamentary election"
+  },
+  "RUS": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United Russia",
+        "seatShare": 72.4,
+        "ruling": true
+      },
+      {
+        "name": "Communist Party (KPRF)",
+        "seatShare": 12.7,
+        "ruling": false
+      },
+      {
+        "name": "A Just Russia",
+        "seatShare": 6.2,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Democratic Party of Russia (LDPR)",
+        "seatShare": 5.1,
+        "ruling": false
+      },
+      {
+        "name": "New People",
+        "seatShare": 3.3,
+        "ruling": false
+      }
+    ],
+    "source": "September 2021 parliamentary election"
+  },
+  "RWA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Rwandan Patriotic Front (FPR) and its allies",
+        "seatShare": 69.8,
+        "ruling": true
+      },
+      {
+        "name": "Liberal Party (PL)",
+        "seatShare": 9.4,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (PSD)",
+        "seatShare": 9.4,
+        "ruling": false
+      },
+      {
+        "name": "DGPR - Green Party",
+        "seatShare": 3.8,
+        "ruling": false
+      },
+      {
+        "name": "Ideal Democratic Party (PDI)",
+        "seatShare": 3.8,
+        "ruling": false
+      },
+      {
+        "name": "Social Party Imberakuri (PS)",
+        "seatShare": 3.8,
+        "ruling": false
+      }
+    ],
+    "source": "July 2024 parliamentary election"
+  },
+  "SAU": {
+    "system": "none",
+    "parties": [],
+    "note": "Absolute monarchy: political parties are banned."
+  },
+  "SDN": {
+    "system": "none",
+    "parties": [],
+    "note": "Military rule during the civil war; no elected parliament."
+  },
+  "SEN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Pastef Party",
+        "seatShare": 78.8,
+        "ruling": true
+      },
+      {
+        "name": "Coalition Takku Wallu Sénégal",
+        "seatShare": 9.7,
+        "ruling": false
+      },
+      {
+        "name": "Coalition Jamm ak Njarin",
+        "seatShare": 4.2,
+        "ruling": false
+      },
+      {
+        "name": "Coalition Samm Sa Kaddu",
+        "seatShare": 1.8,
+        "ruling": false
+      },
+      {
+        "name": "Coalition La Marche des Territoires/ Andu-Nawlé",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "Senegaal Kesé",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Coalition pole alternatif 3ème voie kiraay ak natangue",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Coalition And Ci Koolute Nguir Sénégal (AKS)",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Coalition And Bessal Sénégal",
+        "seatShare": 0.6,
+        "ruling": false
+      },
+      {
+        "name": "Coalition FARLU",
+        "seatShare": 0.6,
+        "ruling": false
+      }
+    ],
+    "source": "November 2024 parliamentary election"
+  },
+  "SGP": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's Action Party (PAP)",
+        "seatShare": 87.9,
+        "ruling": true
+      },
+      {
+        "name": "Workers' Party (WPS)",
+        "seatShare": 12.1,
+        "ruling": false
+      }
+    ],
+    "source": "May 2025 parliamentary election"
+  },
+  "SLB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Ownership, Unity and Responsibility (OUR Party)",
+        "seatShare": 30,
+        "ruling": false
+      },
+      {
+        "name": "Solomon Islands Democratic Party (SIDP)",
+        "seatShare": 22,
+        "ruling": true
+      },
+      {
+        "name": "Solomon Islands United Party (UP)",
+        "seatShare": 12,
+        "ruling": false
+      },
+      {
+        "name": "Solomon Islands People First Party (SIPFP)",
+        "seatShare": 6,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Alliance Party (DAP)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Solomon Islands Kandere Party (SIKP)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Solomon Islands Party for Rural Advancement (SIPRA)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "UMI for Change (U4C)",
+        "seatShare": 2,
+        "ruling": false
+      }
+    ],
+    "source": "April 2024 parliamentary election"
+  },
+  "SLE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Sierra Leone People's Party (SLPP)",
+        "seatShare": 60,
+        "ruling": true
+      },
+      {
+        "name": "All People's Congress (APC)",
+        "seatShare": 40,
+        "ruling": false
+      }
+    ],
+    "source": "June 2023 parliamentary election"
+  },
+  "SLV": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "New Ideas (N)",
+        "seatShare": 90,
+        "ruling": true
+      },
+      {
+        "name": "National Coalition Party (PCN)",
+        "seatShare": 3.3,
+        "ruling": false
+      },
+      {
+        "name": "National Republican Alliance (ARENA)",
+        "seatShare": 3.3,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democratic Party (PDC)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Vamos",
+        "seatShare": 1.7,
+        "ruling": false
+      }
+    ],
+    "source": "February 2024 parliamentary election"
+  },
+  "SMR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Christian Democratic Party of San Marino (PDCS)",
+        "seatShare": 36.7,
+        "ruling": true
+      },
+      {
+        "name": "Free (Libera) – Socialist Party (PS)",
+        "seatShare": 16.7,
+        "ruling": false
+      },
+      {
+        "name": "Future Republic (RF)",
+        "seatShare": 13.3,
+        "ruling": false
+      },
+      {
+        "name": "Party of Socialists and Democrats (PSD)",
+        "seatShare": 13.3,
+        "ruling": false
+      },
+      {
+        "name": "Tomorrow - Motus Liberi",
+        "seatShare": 8.3,
+        "ruling": false
+      },
+      {
+        "name": "Reformist Alliance (AR)",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "R.E.T.E. Citizens' Movement",
+        "seatShare": 5,
+        "ruling": false
+      }
+    ],
+    "source": "June 2024 parliamentary election"
+  },
+  "SOL": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Waddani",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "Three legally recognized parties: Waddani (governing since 2024), Kulmiye and UCID."
+  },
+  "SOM": {
+    "system": "summary",
+    "parties": [],
+    "note": "Parliament is selected indirectly through clan elders; direct party elections have not yet been held."
+  },
+  "SRB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Student List - Students win",
+        "seatShare": 56,
+        "ruling": false
+      },
+      {
+        "name": "Aleksandar Vučić – United Serbia",
+        "seatShare": 41.2,
+        "ruling": true
+      },
+      {
+        "name": "Alliance of Vojvodina Hungarians (SVM)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "The political struggle of Albanians continues Šaip Kamber",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "SDA Sandzaka Sandžaka Suljeman Ugljanin",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Rasim Ljajić – Humane",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Usame Zukorlić (SPP) – Movement for Unification",
+        "seatShare": 0.4,
+        "ruling": false
+      }
+    ],
+    "source": "October 2026 parliamentary election"
+  },
+  "SSD": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Sudan People’s Liberation Movement (SPLM)",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "Transitional parliament appointed under the 2018 peace deal; the SPLM dominates."
+  },
+  "STP": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Independent Democratic Action (ADI)",
+        "seatShare": 54.5,
+        "ruling": true
+      },
+      {
+        "name": "MLSTP/PSD",
+        "seatShare": 32.7,
+        "ruling": false
+      },
+      {
+        "name": "MCI-PS/PUN",
+        "seatShare": 9.1,
+        "ruling": false
+      },
+      {
+        "name": "Basta Movement",
+        "seatShare": 3.6,
+        "ruling": false
+      }
+    ],
+    "source": "September 2022 National Assembly election"
+  },
+  "SUR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Democratic Party (NDP)",
+        "seatShare": 35.3,
+        "ruling": true
+      },
+      {
+        "name": "Progressive Reform Party (VHP)",
+        "seatShare": 33.3,
+        "ruling": false
+      },
+      {
+        "name": "National Party of Suriname (NPS)",
+        "seatShare": 11.8,
+        "ruling": false
+      },
+      {
+        "name": "General Liberation and Development Party (ABOP)",
+        "seatShare": 11.8,
+        "ruling": false
+      },
+      {
+        "name": "Pertjajah Luhur (PL)",
+        "seatShare": 3.9,
+        "ruling": false
+      },
+      {
+        "name": "Alternative 2020 (A20)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Brotherhood and Unity in Politics (BEP)",
+        "seatShare": 2,
+        "ruling": false
+      }
+    ],
+    "source": "May 2025 parliamentary election"
+  },
+  "SVK": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Smer - Social Democracy (Smer-SD)",
+        "seatShare": 28,
+        "ruling": true
+      },
+      {
+        "name": "Progressive Slovakia (PS)",
+        "seatShare": 21.3,
+        "ruling": false
+      },
+      {
+        "name": "Hlas - SD",
+        "seatShare": 18,
+        "ruling": false
+      },
+      {
+        "name": "Coalition OĽaNO and Friends, 'For the People' and 'Christian Union'",
+        "seatShare": 10.7,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democratic Movement (KDH)",
+        "seatShare": 8,
+        "ruling": false
+      },
+      {
+        "name": "Freedom and Solidarity (SaS)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Slovak National Party (SNS)",
+        "seatShare": 6.7,
+        "ruling": false
+      }
+    ],
+    "source": "September 2023 parliamentary election"
+  },
+  "SVN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Freedom Movement (SVOBODA)",
+        "seatShare": 32.2,
+        "ruling": false
+      },
+      {
+        "name": "Slovenian Democratic Party (SDS)",
+        "seatShare": 31.1,
+        "ruling": true
+      },
+      {
+        "name": "NSi, SLS, FOKUS",
+        "seatShare": 10,
+        "ruling": false
+      },
+      {
+        "name": "Social Democrats (SD)",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Democrats",
+        "seatShare": 6.7,
+        "ruling": false
+      },
+      {
+        "name": "Left- Vesna",
+        "seatShare": 5.6,
+        "ruling": false
+      },
+      {
+        "name": "Resni.ca",
+        "seatShare": 5.6,
+        "ruling": false
+      },
+      {
+        "name": "Representatives of ethnic minorities",
+        "seatShare": 2.2,
+        "ruling": false
+      }
+    ],
+    "source": "March 2026 parliamentary election"
+  },
+  "SWE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Social Democratic Party (SAP)",
+        "seatShare": 28.4,
+        "ruling": false
+      },
+      {
+        "name": "Moderate Party (M)",
+        "seatShare": 20.1,
+        "ruling": true
+      },
+      {
+        "name": "Sweden Democrats (SD)",
+        "seatShare": 17.8,
+        "ruling": false
+      },
+      {
+        "name": "Left Party (VP)",
+        "seatShare": 8.6,
+        "ruling": false
+      },
+      {
+        "name": "Centre Party (CP)",
+        "seatShare": 7.2,
+        "ruling": false
+      },
+      {
+        "name": "Christian Democrats (KD)",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Green Party (Mpg)",
+        "seatShare": 6.3,
+        "ruling": false
+      },
+      {
+        "name": "Liberal Party (L)",
+        "seatShare": 5.4,
+        "ruling": false
+      }
+    ],
+    "source": "September 2026 parliamentary election"
+  },
+  "SWZ": {
+    "system": "none",
+    "parties": [],
+    "note": "Absolute monarchy: candidates stand as individuals; parties cannot contest elections."
+  },
+  "SYC": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United Seychelles (US)",
+        "seatShare": 55.9,
+        "ruling": true
+      },
+      {
+        "name": "Seychelles Democratic Alliance (Linyon Demokratik Seselwa, LDS)",
+        "seatShare": 44.1,
+        "ruling": false
+      }
+    ],
+    "source": "September 2025 parliamentary election"
+  },
+  "SYR": {
+    "system": "summary",
+    "parties": [],
+    "note": "Transitional period: the 2025 People’s Assembly was partly indirectly selected and partly appointed, without party competition."
+  },
+  "TCD": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Patriotic Salvation Movement (MPS)",
+        "seatShare": 66,
+        "ruling": true
+      },
+      {
+        "name": "Rally of Chadian Nationalists/Awakening (RNDT/ Le Réveil)",
+        "seatShare": 6.4,
+        "ruling": false
+      },
+      {
+        "name": "Rally for Democracy and Progress (RDP)",
+        "seatShare": 4.3,
+        "ruling": false
+      },
+      {
+        "name": "National Union for Democracy and Renewal (UNDR)",
+        "seatShare": 4.3,
+        "ruling": false
+      },
+      {
+        "name": "Peace and social cohesion (PCS)",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Movement of Chadian Patriots for the Republic (MPTR)",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Party for Freedoms and Development (PLD)",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "Union for Renewal and Democracy (URD)",
+        "seatShare": 1.1,
+        "ruling": false
+      }
+    ],
+    "source": "December 2024 parliamentary election"
+  },
+  "TGO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Union for the Republic (UNIR)",
+        "seatShare": 95.6,
+        "ruling": true
+      },
+      {
+        "name": "Alliance of Democrats for Integral Development (ADDI)",
+        "seatShare": 1.8,
+        "ruling": false
+      },
+      {
+        "name": "National Alliance for Change (ANC)",
+        "seatShare": 0.9,
+        "ruling": false
+      },
+      {
+        "name": "Dynamic for the Majority of the People (DMP)",
+        "seatShare": 0.9,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Forces for the Republic (FDR)",
+        "seatShare": 0.9,
+        "ruling": false
+      }
+    ],
+    "source": "April 2024 parliamentary election"
+  },
+  "THA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Bhumjaithai Party",
+        "seatShare": 38.4,
+        "ruling": true
+      },
+      {
+        "name": "People's Party",
+        "seatShare": 24,
+        "ruling": false
+      },
+      {
+        "name": "Pheu Thai",
+        "seatShare": 14.8,
+        "ruling": false
+      },
+      {
+        "name": "Kla Tham Party",
+        "seatShare": 11.6,
+        "ruling": false
+      },
+      {
+        "name": "Democrat Party",
+        "seatShare": 4.2,
+        "ruling": false
+      },
+      {
+        "name": "Thai Ruam Palang Party",
+        "seatShare": 1.2,
+        "ruling": false
+      },
+      {
+        "name": "Palang Pracharath Party",
+        "seatShare": 1,
+        "ruling": false
+      },
+      {
+        "name": "Prachachat Party",
+        "seatShare": 1,
+        "ruling": false
+      }
+    ],
+    "source": "February 2026 parliamentary election"
+  },
+  "TJK": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "People's Democratic Party of Tajikistan (PDPT)",
+        "seatShare": 77.8,
+        "ruling": true
+      },
+      {
+        "name": "Agrarian Party of Tajikistan (APT)",
+        "seatShare": 11.1,
+        "ruling": false
+      },
+      {
+        "name": "Party of Economic Reforms of Tajikistan (PERT)",
+        "seatShare": 7.9,
+        "ruling": false
+      },
+      {
+        "name": "Socialist Party of Tajikistan (SPT)",
+        "seatShare": 1.6,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Party of Tajikistan (DPT)",
+        "seatShare": 1.6,
+        "ruling": false
+      }
+    ],
+    "source": "March 2025 parliamentary election"
+  },
+  "TKM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democratic Party of Turkmenistan (DPT)",
+        "seatShare": 52,
+        "ruling": true
+      },
+      {
+        "name": "Groups of citizens of Turkmenistan",
+        "seatShare": 22.4,
+        "ruling": false
+      },
+      {
+        "name": "Agrarian Party",
+        "seatShare": 19.2,
+        "ruling": false
+      },
+      {
+        "name": "Party of Industrialists and Entrepreneurs",
+        "seatShare": 6.4,
+        "ruling": false
+      }
+    ],
+    "source": "March 2023 parliamentary election"
+  },
+  "TLS": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Congress for the Reconstruction of Timor-Leste (CNRT)",
+        "seatShare": 47.7,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Party (PD)",
+        "seatShare": 9.2,
+        "ruling": false
+      },
+      {
+        "name": "Kmanek Haburas Unidade Nasional Timor Oan (KHUNTO)",
+        "seatShare": 7.7,
+        "ruling": false
+      },
+      {
+        "name": "People's Liberation Party (PLP)",
+        "seatShare": 6.2,
+        "ruling": false
+      }
+    ],
+    "source": "May 2023 parliamentary election"
+  },
+  "TON": {
+    "system": "summary",
+    "parties": [],
+    "note": "Most elected MPs sit as independents; nine seats are reserved for nobles."
+  },
+  "TTO": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United National Congress (UNC)",
+        "seatShare": 63.4,
+        "ruling": true
+      },
+      {
+        "name": "People's National Movement (PNM)",
+        "seatShare": 31.7,
+        "ruling": false
+      },
+      {
+        "name": "Tobago People’s Party (TPP)",
+        "seatShare": 4.9,
+        "ruling": false
+      }
+    ],
+    "source": "April 2025 parliamentary election"
+  },
+  "TUN": {
+    "system": "summary",
+    "parties": [],
+    "note": "The 2022-23 parliament was elected mostly as independents under the new constitution; parties play a minor role."
+  },
+  "TUR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Justice and Development Party (Ak Party)",
+        "seatShare": 44.5,
+        "ruling": true
+      },
+      {
+        "name": "Republican People's Party (CHP)",
+        "seatShare": 21.7,
+        "ruling": false
+      },
+      {
+        "name": "Green and the Left Party of the Future (YSGP)",
+        "seatShare": 9.5,
+        "ruling": false
+      },
+      {
+        "name": "Nationalist Action Party (MHP)",
+        "seatShare": 8.3,
+        "ruling": false
+      },
+      {
+        "name": "Good Party (İyi Party)",
+        "seatShare": 7.3,
+        "ruling": false
+      },
+      {
+        "name": "Democracy and Progress Party (DEVA)",
+        "seatShare": 2.5,
+        "ruling": false
+      },
+      {
+        "name": "Felicity Party (SAADET)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Future Party (GELECEK)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "New Welfare Party (YRP)",
+        "seatShare": 0.8,
+        "ruling": false
+      },
+      {
+        "name": "Workers’ Party of Türkiye (TİP)",
+        "seatShare": 0.7,
+        "ruling": false
+      }
+    ],
+    "source": "May 2023 parliamentary election"
+  },
+  "TUV": {
+    "system": "none",
+    "parties": [],
+    "note": "Non-partisan democracy: all members are elected as independents."
+  },
+  "TWN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Kuomintang (KMT)",
+        "seatShare": 46,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Progressive Party (DPP)",
+        "seatShare": 45.1,
+        "ruling": true
+      },
+      {
+        "name": "Taiwan People's Party (TPP)",
+        "seatShare": 7.1,
+        "ruling": false
+      }
+    ],
+    "source": "January 2024 Legislative Yuan election"
+  },
+  "TZA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Revolutionary Party of Tanzania (CCM)",
+        "seatShare": 99,
+        "ruling": true
+      },
+      {
+        "name": "ACT Wazalendo",
+        "seatShare": 0.5,
+        "ruling": false
+      },
+      {
+        "name": "CHAUMMA",
+        "seatShare": 0.5,
+        "ruling": false
+      }
+    ],
+    "source": "October 2025 parliamentary election"
+  },
+  "UGA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "National Resistance Movement (NRM)",
+        "seatShare": 70.1,
+        "ruling": true
+      },
+      {
+        "name": "National Unity Platform (NUP)",
+        "seatShare": 9.5,
+        "ruling": false
+      },
+      {
+        "name": "Uganda People's Congress (UPC)",
+        "seatShare": 2.3,
+        "ruling": false
+      },
+      {
+        "name": "Uganda People's Defence Forces (UPDF)",
+        "seatShare": 1.9,
+        "ruling": false
+      },
+      {
+        "name": "Forum for Democratic Change (FDC)",
+        "seatShare": 1.7,
+        "ruling": false
+      },
+      {
+        "name": "Democratic Party",
+        "seatShare": 1.1,
+        "ruling": false
+      },
+      {
+        "name": "People's Front for Freedom (PFF)",
+        "seatShare": 0.4,
+        "ruling": false
+      },
+      {
+        "name": "Alliance for National Transformation (ANT)",
+        "seatShare": 0.2,
+        "ruling": false
+      }
+    ],
+    "source": "January 2026 parliamentary election"
+  },
+  "UKR": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Servant of the People",
+        "seatShare": 59.9,
+        "ruling": true
+      },
+      {
+        "name": "Opposition Platform - For Life",
+        "seatShare": 10.1,
+        "ruling": false
+      },
+      {
+        "name": "Fatherland",
+        "seatShare": 6.1,
+        "ruling": false
+      },
+      {
+        "name": "European Solidarity",
+        "seatShare": 5.9,
+        "ruling": false
+      },
+      {
+        "name": "Voice (Holos)",
+        "seatShare": 4.7,
+        "ruling": false
+      },
+      {
+        "name": "Opposition Bloc",
+        "seatShare": 1.4,
+        "ruling": false
+      },
+      {
+        "name": "Svoboda",
+        "seatShare": 0.2,
+        "ruling": false
+      },
+      {
+        "name": "Samopomich",
+        "seatShare": 0.2,
+        "ruling": false
+      },
+      {
+        "name": "United Center",
+        "seatShare": 0.2,
+        "ruling": false
+      },
+      {
+        "name": "Bila Tserkva Together",
+        "seatShare": 0.2,
+        "ruling": false
+      }
+    ],
+    "source": "July 2019 parliamentary election"
+  },
+  "URY": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Broad Front (FA)",
+        "seatShare": 48.5,
+        "ruling": true
+      },
+      {
+        "name": "National Party (PN)",
+        "seatShare": 29.3,
+        "ruling": false
+      },
+      {
+        "name": "Colorado Party (PC)",
+        "seatShare": 17.2,
+        "ruling": false
+      },
+      {
+        "name": "Sovereign Identity (IS)",
+        "seatShare": 2,
+        "ruling": false
+      },
+      {
+        "name": "Open Cabildo (CA)",
+        "seatShare": 2,
+        "ruling": false
+      }
+    ],
+    "source": "October 2024 parliamentary election"
+  },
+  "USA": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Democratic Party",
+        "seatShare": 59.8,
+        "ruling": false
+      },
+      {
+        "name": "Republican Party",
+        "seatShare": 40.2,
+        "ruling": true
+      }
+    ],
+    "source": "November 2026 parliamentary election"
+  },
+  "UZB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Movement of Entrepreneurs and Businesspeople - Liberal Democratic Party (UzLiDeP)",
+        "seatShare": 42.7,
+        "ruling": true
+      },
+      {
+        "name": "Milliy Tiklanish Democratic Party (O'zMTDP)",
+        "seatShare": 19.3,
+        "ruling": false
+      },
+      {
+        "name": "Social Democratic Party (\"Adolat\" SDP)",
+        "seatShare": 14,
+        "ruling": false
+      },
+      {
+        "name": "People's Democratic Party (XDP)",
+        "seatShare": 13.3,
+        "ruling": false
+      },
+      {
+        "name": "Ecological Party (O'EP)",
+        "seatShare": 10.7,
+        "ruling": false
+      }
+    ],
+    "source": "October 2024 parliamentary election"
+  },
+  "VAT": {
+    "system": "none",
+    "parties": [],
+    "note": "Absolute elective monarchy of the Pope; no parties."
+  },
+  "VCT": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "New Democratic Party (NDP)",
+        "seatShare": 93.3,
+        "ruling": true
+      },
+      {
+        "name": "United Labour Party (ULP)",
+        "seatShare": 6.7,
+        "ruling": false
+      }
+    ],
+    "source": "November 2025 parliamentary election"
+  },
+  "VEN": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Great Patriotic Pole (PSUV-led)",
+        "seatShare": 89.8,
+        "ruling": true
+      }
+    ],
+    "source": "May 2025 National Assembly election (as announced)",
+    "note": "Most of the opposition boycotted the election."
+  },
+  "VNM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Communist Party",
+        "seatShare": 96.4,
+        "ruling": true
+      }
+    ],
+    "source": "March 2026 parliamentary election"
+  },
+  "VUT": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Leaders Party of Vanuatu (LPV)",
+        "seatShare": 17.3,
+        "ruling": true
+      },
+      {
+        "name": "Vanua'aku Pati (VP)",
+        "seatShare": 13.5,
+        "ruling": false
+      },
+      {
+        "name": "Iauko Group (IG)",
+        "seatShare": 11.5,
+        "ruling": false
+      },
+      {
+        "name": "Union of Moderate Parties (UMP)",
+        "seatShare": 11.5,
+        "ruling": false
+      },
+      {
+        "name": "Rural Development Party (RDP)",
+        "seatShare": 11.5,
+        "ruling": false
+      },
+      {
+        "name": "Graon mo Jastis Pati (Land and Justice Party, GJP)",
+        "seatShare": 9.6,
+        "ruling": false
+      },
+      {
+        "name": "Reunification Movement for Change (RMC)",
+        "seatShare": 9.6,
+        "ruling": false
+      },
+      {
+        "name": "Vanuatu Green Confederation Party (GC)",
+        "seatShare": 1.9,
+        "ruling": false
+      },
+      {
+        "name": "National United Party (NUP)",
+        "seatShare": 1.9,
+        "ruling": false
+      },
+      {
+        "name": "Laverwo Party",
+        "seatShare": 1.9,
+        "ruling": false
+      }
+    ],
+    "source": "January 2025 parliamentary election"
+  },
+  "WSM": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Faatuatua ile Atua Samoa ua Tasi (FAST)",
+        "seatShare": 59.3,
+        "ruling": true
+      },
+      {
+        "name": "Human Rights Protection Party (HRPP)",
+        "seatShare": 40.7,
+        "ruling": false
+      }
+    ],
+    "source": "April 2021 parliamentary election"
+  },
+  "XKX": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "Vetëvendosje (VV)",
+        "seatShare": 40,
+        "ruling": true
+      }
+    ],
+    "source": "June 2026 Assembly election",
+    "note": "Other parties’ seats are not itemized here."
+  },
+  "YEM": {
+    "system": "summary",
+    "parties": [],
+    "note": "Parliament was last elected in 2003 (General People’s Congress majority); the civil war has frozen elections."
+  },
+  "ZAF": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "African National Congress (ANC)",
+        "seatShare": 39.8,
+        "ruling": true
+      },
+      {
+        "name": "Democratic Alliance (DA)",
+        "seatShare": 21.8,
+        "ruling": false
+      },
+      {
+        "name": "uMkhonto weSizwe (MK)",
+        "seatShare": 14.5,
+        "ruling": false
+      },
+      {
+        "name": "Economic Freedom Fighters (EFF)",
+        "seatShare": 9.8,
+        "ruling": false
+      },
+      {
+        "name": "Inkatha Freedom Party (IFP)",
+        "seatShare": 4.3,
+        "ruling": false
+      },
+      {
+        "name": "Patriotic Alliance (PA)",
+        "seatShare": 2.3,
+        "ruling": false
+      },
+      {
+        "name": "Freedom Front Plus (FF Plus)",
+        "seatShare": 1.5,
+        "ruling": false
+      }
+    ],
+    "source": "May 2024 National Assembly election",
+    "note": "Governed by a coalition Government of National Unity."
+  },
+  "ZMB": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "United Party for National Development (UPND)",
+        "seatShare": 52.6,
+        "ruling": true
+      },
+      {
+        "name": "Patriotic Front (PF)",
+        "seatShare": 38.5,
+        "ruling": false
+      },
+      {
+        "name": "Party of National Unity & Progress (PNUP)",
+        "seatShare": 0.6,
+        "ruling": false
+      }
+    ],
+    "source": "August 2021 parliamentary election"
+  },
+  "ZWE": {
+    "system": "parties",
+    "parties": [
+      {
+        "name": "ZANU-PF",
+        "seatShare": 62.7,
+        "ruling": true
+      },
+      {
+        "name": "Citizens Coalition for Change (CCC)",
+        "seatShare": 37.3,
+        "ruling": false
+      }
+    ],
+    "source": "August 2023 parliamentary election"
+  }
+}

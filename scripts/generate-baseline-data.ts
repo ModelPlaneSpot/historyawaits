@@ -5,6 +5,7 @@ import seedOverrides from './data/seed-overrides.json'
 import organizationSeeds from './data/organizations.json'
 import countryColors from './data/country-colors.json'
 import leaders from './data/leaders.json'
+import partiesData from './data/parties.json'
 import {
   WorldEntity,
   Region,
@@ -163,6 +164,30 @@ function leaderFor(id: string, fallbackName: string) {
     headOfStateRole: l.headOfStateRole,
     headOfGovernmentRole: l.headOfGovernmentRole ?? null,
     powerNote: l.powerNote ?? null,
+  }
+}
+
+type RealParties = { system: 'parties' | 'summary' | 'none'; parties: { name: string; seatShare: number; ruling: boolean }[]; note?: string; source?: string }
+const PARTIES = partiesData as Record<string, RealParties>
+
+/** Real parties (npm run gen:parties) in place of the generated ones.
+ *  Support ("approval") starts at each party's seat share; ideology isn't
+ *  sourced, so it is neutral. Countries without parties get none. */
+function realParties(id: string, generated: ReturnType<typeof generateParties>) {
+  const real = PARTIES[id]
+  if (!real) return { parties: generated, rulingPartyId: generated[0]?.id ?? null, partyFields: {} }
+  const parties = real.parties.map((p, i) => ({
+    id: `party-${i}`,
+    name: p.name,
+    ideology: { economicLeft: 50, socialLiberal: 50, nationalism: 50 },
+    approval: real.system === 'parties' ? p.seatShare : 60,
+    seatShare: real.system === 'parties' ? p.seatShare : undefined,
+    ruling: p.ruling,
+  }))
+  return {
+    parties,
+    rulingPartyId: parties.find((p) => p.ruling)?.id ?? null,
+    partyFields: { partySystem: real.system, partyNote: real.note ?? null, partySource: real.source ?? null },
   }
 }
 
@@ -389,8 +414,9 @@ function buildEconomyAndMilitary(identity: Identity) {
 function buildEntity(identity: Identity): WorldEntity {
   const stats = buildEconomyAndMilitary(identity)
   const rng = stats.rng
-  const parties = generateParties(rng, stats.governmentType)
-  const ruling = parties.find((p) => p.ruling)!
+  // generateParties still runs (keeps the rng sequence, and so every other
+  // generated stat, unchanged); real parties replace its output.
+  const party = realParties(identity.id, generateParties(rng, stats.governmentType))
 
   const stability =
     stats.governmentType === 'failed_state'
@@ -419,12 +445,13 @@ function buildEntity(identity: Identity): WorldEntity {
       // still runs so the rng sequence -- and every other generated stat --
       // stays identical whether or not a country has a real leader on file.
       ...leaderFor(identity.id, generateName(rng)),
-      rulingPartyId: ruling.id,
+      rulingPartyId: party.rulingPartyId,
+      ...party.partyFields,
       stability: Math.round(stability),
       coupRisk: Math.round(coupRisk),
       electionDueTurn: stats.governmentType === 'democracy' ? Math.floor(jitter(rng, 8, 32)) : null,
     },
-    parties,
+    parties: party.parties,
     economy: {
       gdpUsd: Math.round(stats.gdpUsd),
       gdpPerCapitaUsd: Math.round(stats.gdpPerCapitaUsd),

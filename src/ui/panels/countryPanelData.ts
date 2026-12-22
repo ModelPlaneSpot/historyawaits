@@ -1,15 +1,16 @@
 import type { PoliticalParty } from '@/domain/schemas'
 
-/** Party "approval" ratings are independent of each other, so they don't
- *  add up to anything. Shown as shares of the electorate that total 100%:
- *  what's left over is other parties / undecided; if the ratings overshoot
- *  100% they're scaled down. Order (and so who wins elections) is unchanged. */
+/** Party support ("approval", starting from seat shares) shown as shares
+ *  that total 100%: what's left over is smaller parties and independents;
+ *  if support overshoots 100% it's scaled down. Order (and so who wins
+ *  elections) is unchanged. */
 export function partySupport(parties: PoliticalParty[]): { name: string; ruling: boolean; pct: number }[] {
   const total = parties.reduce((sum, p) => sum + p.approval, 0)
   const scale = total > 100 ? 100 / total : 1
-  const rows = parties.map((p) => ({ name: p.name, ruling: p.ruling, raw: p.approval * scale }))
+  // Parties under half a percent (would show as 0%) count toward "other".
+  const rows = parties.map((p) => ({ name: p.name, ruling: p.ruling, raw: p.approval * scale })).filter((r) => r.raw >= 0.5 || r.ruling)
   const other = Math.max(0, 100 - rows.reduce((s, r) => s + r.raw, 0))
-  if (other > 0.5) rows.push({ name: 'Other parties / undecided', ruling: false, raw: other })
+  if (other > 0.5) rows.push({ name: 'Other parties & independents', ruling: false, raw: other })
   // Largest-remainder rounding so the whole numbers shown sum to exactly 100.
   const floored = rows.map((r) => ({ ...r, pct: Math.floor(r.raw) }))
   let left = 100 - floored.reduce((s, r) => s + r.pct, 0)

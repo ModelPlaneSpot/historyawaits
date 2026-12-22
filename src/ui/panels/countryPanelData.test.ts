@@ -4,12 +4,12 @@ import { parseBranches, partySupport } from './countryPanelData'
 const party = (name: string, approval: number, ruling = false) => ({ id: name, name, ideology: { economicLeft: 50, socialLiberal: 50, nationalism: 50 }, approval, ruling })
 
 describe('partySupport', () => {
-  it('accounts for the rest as other parties / undecided', () => {
+  it('accounts for the rest as other parties & independents', () => {
     const rows = partySupport([party('National Unity', 51, true), party('Progressive Front', 35)])
     expect(rows).toEqual([
       { name: 'National Unity', ruling: true, pct: 51 },
       { name: 'Progressive Front', ruling: false, pct: 35 },
-      { name: 'Other parties / undecided', ruling: false, pct: 14 },
+      { name: 'Other parties & independents', ruling: false, pct: 14 },
     ])
   })
 

@@ -42,6 +42,10 @@ export function applyCallElection(state: WorldState, entity: WorldEntity, turn: 
 function resolveElection(state: WorldState, entity: WorldEntity, turn: number): void {
   const gov = entity.government
   const winner = [...entity.parties].sort((a, b) => b.approval - a.approval)[0]
+  if (!winner) {
+    gov.electionDueTurn = turn + yearsToTicks(4)
+    return
+  }
   const changed = winner.id !== gov.rulingPartyId
   for (const party of entity.parties) party.ruling = party.id === winner.id
   gov.rulingPartyId = winner.id

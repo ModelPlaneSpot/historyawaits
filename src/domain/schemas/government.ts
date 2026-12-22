@@ -40,6 +40,13 @@ export const Government = z.object({
   headOfStateRole: PowerRole.optional(),
   headOfGovernmentRole: PowerRole.nullable().optional(),
   powerNote: z.string().nullable().optional(),
+  /** Real party data (scripts/data/parties.json): 'parties' -- support starts
+   *  from seat shares; 'summary' -- described in words (one-party, factional
+   *  or clan-based systems); 'none' -- no parties operate. */
+  partySystem: z.enum(['parties', 'summary', 'none']).optional(),
+  partyNote: z.string().nullable().optional(),
+  /** e.g. "Parliament election, 2025-02". */
+  partySource: z.string().nullable().optional(),
   rulingPartyId: z.string().nullable(),
   stability: z.number().min(0).max(100),
   coupRisk: z.number().min(0).max(100),

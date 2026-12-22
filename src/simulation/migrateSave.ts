@@ -4,6 +4,10 @@ import entitiesData from '@/data/generated/entities.json'
 
 const BASELINE = entitiesData as unknown as Record<string, WorldEntity>
 
+/** Names the old generator gave parties; a save whose parties are all from
+ *  this list predates real party data. */
+const GENERATED_PARTY_NAMES = new Set(['National Unity', 'Progressive Front', "People's Alliance", 'Reform Bloc', 'Homeland Party', 'Democratic Union', 'Liberty Coalition'])
+
 /** Leaders the game itself installed (a coup's junta); never overwritten. */
 function changedInGame(e: WorldEntity): boolean {
   return e.government.headOfStateTitle === 'Military junta'
@@ -37,6 +41,17 @@ export function migrateSave(saved: WorldState): WorldState {
       g.headOfStateRole = real.headOfStateRole
       g.headOfGovernmentRole = real.headOfGovernmentRole ?? null
       g.powerNote = real.powerNote ?? null
+
+      // Parties change in play (support drifts, elections), so only saves
+      // still holding the old generated parties get the real ones.
+      const baseline = BASELINE[entity.id]
+      if (entity.parties.length > 0 && entity.parties.every((p) => GENERATED_PARTY_NAMES.has(p.name)) && baseline.government.partySystem) {
+        entity.parties = structuredClone(baseline.parties)
+        g.rulingPartyId = baseline.government.rulingPartyId
+        g.partySystem = baseline.government.partySystem
+        g.partyNote = baseline.government.partyNote ?? null
+        g.partySource = baseline.government.partySource ?? null
+      }
     }
   })
 }

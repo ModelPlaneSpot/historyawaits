@@ -134,6 +134,45 @@ function LeaderRow({ title, name, role }: { title: string; name: string; role?: 
   )
 }
 
+/** Party support starts from each party's share of seats in the latest
+ *  election and then moves with the simulation. Countries without party
+ *  competition get a description instead. */
+function PartiesBlock({ entity }: { entity: WorldEntity }) {
+  const g = entity.government
+  if (g.partySystem === 'none' || g.partySystem === 'summary') {
+    return (
+      <>
+        <div className="subhead">Political parties</div>
+        {entity.parties.map((p) => (
+          <div className="stat-row" key={p.id}>
+            <span>
+              {p.name}
+              {p.ruling ? ' (ruling)' : ''}
+            </span>
+          </div>
+        ))}
+        {g.partyNote && <div className="power-note">{g.partyNote}</div>}
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="subhead">Party support</div>
+      {partySupport(entity.parties).map((p) => (
+        <div className="stat-row" key={p.name}>
+          <span className={p.name.startsWith('Other') ? 'dim' : ''}>
+            {p.name}
+            {p.ruling ? ' (ruling)' : ''}
+          </span>
+          <span>{p.pct}%</span>
+        </div>
+      ))}
+      {g.partySource && <div className="power-note">Starts from seat shares in the {g.partySource} (source: IPU Parline), then shifts as the game runs.</div>}
+      {g.partyNote && <div className="power-note">{g.partyNote}</div>}
+    </>
+  )
+}
+
 function GovernmentSection({ entity }: { entity: WorldEntity }) {
   const g = entity.government
   return (
@@ -150,16 +189,7 @@ function GovernmentSection({ entity }: { entity: WorldEntity }) {
       <LeaderRow title={g.headOfStateTitle ?? 'Head of state'} name={g.headOfState} role={g.headOfStateRole} />
       {g.headOfGovernment && <LeaderRow title={g.headOfGovernmentTitle ?? 'Head of government'} name={g.headOfGovernment} role={g.headOfGovernmentRole ?? undefined} />}
       {g.powerNote && <div className="power-note">{g.powerNote}</div>}
-      <div className="subhead">Popular support</div>
-      {partySupport(entity.parties).map((p) => (
-        <div className="stat-row" key={p.name}>
-          <span className={p.name.startsWith('Other') ? 'dim' : ''}>
-            {p.name}
-            {p.ruling ? ' (ruling)' : ''}
-          </span>
-          <span>{p.pct}%</span>
-        </div>
-      ))}
+      <PartiesBlock entity={entity} />
     </section>
   )
 }

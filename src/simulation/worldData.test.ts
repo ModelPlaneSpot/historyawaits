@@ -89,3 +89,26 @@ describe('generated world data: who holds power', () => {
     expect(g('CHN').powerNote).toMatch(/Communist Party/)
   })
 })
+
+describe('generated world data: real parties (scripts/data/parties.json)', () => {
+  it('gives every country a real party system with at most one ruling party', () => {
+    const state = createNewGame('USA')
+    for (const e of Object.values(state.entities)) {
+      expect(e.government.partySystem, e.id).toBeTruthy()
+      expect(e.parties.filter((p) => p.ruling).length, e.id).toBeLessThanOrEqual(1)
+      if (e.government.rulingPartyId) expect(e.parties.find((p) => p.id === e.government.rulingPartyId)?.ruling, e.id).toBe(true)
+    }
+  })
+
+  it('has real parties and governing parties', () => {
+    const state = createNewGame('USA')
+    const ruling = (id: string) => state.entities[id].parties.find((p) => p.ruling)?.name
+    expect(ruling('DEU')).toMatch(/Christian Democratic Union/)
+    expect(ruling('ISR')).toMatch(/Yashar/)
+    expect(ruling('FRA')).toMatch(/Ensemble/)
+    expect(ruling('IND')).toMatch(/Bharatiya Janata/)
+    expect(state.entities.CHN.government.partySystem).toBe('summary')
+    expect(state.entities.SAU.government.partySystem).toBe('none')
+    expect(state.entities.SAU.parties).toHaveLength(0)
+  })
+})
