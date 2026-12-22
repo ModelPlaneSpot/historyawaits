@@ -64,11 +64,28 @@ describe('generated world data: real leaders (scripts/data/leaders.json)', () =>
     const g = (id: string) => state.entities[id].government
     expect(g('USA').headOfState).toBe('Donald Trump')
     expect(g('DEU').headOfGovernment).toBe('Friedrich Merz')
-    expect(g('GBR').headOfGovernment).toBe('Keir Starmer')
+    expect(g('GBR').headOfGovernment).toBe('Andy Burnham')
+    expect(g('ISR').headOfGovernment).toBe('Gadi Eisenkot')
     expect(g('UKR').headOfState).toBe('Volodymyr Zelenskyy')
     expect(g('PSE').headOfState).toBe('Mahmoud Abbas')
     expect(g('ESH').headOfState).toBe('Brahim Ghali')
     expect(g('HUN').headOfGovernment).toBe('Péter Magyar')
     expect(g('CHL').headOfState).toBe('José Antonio Kast')
+  })
+})
+
+describe('generated world data: who holds power', () => {
+  it('labels every leader, with ceremonial and executive roles where expected', () => {
+    const state = createNewGame('USA')
+    const g = (id: string) => state.entities[id].government
+    for (const e of Object.values(state.entities)) expect(e.government.headOfStateRole, e.id).toBeTruthy()
+    expect(g('GBR').headOfStateRole).toBe('ceremonial')
+    expect(g('GBR').headOfGovernmentRole).toBe('power')
+    expect(g('ISR').headOfStateRole).toBe('ceremonial')
+    expect(g('DEU').headOfStateRole).toBe('mostly_ceremonial')
+    expect(g('USA').headOfStateRole).toBe('power')
+    expect(g('FRA').headOfStateRole).toBe('power')
+    expect(g('FRA').headOfGovernmentRole).toBe('shared')
+    expect(g('CHN').powerNote).toMatch(/Communist Party/)
   })
 })

@@ -70,6 +70,14 @@ function triggerCoup(state: WorldState, entity: WorldEntity, turn: number): void
   entity.government.stability = 40
   entity.government.coupRisk = 5
   entity.government.electionDueTurn = null
+  // The deposed leaders are gone; the coup plotters rule as a council.
+  entity.government.headOfState = `${entity.name} Military Council`
+  entity.government.headOfStateTitle = "Military junta"
+  entity.government.headOfGovernment = null
+  entity.government.headOfGovernmentTitle = null
+  entity.government.headOfStateRole = 'power'
+  entity.government.headOfGovernmentRole = null
+  entity.government.powerNote = 'The military seized power in a coup.'
   const title = `MILITARY COUP OUSTS GOVERNMENT IN ${entity.name.toUpperCase()}`
   createStory(state, turn, {
     type: 'coup',

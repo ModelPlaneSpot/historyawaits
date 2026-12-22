@@ -149,12 +149,21 @@ const GOV_TYPE_POOL: GovernmentType[] = [
 const FIRST_NAMES = ['Amara', 'Bek', 'Chen', 'Dinesh', 'Elif', 'Farid', 'Grace', 'Hassan', 'Ines', 'Jorge', 'Katarina', 'Luis', 'Mei', 'Ngozi', 'Oleh', 'Priya', 'Quentin', 'Rosa', 'Sami', 'Tariq']
 const LAST_NAMES = ['Adeyemi', 'Bergman', 'Castillo', 'Demir', 'Eriksson', 'Faruqi', 'Garcia', 'Haddad', 'Ibarra', 'Jovanovic', 'Kowalski', 'Lindqvist', 'Mbeki', 'Nakamura', 'Okafor', 'Petrov', 'Quintana', 'Rahman', 'Suleiman', 'Tan']
 
-const LEADERS = leaders as Record<string, { headOfState: string; headOfStateTitle: string | null; headOfGovernment: string | null; headOfGovernmentTitle: string | null }>
+type PowerRoleT = 'power' | 'shared' | 'mostly_ceremonial' | 'ceremonial'
+const LEADERS = leaders as Record<string, { headOfState: string; headOfStateTitle: string | null; headOfGovernment: string | null; headOfGovernmentTitle: string | null; headOfStateRole?: PowerRoleT; headOfGovernmentRole?: PowerRoleT | null; powerNote?: string | null }>
 
 function leaderFor(id: string, fallbackName: string) {
   const l = LEADERS[id]
   if (!l) return { headOfState: fallbackName }
-  return { headOfState: l.headOfState, headOfStateTitle: l.headOfStateTitle, headOfGovernment: l.headOfGovernment, headOfGovernmentTitle: l.headOfGovernmentTitle }
+  return {
+    headOfState: l.headOfState,
+    headOfStateTitle: l.headOfStateTitle,
+    headOfGovernment: l.headOfGovernment,
+    headOfGovernmentTitle: l.headOfGovernmentTitle,
+    headOfStateRole: l.headOfStateRole,
+    headOfGovernmentRole: l.headOfGovernmentRole ?? null,
+    powerNote: l.powerNote ?? null,
+  }
 }
 
 function generateName(rng: () => number) {

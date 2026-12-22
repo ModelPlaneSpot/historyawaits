@@ -98,6 +98,7 @@ node scripts/smoke-test-igpt.mjs [baseUrl]        # IGPT advice, executing a sug
 node scripts/smoke-test-disputed-click.mjs [baseUrl] # clicking Gaza, West Bank, Western Sahara, Kosovo, South Sudan opens their country
 node scripts/smoke-test-new-nations.mjs [baseUrl]  # starting a game as the Palestinian Authority / Western Sahara
 node scripts/smoke-test-local-detail.mjs [baseUrl] # region Local detail and Country profile show real data
+node scripts/smoke-test-old-save.mjs [baseUrl]     # a save from before real leaders loads with the real leaders
 ```
 
 ## Deployment

@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { produce } from 'immer'
-import { emptyIgptState, type WorldState } from '@/domain/schemas'
+import type { WorldState } from '@/domain/schemas'
+import { migrateSave } from '../migrateSave'
 import { createNewGame } from '../newGame'
 import { advanceTurns } from '../engine/turnEngine'
 import { daysToTicks, isGameOver } from '../gameDate'
@@ -20,8 +21,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         break
       }
       case 'LOAD_STATE': {
-        // Saves from before sanctions/IGPT existed lack these fields.
-        state = { ...msg.state, sanctions: msg.state.sanctions ?? {}, igpt: { ...emptyIgptState(), ...msg.state.igpt } }
+        state = migrateSave(msg.state)
         post({ type: 'STATE', state, requestId: msg.requestId })
         break
       }

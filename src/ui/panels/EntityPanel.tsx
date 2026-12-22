@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { UnitType, WorldEntity } from '@/domain/schemas'
+import type { PowerRole, UnitType, WorldEntity } from '@/domain/schemas'
 import { useGameStore } from '@/state/gameStore'
 import { FACT_SOURCES, useLocalFacts, type CountryFacts } from '@/data/localFacts'
 import { UNIT_COST_USD } from '@/simulation/modules/military'
@@ -115,6 +115,25 @@ const GOVERNMENT_LABELS: Record<WorldEntity['government']['type'], string> = {
   failed_state: 'Failed state',
 }
 
+const ROLE_LABELS: Record<PowerRole, string> = {
+  power: 'Holds power',
+  shared: 'Shares power',
+  mostly_ceremonial: 'Mostly ceremonial',
+  ceremonial: 'Ceremonial',
+}
+
+function LeaderRow({ title, name, role }: { title: string; name: string; role?: PowerRole }) {
+  return (
+    <div className="leader-row">
+      <div className="leader-title">
+        {title}
+        {role && <span className={`power-tag ${role}`}>{ROLE_LABELS[role]}</span>}
+      </div>
+      <div className="leader-name">{name}</div>
+    </div>
+  )
+}
+
 function GovernmentSection({ entity }: { entity: WorldEntity }) {
   const g = entity.government
   return (
@@ -128,16 +147,9 @@ function GovernmentSection({ entity }: { entity: WorldEntity }) {
         <span>Stability</span>
         <span>{g.stability.toFixed(0)}%</span>
       </div>
-      <div className="stat-row">
-        <span>{g.headOfStateTitle ?? 'Head of state'}</span>
-        <span>{g.headOfState}</span>
-      </div>
-      {g.headOfGovernment && (
-        <div className="stat-row">
-          <span>{g.headOfGovernmentTitle ?? 'Head of government'}</span>
-          <span>{g.headOfGovernment}</span>
-        </div>
-      )}
+      <LeaderRow title={g.headOfStateTitle ?? 'Head of state'} name={g.headOfState} role={g.headOfStateRole} />
+      {g.headOfGovernment && <LeaderRow title={g.headOfGovernmentTitle ?? 'Head of government'} name={g.headOfGovernment} role={g.headOfGovernmentRole ?? undefined} />}
+      {g.powerNote && <div className="power-note">{g.powerNote}</div>}
       <div className="subhead">Popular support</div>
       {partySupport(entity.parties).map((p) => (
         <div className="stat-row" key={p.name}>

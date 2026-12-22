@@ -3,1200 +3,1800 @@
     "headOfState": "Hibatullah Akhundzada",
     "headOfStateTitle": "Supreme Leader of Afghanistan",
     "headOfGovernment": "Mohammad Hasan Akhund",
-    "headOfGovernmentTitle": "Prime Minister of Afghanistan"
+    "headOfGovernmentTitle": "Prime Minister of Afghanistan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "The Taliban’s Supreme Leader rules by decree; the prime minister runs day-to-day government."
   },
   "AGO": {
     "headOfState": "João Lourenço",
     "headOfStateTitle": "President of Angola",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "ALB": {
     "headOfState": "Bajram Begaj",
     "headOfStateTitle": "President of Albania",
     "headOfGovernment": "Edi Rama",
-    "headOfGovernmentTitle": "Prime Minister of Albania"
+    "headOfGovernmentTitle": "Prime Minister of Albania",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "AND": {
     "headOfState": "Emmanuel Macron & Josep-Lluís Serrano Pentinat",
     "headOfStateTitle": "Co-Princes of Andorra",
     "headOfGovernment": "Xavier Espot Zamora",
-    "headOfGovernmentTitle": "Prime Minister of Andorra"
+    "headOfGovernmentTitle": "Prime Minister of Andorra",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "ARE": {
     "headOfState": "Mohammed Bin Zayed Al Nahyan",
     "headOfStateTitle": "President of the United Arab Emirates",
     "headOfGovernment": "Mohammed bin Rashid Al Maktoum",
-    "headOfGovernmentTitle": "Prime Minister of the United Arab Emirates"
+    "headOfGovernmentTitle": "Prime Minister of the United Arab Emirates",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "ARG": {
     "headOfState": "Javier Milei",
     "headOfStateTitle": "President of Argentina",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "ARM": {
     "headOfState": "Vahagn Khachatryan",
     "headOfStateTitle": "President of Armenia",
     "headOfGovernment": "Nikol Pashinyan",
-    "headOfGovernmentTitle": "Prime Minister of Armenia"
+    "headOfGovernmentTitle": "Prime Minister of Armenia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "ATG": {
     "headOfState": "Charles III",
     "headOfStateTitle": "King of Antigua and Barbuda",
     "headOfGovernment": "Gaston Browne",
-    "headOfGovernmentTitle": "Prime Minister of Antigua and Barbuda"
+    "headOfGovernmentTitle": "Prime Minister of Antigua and Barbuda",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "AUS": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Australia",
     "headOfGovernment": "Anthony Albanese",
-    "headOfGovernmentTitle": "Prime Minister of Australia"
+    "headOfGovernmentTitle": "Prime Minister of Australia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "AUT": {
     "headOfState": "Alexander Van der Bellen",
     "headOfStateTitle": "President of Austria",
     "headOfGovernment": "Christian Stocker",
-    "headOfGovernmentTitle": "Federal Chancellor of Austria"
+    "headOfGovernmentTitle": "Federal Chancellor of Austria",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "AZE": {
     "headOfState": "Ilham Aliyev",
     "headOfStateTitle": "President of Azerbaijan",
     "headOfGovernment": "Ali Asadov",
-    "headOfGovernmentTitle": "Prime Minister of Azerbaijan"
+    "headOfGovernmentTitle": "Prime Minister of Azerbaijan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "BDI": {
     "headOfState": "Évariste Ndayishimiye",
     "headOfStateTitle": "President of Burundi",
     "headOfGovernment": "Nestor Ntahontuye",
-    "headOfGovernmentTitle": "Prime Minister of Burundi"
+    "headOfGovernmentTitle": "Prime Minister of Burundi",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "BEL": {
     "headOfState": "Philippe",
     "headOfStateTitle": "King of the Belgians",
     "headOfGovernment": "Bart De Wever",
-    "headOfGovernmentTitle": "Prime Minister of Belgium"
+    "headOfGovernmentTitle": "Prime Minister of Belgium",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BEN": {
     "headOfState": "Romuald Wadagni",
     "headOfStateTitle": "President of the Republic of Benin",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "BFA": {
     "headOfState": "Ibrahim Traoré",
     "headOfStateTitle": "Military leader",
     "headOfGovernment": "Rimtalba Jean Emmanuel Ouédraogo",
-    "headOfGovernmentTitle": "Prime Minister of Burkina Faso"
+    "headOfGovernmentTitle": "Prime Minister of Burkina Faso",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "BGD": {
     "headOfState": "Mirza Fakhrul Islam Alamgir",
     "headOfStateTitle": "President of Bangladesh",
     "headOfGovernment": "Tarique Rahman",
-    "headOfGovernmentTitle": "Prime Minister of Bangladesh"
+    "headOfGovernmentTitle": "Prime Minister of Bangladesh",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BGR": {
     "headOfState": "Iliana Iotova",
     "headOfStateTitle": "President of Bulgaria",
     "headOfGovernment": "Rumen Radev",
-    "headOfGovernmentTitle": "Prime Minister of Bulgaria"
+    "headOfGovernmentTitle": "Prime Minister of Bulgaria",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BHR": {
     "headOfState": "Hamad bin Isa Al Khalifa",
     "headOfStateTitle": "Monarch of Bahrain",
     "headOfGovernment": "Salman bin Hamad Al Khalifa",
-    "headOfGovernmentTitle": "Prime Minister of Bahrain"
+    "headOfGovernmentTitle": "Prime Minister of Bahrain",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "BHS": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of the Bahamas",
     "headOfGovernment": "Philip \"Brave\" Davis",
-    "headOfGovernmentTitle": "Prime Minister of the Bahamas"
+    "headOfGovernmentTitle": "Prime Minister of the Bahamas",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BIH": {
     "headOfState": "Denis Bećirović & Željka Cvijanović & Željko Komšić",
     "headOfStateTitle": "Presidency of Bosnia and Herzegovina",
     "headOfGovernment": "Borjana Krišto",
-    "headOfGovernmentTitle": "Chairman of the Council of Ministers of Bosnia and Herzegovina"
+    "headOfGovernmentTitle": "Chairman of the Council of Ministers of Bosnia and Herzegovina",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": "Power is split between a three-member rotating Presidency and a Council of Ministers, under international oversight."
   },
   "BLR": {
     "headOfState": "Alexander Lukashenko",
     "headOfStateTitle": "President of Belarus",
     "headOfGovernment": "Alexander Turchyn",
-    "headOfGovernmentTitle": "Prime Minister of Belarus"
+    "headOfGovernmentTitle": "Prime Minister of Belarus",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "BLZ": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Belize",
     "headOfGovernment": "Johnny Briceño",
-    "headOfGovernmentTitle": "Prime Minister of Belize"
+    "headOfGovernmentTitle": "Prime Minister of Belize",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BOL": {
     "headOfState": "Rodrigo Paz",
     "headOfStateTitle": "President of Bolivia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "BRA": {
     "headOfState": "Luiz Inácio Lula da Silva",
     "headOfStateTitle": "President of Brazil",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "BRB": {
     "headOfState": "Jeffrey Bostic",
     "headOfStateTitle": "President of Barbados",
     "headOfGovernment": "Mia Mottley",
-    "headOfGovernmentTitle": "Prime Minister of Barbados"
+    "headOfGovernmentTitle": "Prime Minister of Barbados",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BRN": {
     "headOfState": "Hassanal Bolkiah",
     "headOfStateTitle": "Sultan of Brunei Darussalam",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "BTN": {
     "headOfState": "Jigme Khesar Namgyel Wangchuck",
     "headOfStateTitle": "King of Bhutan",
     "headOfGovernment": "Tshering Tobgay",
-    "headOfGovernmentTitle": "Prime Minister of Bhutan"
+    "headOfGovernmentTitle": "Prime Minister of Bhutan",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "BWA": {
     "headOfState": "Duma Boko",
     "headOfStateTitle": "President of Botswana",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "CAF": {
     "headOfState": "Faustin-Archange Touadéra",
     "headOfStateTitle": "President of the Central African Republic",
     "headOfGovernment": "Félix Moloua",
-    "headOfGovernmentTitle": "Prime Minister of the Central African Republic"
+    "headOfGovernmentTitle": "Prime Minister of the Central African Republic",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "CAN": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Canada",
     "headOfGovernment": "Mark Carney",
-    "headOfGovernmentTitle": "Prime Minister of Canada"
+    "headOfGovernmentTitle": "Prime Minister of Canada",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "CHE": {
     "headOfState": "Guy Parmelin",
     "headOfStateTitle": "President of the Swiss Confederation (2026)",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": null,
+    "powerNote": "Executive power is held collectively by the seven-member Federal Council; the president chairs it for one year."
   },
   "CHL": {
     "headOfState": "José Antonio Kast",
     "headOfStateTitle": "President of Chile",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "CHN": {
     "headOfState": "Xi Jinping",
     "headOfStateTitle": "President of the People's Republic of China",
     "headOfGovernment": "Li Qiang",
-    "headOfGovernmentTitle": "Premier of the People's Republic of China"
+    "headOfGovernmentTitle": "Premier of the People's Republic of China",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "Xi Jinping's power comes from leading the Communist Party (General Secretary) and the military, more than from the presidency."
   },
   "CIV": {
     "headOfState": "Alassane Ouattara",
     "headOfStateTitle": "President of the Ivory Coast",
     "headOfGovernment": "Robert Beugré Mambé",
-    "headOfGovernmentTitle": "Prime Minister of Ivory Coast"
+    "headOfGovernmentTitle": "Prime Minister of Ivory Coast",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "CMR": {
     "headOfState": "Paul Biya",
     "headOfStateTitle": "President of Cameroon",
     "headOfGovernment": "Joseph Ngute",
-    "headOfGovernmentTitle": "Prime Minister of Cameroon"
+    "headOfGovernmentTitle": "Prime Minister of Cameroon",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "COD": {
     "headOfState": "Félix Tshisekedi",
     "headOfStateTitle": "President of the Democratic Republic of the Congo",
     "headOfGovernment": "Judith Suminwa",
-    "headOfGovernmentTitle": "Prime Minister of the Democratic Republic of the Congo"
+    "headOfGovernmentTitle": "Prime Minister of the Democratic Republic of the Congo",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "COG": {
     "headOfState": "Denis Sassou-Nguesso",
     "headOfStateTitle": "President of the Republic of the Congo",
     "headOfGovernment": "Anatole Collinet Makosso",
-    "headOfGovernmentTitle": "Prime Minister of the Republic of the Congo"
+    "headOfGovernmentTitle": "Prime Minister of the Republic of the Congo",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "COL": {
     "headOfState": "Abelardo de la Espriella",
     "headOfStateTitle": "President of Colombia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "COM": {
     "headOfState": "Azali Assoumani",
     "headOfStateTitle": "President of Comoros",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "CPV": {
     "headOfState": "José Maria Neves",
     "headOfStateTitle": "President of Cape Verde",
     "headOfGovernment": "Francisco Carvalho",
-    "headOfGovernmentTitle": "Prime Minister of Cabo Verde"
+    "headOfGovernmentTitle": "Prime Minister of Cabo Verde",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "CRI": {
     "headOfState": "Laura Fernández",
     "headOfStateTitle": "President of Costa Rica",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "CUB": {
     "headOfState": "Miguel Díaz-Canel",
     "headOfStateTitle": "President of Cuba",
     "headOfGovernment": "Manuel Marrero Cruz",
-    "headOfGovernmentTitle": "Prime Minister of Cuba"
+    "headOfGovernmentTitle": "Prime Minister of Cuba",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "The Communist Party of Cuba is the leading force of state and society."
   },
   "CYN": {
     "headOfState": "Tufan Erhürman",
     "headOfStateTitle": "President of Northern Cyprus",
     "headOfGovernment": "Ünal Üstel",
-    "headOfGovernmentTitle": "Prime Minister of Northern Cyprus"
+    "headOfGovernmentTitle": "Prime Minister of Northern Cyprus",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "CYP": {
     "headOfState": "Nicos Christodoulides",
     "headOfStateTitle": "President of Cyprus",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "CZE": {
     "headOfState": "Petr Pavel",
     "headOfStateTitle": "President of the Czech Republic",
     "headOfGovernment": "Andrej Babiš",
-    "headOfGovernmentTitle": "Prime Minister of the Czech Republic"
+    "headOfGovernmentTitle": "Prime Minister of the Czech Republic",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "DEU": {
     "headOfState": "Frank-Walter Steinmeier",
     "headOfStateTitle": "President of Germany",
     "headOfGovernment": "Friedrich Merz",
-    "headOfGovernmentTitle": "Federal Chancellor of Germany"
+    "headOfGovernmentTitle": "Federal Chancellor of Germany",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "DJI": {
     "headOfState": "Ismail Omar Guelleh",
     "headOfStateTitle": "President of Djibouti",
     "headOfGovernment": "Abdoulkader Kamil Mohamed",
-    "headOfGovernmentTitle": "Prime Minister of Djibouti"
+    "headOfGovernmentTitle": "Prime Minister of Djibouti",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "DMA": {
     "headOfState": "Sylvanie Burton",
     "headOfStateTitle": "President of Dominica",
     "headOfGovernment": "Roosevelt Skerrit",
-    "headOfGovernmentTitle": "Prime Minister of Dominica"
+    "headOfGovernmentTitle": "Prime Minister of Dominica",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "DNK": {
     "headOfState": "Frederik X",
     "headOfStateTitle": "King of Denmark",
     "headOfGovernment": "Mette Frederiksen",
-    "headOfGovernmentTitle": "Prime Minister of Denmark"
+    "headOfGovernmentTitle": "Prime Minister of Denmark",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "DOM": {
     "headOfState": "Luis Abinader",
     "headOfStateTitle": "President of the Dominican Republic",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "DZA": {
     "headOfState": "Abdelmadjid Tebboune",
     "headOfStateTitle": "President of Algeria",
     "headOfGovernment": "Sifi Ghrieb",
-    "headOfGovernmentTitle": "Prime Minister of Algeria"
+    "headOfGovernmentTitle": "Prime Minister of Algeria",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "ECU": {
     "headOfState": "Daniel Noboa",
     "headOfStateTitle": "President of Ecuador",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "EGY": {
     "headOfState": "Abdel Fattah el-Sisi",
     "headOfStateTitle": "President of Egypt",
     "headOfGovernment": "Mostafa Madbouly",
-    "headOfGovernmentTitle": "Prime Minister of Egypt"
+    "headOfGovernmentTitle": "Prime Minister of Egypt",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "ERI": {
     "headOfState": "Isaias Afwerki",
     "headOfStateTitle": "President of Eritrea",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "ESH": {
     "headOfState": "Brahim Ghali",
     "headOfStateTitle": "President of the Sahrawi Arab Democratic Republic",
     "headOfGovernment": "Bouchraya Hammoudi Bayoun",
-    "headOfGovernmentTitle": "Prime Minister of the Sahrawi Arab Democratic Republic"
+    "headOfGovernmentTitle": "Prime Minister of the Sahrawi Arab Democratic Republic",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "ESP": {
     "headOfState": "Felipe VI",
     "headOfStateTitle": "Monarch of Spain",
     "headOfGovernment": "Pedro Sánchez",
-    "headOfGovernmentTitle": "Prime Minister of Spain"
+    "headOfGovernmentTitle": "Prime Minister of Spain",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "EST": {
-    "headOfState": "Alar Karis",
+    "headOfState": "Ülle Madise",
     "headOfStateTitle": "President of Estonia",
     "headOfGovernment": "Kristen Michal",
-    "headOfGovernmentTitle": "Prime Minister of Estonia"
+    "headOfGovernmentTitle": "Prime Minister of Estonia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "ETH": {
     "headOfState": "Taye Atske Selassie",
     "headOfStateTitle": "President of Ethiopia",
     "headOfGovernment": "Abiy Ahmed",
-    "headOfGovernmentTitle": "Prime Minister of Ethiopia"
+    "headOfGovernmentTitle": "Prime Minister of Ethiopia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "FIN": {
     "headOfState": "Alexander Stubb",
     "headOfStateTitle": "President of Finland",
     "headOfGovernment": "Petteri Orpo",
-    "headOfGovernmentTitle": "Prime Minister of Finland"
+    "headOfGovernmentTitle": "Prime Minister of Finland",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "FJI": {
     "headOfState": "Naiqama Lalabalavu",
     "headOfStateTitle": "President of Fiji",
     "headOfGovernment": "Sitiveni Rabuka",
-    "headOfGovernmentTitle": "Prime Minister of Fiji"
+    "headOfGovernmentTitle": "Prime Minister of Fiji",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "FRA": {
     "headOfState": "Emmanuel Macron",
     "headOfStateTitle": "President of the French Republic",
     "headOfGovernment": "Sébastien Lecornu",
-    "headOfGovernmentTitle": "Prime Minister of France"
+    "headOfGovernmentTitle": "Prime Minister of France",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "FSM": {
     "headOfState": "Wesley Simina",
     "headOfStateTitle": "President of the Federated States of Micronesia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "GAB": {
     "headOfState": "Brice Clotaire Oligui Nguema",
     "headOfStateTitle": "President of Gabon",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "GBR": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of the United Kingdom",
-    "headOfGovernment": "Keir Starmer",
-    "headOfGovernmentTitle": "Prime Minister of the United Kingdom"
+    "headOfGovernment": "Andy Burnham",
+    "headOfGovernmentTitle": "Prime Minister of the United Kingdom",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "GEO": {
     "headOfState": "Mikheil Kavelashvili",
     "headOfStateTitle": "President of Georgia",
     "headOfGovernment": "Irakli Kobakhidze",
-    "headOfGovernmentTitle": "Prime Minister of Georgia"
+    "headOfGovernmentTitle": "Prime Minister of Georgia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": "Bidzina Ivanishvili, founder of the ruling Georgian Dream party, is widely seen as holding real power without any office."
   },
   "GHA": {
     "headOfState": "John Mahama",
     "headOfStateTitle": "President of Ghana",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "GIN": {
     "headOfState": "Mamadi Doumbouya",
     "headOfStateTitle": "President of Guinea",
     "headOfGovernment": "Bah Oury",
-    "headOfGovernmentTitle": "Prime Minister of Guinea"
+    "headOfGovernmentTitle": "Prime Minister of Guinea",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "GMB": {
     "headOfState": "Adama Barrow",
     "headOfStateTitle": "President of the Gambia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "GNB": {
     "headOfState": "Horta Inta-A Na Man",
     "headOfStateTitle": "Transitional President of Guinea-Bissau",
     "headOfGovernment": "Ilídio Vieira Té",
-    "headOfGovernmentTitle": "Prime Minister of Guinea-Bissau"
+    "headOfGovernmentTitle": "Prime Minister of Guinea-Bissau",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "GNQ": {
     "headOfState": "Teodoro Obiang",
     "headOfStateTitle": "President of Equatorial Guinea",
     "headOfGovernment": "Manuel Osa Nsue Nsua",
-    "headOfGovernmentTitle": "Prime Minister of Equatorial Guinea"
+    "headOfGovernmentTitle": "Prime Minister of Equatorial Guinea",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "GRC": {
     "headOfState": "Konstantinos Tasoulas",
     "headOfStateTitle": "President of Greece",
     "headOfGovernment": "Kyriakos Mitsotakis",
-    "headOfGovernmentTitle": "Prime Minister of Greece"
+    "headOfGovernmentTitle": "Prime Minister of Greece",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "GRD": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Grenada",
     "headOfGovernment": "Dickon Mitchell",
-    "headOfGovernmentTitle": "Prime Minister of Grenada"
+    "headOfGovernmentTitle": "Prime Minister of Grenada",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "GTM": {
     "headOfState": "Bernardo Arévalo de León",
     "headOfStateTitle": "President of Guatemala",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "GUY": {
     "headOfState": "Irfaan Ali",
     "headOfStateTitle": "President of Guyana",
     "headOfGovernment": "Mark Phillips",
-    "headOfGovernmentTitle": "Prime Minister of Guyana"
+    "headOfGovernmentTitle": "Prime Minister of Guyana",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "HND": {
     "headOfState": "Nasry Asfura",
     "headOfStateTitle": "President of Honduras",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "HRV": {
     "headOfState": "Zoran Milanović",
     "headOfStateTitle": "President of Croatia",
     "headOfGovernment": "Andrej Plenković",
-    "headOfGovernmentTitle": "Prime Minister of Croatia"
+    "headOfGovernmentTitle": "Prime Minister of Croatia",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "HTI": {
     "headOfState": "Alix Didier Fils-Aimé",
     "headOfStateTitle": "Prime Minister of Haiti (acting head of government)",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": "With no president since the transitional council ended, the prime minister leads the state."
   },
   "HUN": {
     "headOfState": "András Baka",
     "headOfStateTitle": "President of Hungary",
     "headOfGovernment": "Péter Magyar",
-    "headOfGovernmentTitle": "Prime Minister of Hungary"
+    "headOfGovernmentTitle": "Prime Minister of Hungary",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "IDN": {
     "headOfState": "Prabowo Subianto",
     "headOfStateTitle": "President of Indonesia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "IND": {
     "headOfState": "Droupadi Murmu",
     "headOfStateTitle": "President of India",
     "headOfGovernment": "Narendra Modi",
-    "headOfGovernmentTitle": "Prime Minister of India"
+    "headOfGovernmentTitle": "Prime Minister of India",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "IRL": {
     "headOfState": "Catherine Connolly",
     "headOfStateTitle": "President of Ireland",
     "headOfGovernment": "Micheál Martin",
-    "headOfGovernmentTitle": "Taoiseach"
+    "headOfGovernmentTitle": "Taoiseach",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "IRN": {
     "headOfState": "Mojtaba Khamenei",
     "headOfStateTitle": "Supreme Leader of Iran",
     "headOfGovernment": "Masoud Pezeshkian",
-    "headOfGovernmentTitle": "President of Iran"
+    "headOfGovernmentTitle": "President of Iran",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "The Supreme Leader has the final say on all major policy, the military and the judiciary; the president runs the government under him."
   },
   "IRQ": {
     "headOfState": "Nizar Amidi",
     "headOfStateTitle": "President of Iraq",
     "headOfGovernment": "Ali al-Zaidi",
-    "headOfGovernmentTitle": "Prime Minister of Iraq"
+    "headOfGovernmentTitle": "Prime Minister of Iraq",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "ISL": {
     "headOfState": "Halla Tómasdóttir",
     "headOfStateTitle": "President of Iceland",
     "headOfGovernment": "Kristrún Mjöll Frostadóttir",
-    "headOfGovernmentTitle": "Prime Minister of Iceland"
+    "headOfGovernmentTitle": "Prime Minister of Iceland",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "ISR": {
     "headOfState": "Isaac Herzog",
     "headOfStateTitle": "President of Israel",
-    "headOfGovernment": "Benjamin Netanyahu",
-    "headOfGovernmentTitle": "Prime Minister of Israel"
+    "headOfGovernment": "Gadi Eisenkot",
+    "headOfGovernmentTitle": "Prime Minister of Israel",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "ITA": {
     "headOfState": "Sergio Mattarella",
     "headOfStateTitle": "President of Italy",
     "headOfGovernment": "Giorgia Meloni",
-    "headOfGovernmentTitle": "President of the Council of Ministers of Italy"
+    "headOfGovernmentTitle": "President of the Council of Ministers of Italy",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "JAM": {
     "headOfState": "Charles III",
     "headOfStateTitle": "King of Jamaica",
     "headOfGovernment": "Andrew Holness",
-    "headOfGovernmentTitle": "Prime Minister of Jamaica"
+    "headOfGovernmentTitle": "Prime Minister of Jamaica",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "JOR": {
     "headOfState": "Abdullah II",
     "headOfStateTitle": "King of Jordan",
     "headOfGovernment": "Jafar Hassan",
-    "headOfGovernmentTitle": "Prime Minister of Jordan"
+    "headOfGovernmentTitle": "Prime Minister of Jordan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "JPN": {
     "headOfState": "Naruhito",
     "headOfStateTitle": "Emperor of Japan",
     "headOfGovernment": "Sanae Takaichi",
-    "headOfGovernmentTitle": "Prime Minister of Japan"
+    "headOfGovernmentTitle": "Prime Minister of Japan",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "KAZ": {
     "headOfState": "Kassym-Jomart Tokayev",
     "headOfStateTitle": "President of Kazakhstan",
     "headOfGovernment": "Olzhas Bektenov",
-    "headOfGovernmentTitle": "Prime Minister of Kazakhstan"
+    "headOfGovernmentTitle": "Prime Minister of Kazakhstan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "KEN": {
     "headOfState": "William Ruto",
     "headOfStateTitle": "President of Kenya",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "KGZ": {
     "headOfState": "Sadyr Japarov",
     "headOfStateTitle": "President of Kyrgyzstan",
     "headOfGovernment": "Adylbek Kasymaliev",
-    "headOfGovernmentTitle": "Prime Minister of Kyrgyzstan"
+    "headOfGovernmentTitle": "Prime Minister of Kyrgyzstan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "KHM": {
     "headOfState": "Norodom Sihamoni",
     "headOfStateTitle": "King of Cambodia",
     "headOfGovernment": "Hun Manet",
-    "headOfGovernmentTitle": "Prime Minister of Cambodia"
+    "headOfGovernmentTitle": "Prime Minister of Cambodia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "KIR": {
     "headOfState": "Taneti Maamau",
     "headOfStateTitle": "President of Kiribati",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "KNA": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Saint Kitts and Nevis",
     "headOfGovernment": "Terrance Drew",
-    "headOfGovernmentTitle": "Prime Minister of St Kitts and Nevis"
+    "headOfGovernmentTitle": "Prime Minister of St Kitts and Nevis",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "KOR": {
     "headOfState": "Lee Jae Myung",
     "headOfStateTitle": "President of South Korea",
     "headOfGovernment": "Han Seong-sook",
-    "headOfGovernmentTitle": "Prime Minister of South Korea"
+    "headOfGovernmentTitle": "Prime Minister of South Korea",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "KWT": {
     "headOfState": "Mishal Al-Ahmad Al-Jaber Al-Sabah",
     "headOfStateTitle": "Emir of Kuwait",
     "headOfGovernment": "Ahmad Al-Abdullah Al-Sabah",
-    "headOfGovernmentTitle": "Prime Minister of Kuwait"
+    "headOfGovernmentTitle": "Prime Minister of Kuwait",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "LAO": {
     "headOfState": "Thongloun Sisoulith",
     "headOfStateTitle": "President of Laos",
     "headOfGovernment": "Saleumxay Kommasith",
-    "headOfGovernmentTitle": "Prime Minister of Laos"
+    "headOfGovernmentTitle": "Prime Minister of Laos",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "Real power lies with the ruling Lao People’s Revolutionary Party, which the president leads."
   },
   "LBN": {
     "headOfState": "Joseph Aoun",
     "headOfStateTitle": "President of Lebanon",
     "headOfGovernment": "Nawaf Salam",
-    "headOfGovernmentTitle": "Prime Minister of Lebanon"
+    "headOfGovernmentTitle": "Prime Minister of Lebanon",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": "Power is shared under a confessional system: a Maronite president, Sunni prime minister and Shia speaker."
   },
   "LBR": {
     "headOfState": "Joseph Boakai",
     "headOfStateTitle": "President of Liberia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "LBY": {
     "headOfState": "Mohamed al-Menfi",
     "headOfStateTitle": "Chairman of the Presidential Council",
     "headOfGovernment": "Abd al-Hamid Al-Dabiba",
-    "headOfGovernmentTitle": "Prime Minister of Libya"
+    "headOfGovernmentTitle": "Prime Minister of Libya",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "LCA": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Saint Lucia",
     "headOfGovernment": "Philip J. Pierre",
-    "headOfGovernmentTitle": "Prime Minister of Saint Lucia"
+    "headOfGovernmentTitle": "Prime Minister of Saint Lucia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "LIE": {
     "headOfState": "Hans-Adam II",
     "headOfStateTitle": "Prince of Lichtenstein",
     "headOfGovernment": "Brigitte Haas",
-    "headOfGovernmentTitle": "Prime Minister of Liechtenstein"
+    "headOfGovernmentTitle": "Prime Minister of Liechtenstein",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "LKA": {
     "headOfState": "Anura Kurankan Dissanayake",
     "headOfStateTitle": "President of Sri Lanka",
     "headOfGovernment": "Harini Amarasuriya",
-    "headOfGovernmentTitle": "Prime Minister of Sri Lanka"
+    "headOfGovernmentTitle": "Prime Minister of Sri Lanka",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "LSO": {
     "headOfState": "Letsie III",
     "headOfStateTitle": "King of Lesotho",
     "headOfGovernment": "Sam Matekane",
-    "headOfGovernmentTitle": "Prime Minister of Lesotho"
+    "headOfGovernmentTitle": "Prime Minister of Lesotho",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "LTU": {
     "headOfState": "Gitanas Nausėda",
     "headOfStateTitle": "President of the Republic of Lithuania",
     "headOfGovernment": "Mindaugas Sinkevičius",
-    "headOfGovernmentTitle": "Prime Minister of Lithuania"
+    "headOfGovernmentTitle": "Prime Minister of Lithuania",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "LUX": {
     "headOfState": "Guillaume V",
     "headOfStateTitle": "Grand Duke of Luxembourg",
     "headOfGovernment": "Luc Frieden",
-    "headOfGovernmentTitle": "Prime Minister of Luxembourg"
+    "headOfGovernmentTitle": "Prime Minister of Luxembourg",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "LVA": {
     "headOfState": "Edgars Rinkēvičs",
     "headOfStateTitle": "President of Latvia",
     "headOfGovernment": "Andris Kulbergs",
-    "headOfGovernmentTitle": "Prime Minister of Latvia"
+    "headOfGovernmentTitle": "Prime Minister of Latvia",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MAR": {
     "headOfState": "Mohammed VI",
     "headOfStateTitle": "King of Morocco",
-    "headOfGovernment": "Aziz Akhannouch",
-    "headOfGovernmentTitle": "Head of Government of Morocco"
+    "headOfGovernment": "Fatima Ezzahra El Mansouri",
+    "headOfGovernmentTitle": "Head of Government of Morocco",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "MCO": {
     "headOfState": "Albert II",
     "headOfStateTitle": "Prince of Monaco",
     "headOfGovernment": "Christophe Mirmand",
-    "headOfGovernmentTitle": "Minister of State of Monaco"
+    "headOfGovernmentTitle": "Minister of State of Monaco",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "MDA": {
     "headOfState": "Maia Sandu",
     "headOfStateTitle": "President of Moldova",
     "headOfGovernment": "Vasile Tofan",
-    "headOfGovernmentTitle": "Prime Minister of Moldova"
+    "headOfGovernmentTitle": "Prime Minister of Moldova",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MDG": {
     "headOfState": "Michael Randrianirina",
     "headOfStateTitle": "President of Madagascar",
     "headOfGovernment": "Mamitiana Rajaonarison",
-    "headOfGovernmentTitle": "Prime Minister of Madagascar"
+    "headOfGovernmentTitle": "Prime Minister of Madagascar",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "MDV": {
     "headOfState": "Mohamed Muizzu",
     "headOfStateTitle": "President of the Maldives",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "MEX": {
     "headOfState": "Claudia Sheinbaum",
     "headOfStateTitle": "President of Mexico",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "MHL": {
     "headOfState": "Hilda Heine",
     "headOfStateTitle": "President of the Marshall Islands",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "MKD": {
     "headOfState": "Gordana Siljanovska-Davkova",
     "headOfStateTitle": "President of North Macedonia",
     "headOfGovernment": "Hristijan Mickoski",
-    "headOfGovernmentTitle": "Prime Minister of North Macedonia"
+    "headOfGovernmentTitle": "Prime Minister of North Macedonia",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MLI": {
     "headOfState": "Assimi Goïta",
     "headOfStateTitle": "President of Mali",
     "headOfGovernment": "Abdoulaye Maïga",
-    "headOfGovernmentTitle": "Prime Minister of Mali"
+    "headOfGovernmentTitle": "Prime Minister of Mali",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "MLT": {
     "headOfState": "Myriam Spiteri Debono",
     "headOfStateTitle": "President of Malta",
     "headOfGovernment": "Robert Abela",
-    "headOfGovernmentTitle": "Prime Minister of Malta"
+    "headOfGovernmentTitle": "Prime Minister of Malta",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MMR": {
     "headOfState": "Min Aung Hlaing",
     "headOfStateTitle": "Acting President of Myanmar",
     "headOfGovernment": "Nyo Saw",
-    "headOfGovernmentTitle": "Prime Minister of Myanmar"
+    "headOfGovernmentTitle": "Prime Minister of Myanmar",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "The military junta rules; the prime minister answers to it."
   },
   "MNE": {
     "headOfState": "Jakov Milatović",
     "headOfStateTitle": "President of Montenegro",
     "headOfGovernment": "Milojko Spajić",
-    "headOfGovernmentTitle": "Prime Minister of Montenegro"
+    "headOfGovernmentTitle": "Prime Minister of Montenegro",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MNG": {
     "headOfState": "Khurelsukh Ukhnaa",
     "headOfStateTitle": "President of Mongolia",
     "headOfGovernment": "Nyam-Osoryn Uchral",
-    "headOfGovernmentTitle": "Prime Minister of Mongolia"
+    "headOfGovernmentTitle": "Prime Minister of Mongolia",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MOZ": {
     "headOfState": "Daniel Chapo",
     "headOfStateTitle": "President of Mozambique",
     "headOfGovernment": "Maria Benvinda Levy",
-    "headOfGovernmentTitle": "Prime Minister of Mozambique"
+    "headOfGovernmentTitle": "Prime Minister of Mozambique",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "MRT": {
     "headOfState": "Mohamed Ould Ghazouani",
     "headOfStateTitle": "President of Mauritania",
     "headOfGovernment": "Moctar Ould Djay",
-    "headOfGovernmentTitle": "Prime Minister of Mauritania"
+    "headOfGovernmentTitle": "Prime Minister of Mauritania",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "MUS": {
     "headOfState": "Dharam Gokhool",
     "headOfStateTitle": "President of Mauritius",
     "headOfGovernment": "Navin Ramgoolam",
-    "headOfGovernmentTitle": "Prime Minister of Mauritius"
+    "headOfGovernmentTitle": "Prime Minister of Mauritius",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "MWI": {
     "headOfState": "Peter Mutharika",
     "headOfStateTitle": "President of Malawi",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "MYS": {
     "headOfState": "Ibrahim Iskandar",
     "headOfStateTitle": "Yang di-Pertuan Agong",
     "headOfGovernment": "Anwar Ibrahim",
-    "headOfGovernmentTitle": "Prime Minister of Malaysia"
+    "headOfGovernmentTitle": "Prime Minister of Malaysia",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "NAM": {
     "headOfState": "Netumbo Nandi-Ndaitwah",
     "headOfStateTitle": "President of the Republic of Namibia",
     "headOfGovernment": "Elijah Ngurare",
-    "headOfGovernmentTitle": "Prime Minister of the Republic of Namibia"
+    "headOfGovernmentTitle": "Prime Minister of the Republic of Namibia",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "NER": {
     "headOfState": "Abdourahamane Tiani",
     "headOfStateTitle": "President of Niger",
     "headOfGovernment": "Ali Lamine Zeine",
-    "headOfGovernmentTitle": "Prime Minister of Niger"
+    "headOfGovernmentTitle": "Prime Minister of Niger",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "NGA": {
     "headOfState": "Bola Tinubu",
     "headOfStateTitle": "President of Nigeria",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "NIC": {
     "headOfState": "Daniel Ortega & Rosario Murillo",
     "headOfStateTitle": "Co-Presidents of Nicaragua",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "NLD": {
     "headOfState": "Willem-Alexander",
     "headOfStateTitle": "King of the Netherlands",
-    "headOfGovernment": "Dick Schoof",
-    "headOfGovernmentTitle": "Prime Minister of the Netherlands"
+    "headOfGovernment": "Rob Jetten",
+    "headOfGovernmentTitle": "Prime Minister of the Netherlands",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "NOR": {
-    "headOfState": "Harald V",
+    "headOfState": "Haakon VIII",
     "headOfStateTitle": "Monarch of Norway",
     "headOfGovernment": "Jonas Gahr Støre",
-    "headOfGovernmentTitle": "Prime Minister of Norway"
+    "headOfGovernmentTitle": "Prime Minister of Norway",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "NPL": {
     "headOfState": "Ram Chandra Poudel",
     "headOfStateTitle": "President of Nepal",
     "headOfGovernment": "Balendra Shah",
-    "headOfGovernmentTitle": "Prime Minister of Nepal"
+    "headOfGovernmentTitle": "Prime Minister of Nepal",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "NRU": {
     "headOfState": "David Adeang",
     "headOfStateTitle": "President of Nauru",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "NZL": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of New Zealand",
     "headOfGovernment": "Christopher Luxon",
-    "headOfGovernmentTitle": "Prime Minister of New Zealand"
+    "headOfGovernmentTitle": "Prime Minister of New Zealand",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "OMN": {
     "headOfState": "Haitham bin Tarik Al Said",
     "headOfStateTitle": "Sultan of Oman",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "PAK": {
     "headOfState": "Asif Ali Zardari",
     "headOfStateTitle": "President of Pakistan",
     "headOfGovernment": "Shehbaz Sharif",
-    "headOfGovernmentTitle": "Prime Minister of Pakistan"
+    "headOfGovernmentTitle": "Prime Minister of Pakistan",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": "The military remains highly influential in politics."
   },
   "PAN": {
     "headOfState": "José Raúl Mulino",
     "headOfStateTitle": "President of Panama",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "PER": {
     "headOfState": "Keiko Fujimori",
     "headOfStateTitle": "President of Peru",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "PHL": {
     "headOfState": "Bongbong Marcos",
     "headOfStateTitle": "President of the Philippines",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "PLW": {
     "headOfState": "Surangel Whipps Jr.",
     "headOfStateTitle": "President of Palau",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "PNG": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Papua New Guinea",
     "headOfGovernment": "James Marape",
-    "headOfGovernmentTitle": "Prime Minister of Papua New Guinea"
+    "headOfGovernmentTitle": "Prime Minister of Papua New Guinea",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "POL": {
     "headOfState": "Karol Nawrocki",
     "headOfStateTitle": "President of the Republic of Poland",
     "headOfGovernment": "Donald Tusk",
-    "headOfGovernmentTitle": "Prime Minister of Poland"
+    "headOfGovernmentTitle": "Prime Minister of Poland",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "PRK": {
     "headOfState": "Kim Jong-un",
     "headOfStateTitle": "Supreme Leader of North Korea",
     "headOfGovernment": "Pak Thae-song",
-    "headOfGovernmentTitle": "Premier of North Korea"
+    "headOfGovernmentTitle": "Premier of North Korea",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "Kim Jong-un rules as leader of the Workers’ Party, the state and the military."
   },
   "PRT": {
     "headOfState": "António José Seguro",
     "headOfStateTitle": "President of Portugal",
     "headOfGovernment": "Luís Montenegro",
-    "headOfGovernmentTitle": "Prime Minister of Portugal"
+    "headOfGovernmentTitle": "Prime Minister of Portugal",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "PRY": {
-    "headOfState": "Santiago Peña",
+    "headOfState": "Pedro Alliana",
     "headOfStateTitle": "President of Paraguay",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "PSE": {
     "headOfState": "Mahmoud Abbas",
     "headOfStateTitle": "President of the State of Palestine",
     "headOfGovernment": "Mohammad Mustafa",
-    "headOfGovernmentTitle": "Prime Minister of the State of Palestine"
+    "headOfGovernmentTitle": "Prime Minister of the State of Palestine",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "QAT": {
     "headOfState": "Tamim bin Hamad Al Thani",
     "headOfStateTitle": "Emir of the State of Qatar",
     "headOfGovernment": "Mohammed bin Abdulrahman Al Thani",
-    "headOfGovernmentTitle": "Prime Minister of Qatar"
+    "headOfGovernmentTitle": "Prime Minister of Qatar",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "ROU": {
     "headOfState": "Nicușor Dan",
     "headOfStateTitle": "President of Romania",
-    "headOfGovernment": "Ilie Bolojan",
-    "headOfGovernmentTitle": "Prime Minister of Romania"
+    "headOfGovernment": "Luca Niculescu",
+    "headOfGovernmentTitle": "Prime Minister of Romania",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "RUS": {
     "headOfState": "Vladimir Putin",
     "headOfStateTitle": "President of Russia",
     "headOfGovernment": "Mikhail Mishustin",
-    "headOfGovernmentTitle": "Prime Minister of Russia"
+    "headOfGovernmentTitle": "Prime Minister of Russia",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "The president dominates; the prime minister runs the economy and government."
   },
   "RWA": {
     "headOfState": "Paul Kagame",
     "headOfStateTitle": "President of Rwanda",
     "headOfGovernment": "Justin Nsengiyumva",
-    "headOfGovernmentTitle": "Prime Minister of Rwanda"
+    "headOfGovernmentTitle": "Prime Minister of Rwanda",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "SAU": {
     "headOfState": "Salman bin Abdulaziz Al Saud",
     "headOfStateTitle": "King of Saudi Arabia",
     "headOfGovernment": "Mohammed bin Salman",
-    "headOfGovernmentTitle": "Prime Minister of Saudi Arabia"
+    "headOfGovernmentTitle": "Prime Minister of Saudi Arabia",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": "Crown Prince and Prime Minister Mohammed bin Salman runs the country day to day."
   },
   "SDN": {
     "headOfState": "Abdel Fattah al-Burhan",
     "headOfStateTitle": "Chairman of the Transitional Sovereignty Council",
     "headOfGovernment": "Kamil Idris",
-    "headOfGovernmentTitle": "Prime Minister of Sudan"
+    "headOfGovernmentTitle": "Prime Minister of Sudan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "SEN": {
     "headOfState": "Bassirou Diomaye Faye",
     "headOfStateTitle": "President of Senegal",
     "headOfGovernment": "Ahmadou Al Aminou Lo",
-    "headOfGovernmentTitle": "Prime Minister of Senegal"
+    "headOfGovernmentTitle": "Prime Minister of Senegal",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "SGP": {
     "headOfState": "Tharman Shanmugaratnam",
     "headOfStateTitle": "President of Singapore",
     "headOfGovernment": "Lawrence Wong",
-    "headOfGovernmentTitle": "Prime Minister of Singapore"
+    "headOfGovernmentTitle": "Prime Minister of Singapore",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "SLB": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of the Solomon Islands",
     "headOfGovernment": "Matthew Wale",
-    "headOfGovernmentTitle": "Prime Minister of the Solomon Islands"
+    "headOfGovernmentTitle": "Prime Minister of the Solomon Islands",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "SLE": {
     "headOfState": "Julius Maada Bio",
     "headOfStateTitle": "President of Sierra Leone",
     "headOfGovernment": "David Sengeh",
-    "headOfGovernmentTitle": "Chief Minister of Sierra Leone"
+    "headOfGovernmentTitle": "Chief Minister of Sierra Leone",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "SLV": {
     "headOfState": "Nayib Bukele",
     "headOfStateTitle": "President of El Salvador",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "SMR": {
     "headOfState": "Gerardo Giovagnoli & William Casali",
     "headOfStateTitle": "Captains Regent of San Marino",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": null,
+    "powerNote": "The two Captains Regent serve six-month terms; the Congress of State runs the government."
   },
   "SOL": {
     "headOfState": "Abdirahman Mohamed Abdullahi",
     "headOfStateTitle": "President of Somaliland",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "SOM": {
     "headOfState": "Hassan Sheikh Mohamud",
     "headOfStateTitle": "President of Somalia",
     "headOfGovernment": "Hamza Abdi Barre",
-    "headOfGovernmentTitle": "Prime Minister of Somalia"
+    "headOfGovernmentTitle": "Prime Minister of Somalia",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "SRB": {
     "headOfState": "Aleksandar Vučić",
     "headOfStateTitle": "President of Serbia",
     "headOfGovernment": "Đuro Macut",
-    "headOfGovernmentTitle": "Prime Minister of Serbia"
+    "headOfGovernmentTitle": "Prime Minister of Serbia",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "The presidency is limited on paper, but Aleksandar Vučić is the dominant political figure."
   },
   "SSD": {
     "headOfState": "Salva Kiir Mayardit",
     "headOfStateTitle": "President of South Sudan",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "STP": {
     "headOfState": "Carlos Vila Nova",
     "headOfStateTitle": "President of São Tomé and Príncipe",
     "headOfGovernment": "Américo Ramos",
-    "headOfGovernmentTitle": "Prime Minister of São Tomé and Príncipe"
+    "headOfGovernmentTitle": "Prime Minister of São Tomé and Príncipe",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "SUR": {
     "headOfState": "Jennifer Geerlings-Simons",
     "headOfStateTitle": "President of Suriname",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "SVK": {
     "headOfState": "Peter Pellegrini",
     "headOfStateTitle": "President of Slovakia",
     "headOfGovernment": "Robert Fico",
-    "headOfGovernmentTitle": "Prime Minister of Slovakia"
+    "headOfGovernmentTitle": "Prime Minister of Slovakia",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "SVN": {
     "headOfState": "Nataša Pirc Musar",
     "headOfStateTitle": "President of Slovenia",
     "headOfGovernment": "Janez Janša",
-    "headOfGovernmentTitle": "Prime Minister of Slovenia"
+    "headOfGovernmentTitle": "Prime Minister of Slovenia",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "SWE": {
     "headOfState": "Carl XVI Gustaf",
     "headOfStateTitle": "Monarch of Sweden",
     "headOfGovernment": "Ulf Kristersson",
-    "headOfGovernmentTitle": "Prime Minister of Sweden"
+    "headOfGovernmentTitle": "Prime Minister of Sweden",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "SWZ": {
     "headOfState": "Mswati III",
     "headOfStateTitle": "King of Eswatini",
     "headOfGovernment": "Russell Dlamini",
-    "headOfGovernmentTitle": "Prime Minister of Eswatini"
+    "headOfGovernmentTitle": "Prime Minister of Eswatini",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "SYC": {
     "headOfState": "Patrick Herminie",
     "headOfStateTitle": "President of Seychelles",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "SYR": {
     "headOfState": "Ahmed al-Sharaa",
     "headOfStateTitle": "President of Syria",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "TCD": {
     "headOfState": "Mahamat Déby",
     "headOfStateTitle": "President of Chad",
     "headOfGovernment": "Allah-Maye Halina",
-    "headOfGovernmentTitle": "Prime Minister of Chad"
+    "headOfGovernmentTitle": "Prime Minister of Chad",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "TGO": {
     "headOfState": "Jean-Lucien Savi de Tové",
     "headOfStateTitle": "President of Togo",
     "headOfGovernment": "Faure Essozimna Gnassingbé",
-    "headOfGovernmentTitle": "President of the Council of Ministers of Togo"
+    "headOfGovernmentTitle": "President of the Council of Ministers of Togo",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "THA": {
     "headOfState": "Maha Vajiralongkorn",
     "headOfStateTitle": "King of Thailand",
     "headOfGovernment": "Anutin Charnvirakul",
-    "headOfGovernmentTitle": "Prime Minister of Thailand"
+    "headOfGovernmentTitle": "Prime Minister of Thailand",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": "The monarchy is constitutional but highly influential, and protected by strict lèse-majesté laws."
   },
   "TJK": {
     "headOfState": "Emomali Rahmon",
     "headOfStateTitle": "President of Tajikistan",
     "headOfGovernment": "Kokhir Rasulzoda",
-    "headOfGovernmentTitle": "Prime Minister of Tajikistan"
+    "headOfGovernmentTitle": "Prime Minister of Tajikistan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "TKM": {
     "headOfState": "Serdar Berdimuhamedow",
     "headOfStateTitle": "President of Turkmenistan",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "TLS": {
     "headOfState": "José Ramos-Horta",
     "headOfStateTitle": "President of East Timor",
     "headOfGovernment": "Xanana Gusmão",
-    "headOfGovernmentTitle": "Prime Minister of East Timor"
+    "headOfGovernmentTitle": "Prime Minister of East Timor",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "TON": {
     "headOfState": "Tupou VI",
     "headOfStateTitle": "Monarch of Tonga",
     "headOfGovernment": "Fatafehi Fakafānua, 8th Lord Fakafānua",
-    "headOfGovernmentTitle": "Prime Minister of Tonga"
+    "headOfGovernmentTitle": "Prime Minister of Tonga",
+    "headOfStateRole": "shared",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "TTO": {
     "headOfState": "Christine Kangaloo",
     "headOfStateTitle": "President of Trinidad and Tobago",
     "headOfGovernment": "Kamla Persad-Bissessar",
-    "headOfGovernmentTitle": "Prime Minister of Trinidad and Tobago"
+    "headOfGovernmentTitle": "Prime Minister of Trinidad and Tobago",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "TUN": {
     "headOfState": "Kais Saied",
     "headOfStateTitle": "President of Tunisia",
     "headOfGovernment": "Sarra Zaafrani",
-    "headOfGovernmentTitle": "Prime Minister of Tunisia"
+    "headOfGovernmentTitle": "Prime Minister of Tunisia",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "TUR": {
     "headOfState": "Recep Tayyip Erdoğan",
     "headOfStateTitle": "President of Turkey",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "TUV": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Tuvalu",
     "headOfGovernment": "Feleti Teo",
-    "headOfGovernmentTitle": "Prime Minister of Tuvalu"
+    "headOfGovernmentTitle": "Prime Minister of Tuvalu",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "TWN": {
     "headOfState": "Lai Ching-te",
     "headOfStateTitle": "President of the Republic of China",
     "headOfGovernment": "Cho Jung-tai",
-    "headOfGovernmentTitle": "Premier of the Republic of China"
+    "headOfGovernmentTitle": "Premier of the Republic of China",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "TZA": {
     "headOfState": "Samia Suluhu Hassan",
     "headOfStateTitle": "President of Tanzania",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "UGA": {
     "headOfState": "Yoweri Museveni",
     "headOfStateTitle": "President of Uganda",
     "headOfGovernment": "Nabbanja Robinah",
-    "headOfGovernmentTitle": "Prime Minister of Uganda"
+    "headOfGovernmentTitle": "Prime Minister of Uganda",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "UKR": {
     "headOfState": "Volodymyr Zelenskyy",
     "headOfStateTitle": "President of Ukraine",
-    "headOfGovernment": "Yulia Svyrydenko",
-    "headOfGovernmentTitle": "Prime Minister of Ukraine"
+    "headOfGovernment": "Serhii Koretskyi",
+    "headOfGovernmentTitle": "Prime Minister of Ukraine",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "URY": {
     "headOfState": "Yamandú Orsi",
     "headOfStateTitle": "President of Uruguay",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "USA": {
     "headOfState": "Donald Trump",
     "headOfStateTitle": "President of the United States",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "UZB": {
     "headOfState": "Shavkat Mirziyoyev",
     "headOfStateTitle": "President of Uzbekistan",
     "headOfGovernment": "Abdulla Aripov",
-    "headOfGovernmentTitle": "Prime Minister of Uzbekistan"
+    "headOfGovernmentTitle": "Prime Minister of Uzbekistan",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "VAT": {
     "headOfState": "Leo XIV",
     "headOfStateTitle": "Pope",
     "headOfGovernment": "Raffaella Petrini",
-    "headOfGovernmentTitle": "President of the Pontifical Commission for the Vatican City State"
+    "headOfGovernmentTitle": "President of the Pontifical Commission for the Vatican City State",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "VCT": {
     "headOfState": "Charles III",
     "headOfStateTitle": "Monarch of Saint Vincent and the Grenadines",
     "headOfGovernment": "Godwin Friday",
-    "headOfGovernmentTitle": "Prime Minister of Saint Vincent and the Grenadines"
+    "headOfGovernmentTitle": "Prime Minister of Saint Vincent and the Grenadines",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "VEN": {
     "headOfState": "Delcy Rodríguez",
     "headOfStateTitle": "Acting President of Venezuela",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "VNM": {
     "headOfState": "Tô Lâm",
     "headOfStateTitle": "President of Vietnam",
     "headOfGovernment": "Lê Minh Hưng",
-    "headOfGovernmentTitle": "Prime Minister of Vietnam"
+    "headOfGovernmentTitle": "Prime Minister of Vietnam",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": "Real power lies with the Communist Party leadership, headed by its General Secretary."
   },
   "VUT": {
     "headOfState": "Nikenike Vurobaravu",
     "headOfStateTitle": "President of Vanuatu",
     "headOfGovernment": "Jotham Napat",
-    "headOfGovernmentTitle": "Prime Minister of Vanuatu"
+    "headOfGovernmentTitle": "Prime Minister of Vanuatu",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "WSM": {
     "headOfState": "Va'aletoa Sualauvi II",
     "headOfStateTitle": "O le Ao o le Malo",
     "headOfGovernment": "Laʻauli Leuatea Schmidt",
-    "headOfGovernmentTitle": "Prime Minister of Samoa"
+    "headOfGovernmentTitle": "Prime Minister of Samoa",
+    "headOfStateRole": "ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "XKX": {
-    "headOfState": "Vjosa Osmani",
+    "headOfState": "Justina Shiroka Pula",
     "headOfStateTitle": "President of Kosovo",
     "headOfGovernment": "Albin Kurti",
-    "headOfGovernmentTitle": "Prime Minister of Kosovo"
+    "headOfGovernmentTitle": "Prime Minister of Kosovo",
+    "headOfStateRole": "mostly_ceremonial",
+    "headOfGovernmentRole": "power",
+    "powerNote": null
   },
   "YEM": {
     "headOfState": "Rashad al-Alimi",
     "headOfStateTitle": "Chairman of the Presidential Leadership Council",
     "headOfGovernment": "Shaya al-Zindani",
-    "headOfGovernmentTitle": "Prime Minister of Yemen"
+    "headOfGovernmentTitle": "Prime Minister of Yemen",
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": "shared",
+    "powerNote": null
   },
   "ZAF": {
     "headOfState": "Cyril Ramaphosa",
     "headOfStateTitle": "President of South Africa",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "ZMB": {
     "headOfState": "Hakainde Hichilema",
     "headOfStateTitle": "President of Zambia",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   },
   "ZWE": {
     "headOfState": "Emmerson Mnangagwa",
     "headOfStateTitle": "President of Zimbabwe",
     "headOfGovernment": null,
-    "headOfGovernmentTitle": null
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": null
   }
 }

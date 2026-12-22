@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest'
+import { produce } from 'immer'
+import { createNewGame } from './newGame'
+import { migrateSave } from './migrateSave'
+import type { WorldState } from '@/domain/schemas'
+
+/** A save as the game wrote it before real leaders existed. */
+function oldSave(): WorldState {
+  return produce(createNewGame('USA'), (d) => {
+    for (const e of Object.values(d.entities)) {
+      e.government.headOfState = 'Farid Rahman'
+      delete e.government.headOfStateTitle
+      delete e.government.headOfGovernment
+      delete e.government.headOfGovernmentTitle
+    }
+    const legacy = d as unknown as { sanctions?: unknown; igpt?: unknown }
+    delete legacy.sanctions
+    delete legacy.igpt
+  })
+}
+
+describe('migrateSave', () => {
+  it('replaces the old generated leader names with the real ones', () => {
+    const migrated = migrateSave(oldSave())
+    expect(migrated.entities.DEU.government.headOfState).toBe('Frank-Walter Steinmeier')
+    expect(migrated.entities.DEU.government.headOfGovernment).toBe('Friedrich Merz')
+    expect(migrated.entities.USA.government.headOfStateTitle).toBe('President of the United States')
+    expect(migrated.sanctions).toEqual({})
+    expect(migrated.igpt.autopilot).toBe(false)
+  })
+
+  it('leaves a save that already has real leaders untouched', () => {
+    const current = produce(createNewGame('USA'), (d) => {
+      d.entities.FRA.government.headOfState = 'France Military Council'
+      d.entities.FRA.government.headOfStateTitle = 'Military junta'
+    })
+    expect(migrateSave(current).entities.FRA.government.headOfState).toBe('France Military Council')
+  })
+})

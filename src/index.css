@@ -1198,3 +1198,44 @@ h3 {
   border-top: 1px solid var(--border);
   font-weight: 600;
 }
+
+/* --- Leaders: who holds power --- */
+.leader-row {
+  padding: 0.25rem 0;
+  font-size: 0.85rem;
+}
+.leader-title {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.leader-name {
+  font-weight: 500;
+}
+.power-tag {
+  font-size: 0.66rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.power-tag.power {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+.power-tag.shared {
+  color: var(--text);
+}
+.power-tag.mostly_ceremonial,
+.power-tag.ceremonial {
+  color: var(--text-dim);
+}
+.power-note {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  line-height: 1.35;
+  margin: 0.15rem 0 0.3rem;
+}

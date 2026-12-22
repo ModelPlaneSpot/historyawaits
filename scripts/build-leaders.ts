@@ -12,8 +12,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const OUT = path.join(ROOT, 'scripts/data/leaders.json')
-const START_DATE = '2026-01-01T00:00:00Z'
+const OUT = process.env.LEADERS_OUT ?? path.join(ROOT, 'scripts/data/leaders.json')
+// LEADERS_DATE=2026-12-22 compares against another date (e.g. today).
+const START_DATE = process.env.LEADERS_DATE ? `${process.env.LEADERS_DATE}T00:00:00Z` : '2026-01-01T00:00:00Z'
 const UA = 'HistoryAwaitsDataBuild/1.0 (offline game data pipeline; https://github.com/ModelPlaneSpot/historyawaits)'
 
 /** Game entities without an ISO code of their own in Wikidata, or where the
@@ -28,11 +29,71 @@ const QID_FOR: Record<string, string> = {
   CYN: 'Q23681',
 }
 
+/** How much real power an office carries:
+ *  power -- holds executive power; shared -- real but secondary power (a
+ *  prime minister under a strong president, a semi-presidential president);
+ *  mostly_ceremonial -- formal reserve powers, rarely used; ceremonial --
+ *  symbolic (constitutional monarchs, Israel's president). */
+export type PowerRole = 'power' | 'shared' | 'mostly_ceremonial' | 'ceremonial'
+
 export interface Leader {
   headOfState: string
   headOfStateTitle: string | null
   headOfGovernment: string | null
   headOfGovernmentTitle: string | null
+  headOfStateRole?: PowerRole
+  headOfGovernmentRole?: PowerRole | null
+  /** Where real power differs from what the offices suggest. */
+  powerNote?: string | null
+}
+
+/** Who holds power, by constitutional system and practice. Countries with
+ *  no separate head of government: the head of state holds power (unless
+ *  listed under a ceremonial group with a note). Countries with both and
+ *  not listed here: the head of state holds power and the head of
+ *  government shares it (presidential/executive systems with a PM). */
+const CEREMONIAL_HEAD_OF_STATE = [
+  // Constitutional monarchies.
+  'GBR', 'CAN', 'AUS', 'NZL', 'JAM', 'BHS', 'BLZ', 'ATG', 'GRD', 'KNA', 'LCA', 'VCT', 'PNG', 'SLB', 'TUV',
+  'SWE', 'JPN', 'ESP', 'NLD', 'BEL', 'DNK', 'NOR', 'LUX', 'KHM', 'LSO',
+  // Parliamentary republics with figurehead presidents.
+  'ISR', 'IRL', 'IND', 'GRC', 'MLT', 'SVN', 'EST', 'ALB', 'BGD', 'NPL', 'TTO', 'DMA', 'BRB', 'VUT', 'WSM', 'FJI', 'ETH', 'MUS', 'ARM', 'GEO', 'TGO',
+]
+const MOSTLY_CEREMONIAL_HEAD_OF_STATE = [
+  'DEU', 'ITA', 'AUT', 'CZE', 'SVK', 'HUN', 'LVA', 'MKD', 'MNE', 'XKX', 'HRV', 'BGR', 'ISL', 'IRQ', 'PAK', 'SGP', 'MYS', 'THA', 'AND', 'CPV',
+  'CHE', 'SMR',
+]
+/** Head of state shares real power; the head of government leads. */
+const SHARED_HEAD_OF_STATE = ['POL', 'LTU', 'FIN', 'PRT', 'ROU', 'MDA', 'MNG', 'TLS', 'LBN', 'LIE', 'TON', 'BTN', 'CYN', 'STP', 'LBY', 'BIH', 'SAU']
+
+const POWER_NOTES: Record<string, string> = {
+  CHN: "Xi Jinping's power comes from leading the Communist Party (General Secretary) and the military, more than from the presidency.",
+  VNM: 'Real power lies with the Communist Party leadership, headed by its General Secretary.',
+  LAO: 'Real power lies with the ruling Lao People’s Revolutionary Party, which the president leads.',
+  CUB: 'The Communist Party of Cuba is the leading force of state and society.',
+  PRK: 'Kim Jong-un rules as leader of the Workers’ Party, the state and the military.',
+  IRN: 'The Supreme Leader has the final say on all major policy, the military and the judiciary; the president runs the government under him.',
+  AFG: 'The Taliban’s Supreme Leader rules by decree; the prime minister runs day-to-day government.',
+  SAU: 'Crown Prince and Prime Minister Mohammed bin Salman runs the country day to day.',
+  SRB: 'The presidency is limited on paper, but Aleksandar Vučić is the dominant political figure.',
+  GEO: 'Bidzina Ivanishvili, founder of the ruling Georgian Dream party, is widely seen as holding real power without any office.',
+  PAK: 'The military remains highly influential in politics.',
+  THA: 'The monarchy is constitutional but highly influential, and protected by strict lèse-majesté laws.',
+  CHE: 'Executive power is held collectively by the seven-member Federal Council; the president chairs it for one year.',
+  SMR: 'The two Captains Regent serve six-month terms; the Congress of State runs the government.',
+  BIH: 'Power is split between a three-member rotating Presidency and a Council of Ministers, under international oversight.',
+  LBN: 'Power is shared under a confessional system: a Maronite president, Sunni prime minister and Shia speaker.',
+  MMR: 'The military junta rules; the prime minister answers to it.',
+  RUS: 'The president dominates; the prime minister runs the economy and government.',
+  HTI: 'With no president since the transitional council ended, the prime minister leads the state.',
+}
+
+function powerRoles(id: string, hasGovernment: boolean): Pick<Leader, 'headOfStateRole' | 'headOfGovernmentRole' | 'powerNote'> {
+  const note = POWER_NOTES[id] ?? null
+  if (CEREMONIAL_HEAD_OF_STATE.includes(id)) return { headOfStateRole: 'ceremonial', headOfGovernmentRole: hasGovernment ? 'power' : null, powerNote: note }
+  if (MOSTLY_CEREMONIAL_HEAD_OF_STATE.includes(id)) return { headOfStateRole: 'mostly_ceremonial', headOfGovernmentRole: hasGovernment ? 'power' : null, powerNote: note }
+  if (SHARED_HEAD_OF_STATE.includes(id)) return { headOfStateRole: 'shared', headOfGovernmentRole: hasGovernment ? 'power' : null, powerNote: note }
+  return { headOfStateRole: 'power', headOfGovernmentRole: hasGovernment ? 'shared' : null, powerNote: note }
 }
 
 /** Hand corrections (same shape), applied last: Wikidata entries that were
@@ -97,8 +158,8 @@ const MANUAL_OVERRIDES: Record<string, Partial<Leader>> = {
  *  changes during 2026, from the owner's reviewed list. Applied after
  *  MANUAL_OVERRIDES. Kept as-is where that list said "verify": Morocco,
  *  Romania, Ukraine, the UK, Mongolia's president; Costa Rica's 2026
- *  president-elect is filled in. Paraguay (Peña) and Barbados (Bostic) are
- *  kept, as the list's entries there looked mistaken. */
+ *  president-elect is filled in. Barbados keeps Jeffrey Bostic (president
+ *  since Nov 30, 2025; the list had his predecessor). */
 const CURRENT_LEADERS: Record<string, Partial<Leader>> = {
   BEN: { headOfState: 'Romuald Wadagni' },
   CPV: { headOfGovernment: 'Francisco Carvalho' },
@@ -119,7 +180,7 @@ const CURRENT_LEADERS: Record<string, Partial<Leader>> = {
   LVA: { headOfGovernment: 'Andris Kulbergs' },
   LTU: { headOfGovernment: 'Mindaugas Sinkevičius' },
   MDA: { headOfGovernment: 'Vasile Tofan' },
-  NLD: { headOfGovernment: 'Rob Jetten' },
+  NLD: { headOfState: 'Willem-Alexander', headOfGovernment: 'Rob Jetten' },
   PRT: { headOfState: 'António José Seguro' },
   SMR: { headOfState: 'Gerardo Giovagnoli & William Casali', headOfStateTitle: 'Captains Regent of San Marino' },
   SVN: { headOfGovernment: 'Janez Janša' },
@@ -134,10 +195,20 @@ const CURRENT_LEADERS: Record<string, Partial<Leader>> = {
   SLB: { headOfGovernment: 'Matthew Wale' },
   // Common English names, as in the owner's list.
   THA: { headOfState: 'Maha Vajiralongkorn' },
-  NLD: { headOfState: 'Willem-Alexander' },
   BHR: { headOfState: 'Hamad bin Isa Al Khalifa', headOfGovernment: 'Salman bin Hamad Al Khalifa' },
   BLR: { headOfState: 'Alexander Lukashenko' },
   BRN: { headOfState: 'Hassanal Bolkiah' },
+  // Verified against news reports, December 2026 (changes neither the owner's
+  // list nor the earlier pass had).
+  ISR: { headOfGovernment: 'Gadi Eisenkot' }, // sworn in Dec 10, 2026
+  GBR: { headOfGovernment: 'Andy Burnham' }, // Jul 20, 2026
+  NOR: { headOfState: 'Haakon VIII' }, // Harald V died Aug 28, 2026
+  PRY: { headOfState: 'Pedro Alliana' }, // Peña impeached, Nov 2026
+  EST: { headOfState: 'Ülle Madise' }, // took office Oct 12, 2026
+  XKX: { headOfState: 'Justina Shiroka Pula', headOfGovernment: 'Albin Kurti' }, // Oct / Sep 2026
+  MAR: { headOfGovernment: 'Fatima Ezzahra El Mansouri' }, // Sep 29, 2026
+  ROU: { headOfGovernment: 'Luca Niculescu' }, // Oct 20, 2026
+  UKR: { headOfGovernment: 'Serhii Koretskyi' }, // Jul 16, 2026
 }
 
 type Row = Record<string, string>
@@ -247,8 +318,11 @@ async function main() {
       headOfGovernmentTitle: headOfGovernment && headOfGovernment !== headOfState ? (gov[0]?.officeLabel ?? null) : null,
     }
   }
-  for (const [id, o] of Object.entries(MANUAL_OVERRIDES)) out[id] = { ...out[id], ...o } as Leader
-  for (const [id, o] of Object.entries(CURRENT_LEADERS)) out[id] = { ...out[id], ...o } as Leader
+  // LEADERS_RAW=1: plain Wikidata, for auditing the correction lists.
+  const raw = !!process.env.LEADERS_RAW
+  if (!raw) for (const [id, o] of Object.entries(MANUAL_OVERRIDES)) out[id] = { ...out[id], ...o } as Leader
+  if (!raw) for (const [id, o] of Object.entries(CURRENT_LEADERS)) out[id] = { ...out[id], ...o } as Leader
+  for (const [id, l] of Object.entries(out)) Object.assign(l, powerRoles(id, !!l.headOfGovernment))
   // Wikidata names monarchs encyclopedia-style ("Harald V of Norway",
   // "Albert II, Prince of Monaco"); the panel already shows the title.
   for (const l of Object.values(out)) {
