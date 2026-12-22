@@ -1145,3 +1145,56 @@ h3 {
   color: var(--text-dim);
   font-style: italic;
 }
+
+/* --- Country panel: overview, politics, equipment --- */
+.country-overview {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  margin: 0.2rem 0 0.3rem;
+}
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.side-panel .subhead {
+  margin: 0.5rem 0 0.15rem;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+.stat-row .dim {
+  color: var(--text-dim);
+}
+.fact-list {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.equipment-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin: 0.35rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.equipment-table th {
+  text-align: right;
+  color: var(--text-dim);
+  font-weight: normal;
+  font-size: 0.72rem;
+  padding: 0.15rem 0;
+}
+.equipment-table td {
+  text-align: right;
+  padding: 0.12rem 0;
+}
+.equipment-table th:first-child,
+.equipment-table td:first-child {
+  text-align: left;
+}
+.equipment-table tr.total td {
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}

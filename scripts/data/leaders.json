@@ -1,0 +1,1202 @@
+{
+  "AFG": {
+    "headOfState": "Hibatullah Akhundzada",
+    "headOfStateTitle": "Supreme Leader of Afghanistan",
+    "headOfGovernment": "Mohammad Hasan Akhund",
+    "headOfGovernmentTitle": "Prime Minister of Afghanistan"
+  },
+  "AGO": {
+    "headOfState": "João Lourenço",
+    "headOfStateTitle": "President of Angola",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "ALB": {
+    "headOfState": "Bajram Begaj",
+    "headOfStateTitle": "President of Albania",
+    "headOfGovernment": "Edi Rama",
+    "headOfGovernmentTitle": "Prime Minister of Albania"
+  },
+  "AND": {
+    "headOfState": "Emmanuel Macron & Josep-Lluís Serrano Pentinat",
+    "headOfStateTitle": "Co-Princes of Andorra",
+    "headOfGovernment": "Xavier Espot Zamora",
+    "headOfGovernmentTitle": "Prime Minister of Andorra"
+  },
+  "ARE": {
+    "headOfState": "Mohammed Bin Zayed Al Nahyan",
+    "headOfStateTitle": "President of the United Arab Emirates",
+    "headOfGovernment": "Mohammed bin Rashid Al Maktoum",
+    "headOfGovernmentTitle": "Prime Minister of the United Arab Emirates"
+  },
+  "ARG": {
+    "headOfState": "Javier Milei",
+    "headOfStateTitle": "President of Argentina",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "ARM": {
+    "headOfState": "Vahagn Khachatryan",
+    "headOfStateTitle": "President of Armenia",
+    "headOfGovernment": "Nikol Pashinyan",
+    "headOfGovernmentTitle": "Prime Minister of Armenia"
+  },
+  "ATG": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "King of Antigua and Barbuda",
+    "headOfGovernment": "Gaston Browne",
+    "headOfGovernmentTitle": "Prime Minister of Antigua and Barbuda"
+  },
+  "AUS": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Australia",
+    "headOfGovernment": "Anthony Albanese",
+    "headOfGovernmentTitle": "Prime Minister of Australia"
+  },
+  "AUT": {
+    "headOfState": "Alexander Van der Bellen",
+    "headOfStateTitle": "President of Austria",
+    "headOfGovernment": "Christian Stocker",
+    "headOfGovernmentTitle": "Federal Chancellor of Austria"
+  },
+  "AZE": {
+    "headOfState": "Ilham Aliyev",
+    "headOfStateTitle": "President of Azerbaijan",
+    "headOfGovernment": "Ali Asadov",
+    "headOfGovernmentTitle": "Prime Minister of Azerbaijan"
+  },
+  "BDI": {
+    "headOfState": "Évariste Ndayishimiye",
+    "headOfStateTitle": "President of Burundi",
+    "headOfGovernment": "Nestor Ntahontuye",
+    "headOfGovernmentTitle": "Prime Minister of Burundi"
+  },
+  "BEL": {
+    "headOfState": "Philippe",
+    "headOfStateTitle": "King of the Belgians",
+    "headOfGovernment": "Bart De Wever",
+    "headOfGovernmentTitle": "Prime Minister of Belgium"
+  },
+  "BEN": {
+    "headOfState": "Romuald Wadagni",
+    "headOfStateTitle": "President of the Republic of Benin",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "BFA": {
+    "headOfState": "Ibrahim Traoré",
+    "headOfStateTitle": "Military leader",
+    "headOfGovernment": "Rimtalba Jean Emmanuel Ouédraogo",
+    "headOfGovernmentTitle": "Prime Minister of Burkina Faso"
+  },
+  "BGD": {
+    "headOfState": "Mirza Fakhrul Islam Alamgir",
+    "headOfStateTitle": "President of Bangladesh",
+    "headOfGovernment": "Tarique Rahman",
+    "headOfGovernmentTitle": "Prime Minister of Bangladesh"
+  },
+  "BGR": {
+    "headOfState": "Iliana Iotova",
+    "headOfStateTitle": "President of Bulgaria",
+    "headOfGovernment": "Rumen Radev",
+    "headOfGovernmentTitle": "Prime Minister of Bulgaria"
+  },
+  "BHR": {
+    "headOfState": "Hamad bin Isa Al Khalifa",
+    "headOfStateTitle": "Monarch of Bahrain",
+    "headOfGovernment": "Salman bin Hamad Al Khalifa",
+    "headOfGovernmentTitle": "Prime Minister of Bahrain"
+  },
+  "BHS": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of the Bahamas",
+    "headOfGovernment": "Philip \"Brave\" Davis",
+    "headOfGovernmentTitle": "Prime Minister of the Bahamas"
+  },
+  "BIH": {
+    "headOfState": "Denis Bećirović & Željka Cvijanović & Željko Komšić",
+    "headOfStateTitle": "Presidency of Bosnia and Herzegovina",
+    "headOfGovernment": "Borjana Krišto",
+    "headOfGovernmentTitle": "Chairman of the Council of Ministers of Bosnia and Herzegovina"
+  },
+  "BLR": {
+    "headOfState": "Alexander Lukashenko",
+    "headOfStateTitle": "President of Belarus",
+    "headOfGovernment": "Alexander Turchyn",
+    "headOfGovernmentTitle": "Prime Minister of Belarus"
+  },
+  "BLZ": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Belize",
+    "headOfGovernment": "Johnny Briceño",
+    "headOfGovernmentTitle": "Prime Minister of Belize"
+  },
+  "BOL": {
+    "headOfState": "Rodrigo Paz",
+    "headOfStateTitle": "President of Bolivia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "BRA": {
+    "headOfState": "Luiz Inácio Lula da Silva",
+    "headOfStateTitle": "President of Brazil",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "BRB": {
+    "headOfState": "Jeffrey Bostic",
+    "headOfStateTitle": "President of Barbados",
+    "headOfGovernment": "Mia Mottley",
+    "headOfGovernmentTitle": "Prime Minister of Barbados"
+  },
+  "BRN": {
+    "headOfState": "Hassanal Bolkiah",
+    "headOfStateTitle": "Sultan of Brunei Darussalam",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "BTN": {
+    "headOfState": "Jigme Khesar Namgyel Wangchuck",
+    "headOfStateTitle": "King of Bhutan",
+    "headOfGovernment": "Tshering Tobgay",
+    "headOfGovernmentTitle": "Prime Minister of Bhutan"
+  },
+  "BWA": {
+    "headOfState": "Duma Boko",
+    "headOfStateTitle": "President of Botswana",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "CAF": {
+    "headOfState": "Faustin-Archange Touadéra",
+    "headOfStateTitle": "President of the Central African Republic",
+    "headOfGovernment": "Félix Moloua",
+    "headOfGovernmentTitle": "Prime Minister of the Central African Republic"
+  },
+  "CAN": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Canada",
+    "headOfGovernment": "Mark Carney",
+    "headOfGovernmentTitle": "Prime Minister of Canada"
+  },
+  "CHE": {
+    "headOfState": "Guy Parmelin",
+    "headOfStateTitle": "President of the Swiss Confederation (2026)",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "CHL": {
+    "headOfState": "José Antonio Kast",
+    "headOfStateTitle": "President of Chile",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "CHN": {
+    "headOfState": "Xi Jinping",
+    "headOfStateTitle": "President of the People's Republic of China",
+    "headOfGovernment": "Li Qiang",
+    "headOfGovernmentTitle": "Premier of the People's Republic of China"
+  },
+  "CIV": {
+    "headOfState": "Alassane Ouattara",
+    "headOfStateTitle": "President of the Ivory Coast",
+    "headOfGovernment": "Robert Beugré Mambé",
+    "headOfGovernmentTitle": "Prime Minister of Ivory Coast"
+  },
+  "CMR": {
+    "headOfState": "Paul Biya",
+    "headOfStateTitle": "President of Cameroon",
+    "headOfGovernment": "Joseph Ngute",
+    "headOfGovernmentTitle": "Prime Minister of Cameroon"
+  },
+  "COD": {
+    "headOfState": "Félix Tshisekedi",
+    "headOfStateTitle": "President of the Democratic Republic of the Congo",
+    "headOfGovernment": "Judith Suminwa",
+    "headOfGovernmentTitle": "Prime Minister of the Democratic Republic of the Congo"
+  },
+  "COG": {
+    "headOfState": "Denis Sassou-Nguesso",
+    "headOfStateTitle": "President of the Republic of the Congo",
+    "headOfGovernment": "Anatole Collinet Makosso",
+    "headOfGovernmentTitle": "Prime Minister of the Republic of the Congo"
+  },
+  "COL": {
+    "headOfState": "Abelardo de la Espriella",
+    "headOfStateTitle": "President of Colombia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "COM": {
+    "headOfState": "Azali Assoumani",
+    "headOfStateTitle": "President of Comoros",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "CPV": {
+    "headOfState": "José Maria Neves",
+    "headOfStateTitle": "President of Cape Verde",
+    "headOfGovernment": "Francisco Carvalho",
+    "headOfGovernmentTitle": "Prime Minister of Cabo Verde"
+  },
+  "CRI": {
+    "headOfState": "Laura Fernández",
+    "headOfStateTitle": "President of Costa Rica",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "CUB": {
+    "headOfState": "Miguel Díaz-Canel",
+    "headOfStateTitle": "President of Cuba",
+    "headOfGovernment": "Manuel Marrero Cruz",
+    "headOfGovernmentTitle": "Prime Minister of Cuba"
+  },
+  "CYN": {
+    "headOfState": "Tufan Erhürman",
+    "headOfStateTitle": "President of Northern Cyprus",
+    "headOfGovernment": "Ünal Üstel",
+    "headOfGovernmentTitle": "Prime Minister of Northern Cyprus"
+  },
+  "CYP": {
+    "headOfState": "Nicos Christodoulides",
+    "headOfStateTitle": "President of Cyprus",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "CZE": {
+    "headOfState": "Petr Pavel",
+    "headOfStateTitle": "President of the Czech Republic",
+    "headOfGovernment": "Andrej Babiš",
+    "headOfGovernmentTitle": "Prime Minister of the Czech Republic"
+  },
+  "DEU": {
+    "headOfState": "Frank-Walter Steinmeier",
+    "headOfStateTitle": "President of Germany",
+    "headOfGovernment": "Friedrich Merz",
+    "headOfGovernmentTitle": "Federal Chancellor of Germany"
+  },
+  "DJI": {
+    "headOfState": "Ismail Omar Guelleh",
+    "headOfStateTitle": "President of Djibouti",
+    "headOfGovernment": "Abdoulkader Kamil Mohamed",
+    "headOfGovernmentTitle": "Prime Minister of Djibouti"
+  },
+  "DMA": {
+    "headOfState": "Sylvanie Burton",
+    "headOfStateTitle": "President of Dominica",
+    "headOfGovernment": "Roosevelt Skerrit",
+    "headOfGovernmentTitle": "Prime Minister of Dominica"
+  },
+  "DNK": {
+    "headOfState": "Frederik X",
+    "headOfStateTitle": "King of Denmark",
+    "headOfGovernment": "Mette Frederiksen",
+    "headOfGovernmentTitle": "Prime Minister of Denmark"
+  },
+  "DOM": {
+    "headOfState": "Luis Abinader",
+    "headOfStateTitle": "President of the Dominican Republic",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "DZA": {
+    "headOfState": "Abdelmadjid Tebboune",
+    "headOfStateTitle": "President of Algeria",
+    "headOfGovernment": "Sifi Ghrieb",
+    "headOfGovernmentTitle": "Prime Minister of Algeria"
+  },
+  "ECU": {
+    "headOfState": "Daniel Noboa",
+    "headOfStateTitle": "President of Ecuador",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "EGY": {
+    "headOfState": "Abdel Fattah el-Sisi",
+    "headOfStateTitle": "President of Egypt",
+    "headOfGovernment": "Mostafa Madbouly",
+    "headOfGovernmentTitle": "Prime Minister of Egypt"
+  },
+  "ERI": {
+    "headOfState": "Isaias Afwerki",
+    "headOfStateTitle": "President of Eritrea",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "ESH": {
+    "headOfState": "Brahim Ghali",
+    "headOfStateTitle": "President of the Sahrawi Arab Democratic Republic",
+    "headOfGovernment": "Bouchraya Hammoudi Bayoun",
+    "headOfGovernmentTitle": "Prime Minister of the Sahrawi Arab Democratic Republic"
+  },
+  "ESP": {
+    "headOfState": "Felipe VI",
+    "headOfStateTitle": "Monarch of Spain",
+    "headOfGovernment": "Pedro Sánchez",
+    "headOfGovernmentTitle": "Prime Minister of Spain"
+  },
+  "EST": {
+    "headOfState": "Alar Karis",
+    "headOfStateTitle": "President of Estonia",
+    "headOfGovernment": "Kristen Michal",
+    "headOfGovernmentTitle": "Prime Minister of Estonia"
+  },
+  "ETH": {
+    "headOfState": "Taye Atske Selassie",
+    "headOfStateTitle": "President of Ethiopia",
+    "headOfGovernment": "Abiy Ahmed",
+    "headOfGovernmentTitle": "Prime Minister of Ethiopia"
+  },
+  "FIN": {
+    "headOfState": "Alexander Stubb",
+    "headOfStateTitle": "President of Finland",
+    "headOfGovernment": "Petteri Orpo",
+    "headOfGovernmentTitle": "Prime Minister of Finland"
+  },
+  "FJI": {
+    "headOfState": "Naiqama Lalabalavu",
+    "headOfStateTitle": "President of Fiji",
+    "headOfGovernment": "Sitiveni Rabuka",
+    "headOfGovernmentTitle": "Prime Minister of Fiji"
+  },
+  "FRA": {
+    "headOfState": "Emmanuel Macron",
+    "headOfStateTitle": "President of the French Republic",
+    "headOfGovernment": "Sébastien Lecornu",
+    "headOfGovernmentTitle": "Prime Minister of France"
+  },
+  "FSM": {
+    "headOfState": "Wesley Simina",
+    "headOfStateTitle": "President of the Federated States of Micronesia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "GAB": {
+    "headOfState": "Brice Clotaire Oligui Nguema",
+    "headOfStateTitle": "President of Gabon",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "GBR": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of the United Kingdom",
+    "headOfGovernment": "Keir Starmer",
+    "headOfGovernmentTitle": "Prime Minister of the United Kingdom"
+  },
+  "GEO": {
+    "headOfState": "Mikheil Kavelashvili",
+    "headOfStateTitle": "President of Georgia",
+    "headOfGovernment": "Irakli Kobakhidze",
+    "headOfGovernmentTitle": "Prime Minister of Georgia"
+  },
+  "GHA": {
+    "headOfState": "John Mahama",
+    "headOfStateTitle": "President of Ghana",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "GIN": {
+    "headOfState": "Mamadi Doumbouya",
+    "headOfStateTitle": "President of Guinea",
+    "headOfGovernment": "Bah Oury",
+    "headOfGovernmentTitle": "Prime Minister of Guinea"
+  },
+  "GMB": {
+    "headOfState": "Adama Barrow",
+    "headOfStateTitle": "President of the Gambia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "GNB": {
+    "headOfState": "Horta Inta-A Na Man",
+    "headOfStateTitle": "Transitional President of Guinea-Bissau",
+    "headOfGovernment": "Ilídio Vieira Té",
+    "headOfGovernmentTitle": "Prime Minister of Guinea-Bissau"
+  },
+  "GNQ": {
+    "headOfState": "Teodoro Obiang",
+    "headOfStateTitle": "President of Equatorial Guinea",
+    "headOfGovernment": "Manuel Osa Nsue Nsua",
+    "headOfGovernmentTitle": "Prime Minister of Equatorial Guinea"
+  },
+  "GRC": {
+    "headOfState": "Konstantinos Tasoulas",
+    "headOfStateTitle": "President of Greece",
+    "headOfGovernment": "Kyriakos Mitsotakis",
+    "headOfGovernmentTitle": "Prime Minister of Greece"
+  },
+  "GRD": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Grenada",
+    "headOfGovernment": "Dickon Mitchell",
+    "headOfGovernmentTitle": "Prime Minister of Grenada"
+  },
+  "GTM": {
+    "headOfState": "Bernardo Arévalo de León",
+    "headOfStateTitle": "President of Guatemala",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "GUY": {
+    "headOfState": "Irfaan Ali",
+    "headOfStateTitle": "President of Guyana",
+    "headOfGovernment": "Mark Phillips",
+    "headOfGovernmentTitle": "Prime Minister of Guyana"
+  },
+  "HND": {
+    "headOfState": "Nasry Asfura",
+    "headOfStateTitle": "President of Honduras",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "HRV": {
+    "headOfState": "Zoran Milanović",
+    "headOfStateTitle": "President of Croatia",
+    "headOfGovernment": "Andrej Plenković",
+    "headOfGovernmentTitle": "Prime Minister of Croatia"
+  },
+  "HTI": {
+    "headOfState": "Alix Didier Fils-Aimé",
+    "headOfStateTitle": "Prime Minister of Haiti (acting head of government)",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "HUN": {
+    "headOfState": "András Baka",
+    "headOfStateTitle": "President of Hungary",
+    "headOfGovernment": "Péter Magyar",
+    "headOfGovernmentTitle": "Prime Minister of Hungary"
+  },
+  "IDN": {
+    "headOfState": "Prabowo Subianto",
+    "headOfStateTitle": "President of Indonesia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "IND": {
+    "headOfState": "Droupadi Murmu",
+    "headOfStateTitle": "President of India",
+    "headOfGovernment": "Narendra Modi",
+    "headOfGovernmentTitle": "Prime Minister of India"
+  },
+  "IRL": {
+    "headOfState": "Catherine Connolly",
+    "headOfStateTitle": "President of Ireland",
+    "headOfGovernment": "Micheál Martin",
+    "headOfGovernmentTitle": "Taoiseach"
+  },
+  "IRN": {
+    "headOfState": "Mojtaba Khamenei",
+    "headOfStateTitle": "Supreme Leader of Iran",
+    "headOfGovernment": "Masoud Pezeshkian",
+    "headOfGovernmentTitle": "President of Iran"
+  },
+  "IRQ": {
+    "headOfState": "Nizar Amidi",
+    "headOfStateTitle": "President of Iraq",
+    "headOfGovernment": "Ali al-Zaidi",
+    "headOfGovernmentTitle": "Prime Minister of Iraq"
+  },
+  "ISL": {
+    "headOfState": "Halla Tómasdóttir",
+    "headOfStateTitle": "President of Iceland",
+    "headOfGovernment": "Kristrún Mjöll Frostadóttir",
+    "headOfGovernmentTitle": "Prime Minister of Iceland"
+  },
+  "ISR": {
+    "headOfState": "Isaac Herzog",
+    "headOfStateTitle": "President of Israel",
+    "headOfGovernment": "Benjamin Netanyahu",
+    "headOfGovernmentTitle": "Prime Minister of Israel"
+  },
+  "ITA": {
+    "headOfState": "Sergio Mattarella",
+    "headOfStateTitle": "President of Italy",
+    "headOfGovernment": "Giorgia Meloni",
+    "headOfGovernmentTitle": "President of the Council of Ministers of Italy"
+  },
+  "JAM": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "King of Jamaica",
+    "headOfGovernment": "Andrew Holness",
+    "headOfGovernmentTitle": "Prime Minister of Jamaica"
+  },
+  "JOR": {
+    "headOfState": "Abdullah II",
+    "headOfStateTitle": "King of Jordan",
+    "headOfGovernment": "Jafar Hassan",
+    "headOfGovernmentTitle": "Prime Minister of Jordan"
+  },
+  "JPN": {
+    "headOfState": "Naruhito",
+    "headOfStateTitle": "Emperor of Japan",
+    "headOfGovernment": "Sanae Takaichi",
+    "headOfGovernmentTitle": "Prime Minister of Japan"
+  },
+  "KAZ": {
+    "headOfState": "Kassym-Jomart Tokayev",
+    "headOfStateTitle": "President of Kazakhstan",
+    "headOfGovernment": "Olzhas Bektenov",
+    "headOfGovernmentTitle": "Prime Minister of Kazakhstan"
+  },
+  "KEN": {
+    "headOfState": "William Ruto",
+    "headOfStateTitle": "President of Kenya",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "KGZ": {
+    "headOfState": "Sadyr Japarov",
+    "headOfStateTitle": "President of Kyrgyzstan",
+    "headOfGovernment": "Adylbek Kasymaliev",
+    "headOfGovernmentTitle": "Prime Minister of Kyrgyzstan"
+  },
+  "KHM": {
+    "headOfState": "Norodom Sihamoni",
+    "headOfStateTitle": "King of Cambodia",
+    "headOfGovernment": "Hun Manet",
+    "headOfGovernmentTitle": "Prime Minister of Cambodia"
+  },
+  "KIR": {
+    "headOfState": "Taneti Maamau",
+    "headOfStateTitle": "President of Kiribati",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "KNA": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Saint Kitts and Nevis",
+    "headOfGovernment": "Terrance Drew",
+    "headOfGovernmentTitle": "Prime Minister of St Kitts and Nevis"
+  },
+  "KOR": {
+    "headOfState": "Lee Jae Myung",
+    "headOfStateTitle": "President of South Korea",
+    "headOfGovernment": "Han Seong-sook",
+    "headOfGovernmentTitle": "Prime Minister of South Korea"
+  },
+  "KWT": {
+    "headOfState": "Mishal Al-Ahmad Al-Jaber Al-Sabah",
+    "headOfStateTitle": "Emir of Kuwait",
+    "headOfGovernment": "Ahmad Al-Abdullah Al-Sabah",
+    "headOfGovernmentTitle": "Prime Minister of Kuwait"
+  },
+  "LAO": {
+    "headOfState": "Thongloun Sisoulith",
+    "headOfStateTitle": "President of Laos",
+    "headOfGovernment": "Saleumxay Kommasith",
+    "headOfGovernmentTitle": "Prime Minister of Laos"
+  },
+  "LBN": {
+    "headOfState": "Joseph Aoun",
+    "headOfStateTitle": "President of Lebanon",
+    "headOfGovernment": "Nawaf Salam",
+    "headOfGovernmentTitle": "Prime Minister of Lebanon"
+  },
+  "LBR": {
+    "headOfState": "Joseph Boakai",
+    "headOfStateTitle": "President of Liberia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "LBY": {
+    "headOfState": "Mohamed al-Menfi",
+    "headOfStateTitle": "Chairman of the Presidential Council",
+    "headOfGovernment": "Abd al-Hamid Al-Dabiba",
+    "headOfGovernmentTitle": "Prime Minister of Libya"
+  },
+  "LCA": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Saint Lucia",
+    "headOfGovernment": "Philip J. Pierre",
+    "headOfGovernmentTitle": "Prime Minister of Saint Lucia"
+  },
+  "LIE": {
+    "headOfState": "Hans-Adam II",
+    "headOfStateTitle": "Prince of Lichtenstein",
+    "headOfGovernment": "Brigitte Haas",
+    "headOfGovernmentTitle": "Prime Minister of Liechtenstein"
+  },
+  "LKA": {
+    "headOfState": "Anura Kurankan Dissanayake",
+    "headOfStateTitle": "President of Sri Lanka",
+    "headOfGovernment": "Harini Amarasuriya",
+    "headOfGovernmentTitle": "Prime Minister of Sri Lanka"
+  },
+  "LSO": {
+    "headOfState": "Letsie III",
+    "headOfStateTitle": "King of Lesotho",
+    "headOfGovernment": "Sam Matekane",
+    "headOfGovernmentTitle": "Prime Minister of Lesotho"
+  },
+  "LTU": {
+    "headOfState": "Gitanas Nausėda",
+    "headOfStateTitle": "President of the Republic of Lithuania",
+    "headOfGovernment": "Mindaugas Sinkevičius",
+    "headOfGovernmentTitle": "Prime Minister of Lithuania"
+  },
+  "LUX": {
+    "headOfState": "Guillaume V",
+    "headOfStateTitle": "Grand Duke of Luxembourg",
+    "headOfGovernment": "Luc Frieden",
+    "headOfGovernmentTitle": "Prime Minister of Luxembourg"
+  },
+  "LVA": {
+    "headOfState": "Edgars Rinkēvičs",
+    "headOfStateTitle": "President of Latvia",
+    "headOfGovernment": "Andris Kulbergs",
+    "headOfGovernmentTitle": "Prime Minister of Latvia"
+  },
+  "MAR": {
+    "headOfState": "Mohammed VI",
+    "headOfStateTitle": "King of Morocco",
+    "headOfGovernment": "Aziz Akhannouch",
+    "headOfGovernmentTitle": "Head of Government of Morocco"
+  },
+  "MCO": {
+    "headOfState": "Albert II",
+    "headOfStateTitle": "Prince of Monaco",
+    "headOfGovernment": "Christophe Mirmand",
+    "headOfGovernmentTitle": "Minister of State of Monaco"
+  },
+  "MDA": {
+    "headOfState": "Maia Sandu",
+    "headOfStateTitle": "President of Moldova",
+    "headOfGovernment": "Vasile Tofan",
+    "headOfGovernmentTitle": "Prime Minister of Moldova"
+  },
+  "MDG": {
+    "headOfState": "Michael Randrianirina",
+    "headOfStateTitle": "President of Madagascar",
+    "headOfGovernment": "Mamitiana Rajaonarison",
+    "headOfGovernmentTitle": "Prime Minister of Madagascar"
+  },
+  "MDV": {
+    "headOfState": "Mohamed Muizzu",
+    "headOfStateTitle": "President of the Maldives",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "MEX": {
+    "headOfState": "Claudia Sheinbaum",
+    "headOfStateTitle": "President of Mexico",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "MHL": {
+    "headOfState": "Hilda Heine",
+    "headOfStateTitle": "President of the Marshall Islands",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "MKD": {
+    "headOfState": "Gordana Siljanovska-Davkova",
+    "headOfStateTitle": "President of North Macedonia",
+    "headOfGovernment": "Hristijan Mickoski",
+    "headOfGovernmentTitle": "Prime Minister of North Macedonia"
+  },
+  "MLI": {
+    "headOfState": "Assimi Goïta",
+    "headOfStateTitle": "President of Mali",
+    "headOfGovernment": "Abdoulaye Maïga",
+    "headOfGovernmentTitle": "Prime Minister of Mali"
+  },
+  "MLT": {
+    "headOfState": "Myriam Spiteri Debono",
+    "headOfStateTitle": "President of Malta",
+    "headOfGovernment": "Robert Abela",
+    "headOfGovernmentTitle": "Prime Minister of Malta"
+  },
+  "MMR": {
+    "headOfState": "Min Aung Hlaing",
+    "headOfStateTitle": "Acting President of Myanmar",
+    "headOfGovernment": "Nyo Saw",
+    "headOfGovernmentTitle": "Prime Minister of Myanmar"
+  },
+  "MNE": {
+    "headOfState": "Jakov Milatović",
+    "headOfStateTitle": "President of Montenegro",
+    "headOfGovernment": "Milojko Spajić",
+    "headOfGovernmentTitle": "Prime Minister of Montenegro"
+  },
+  "MNG": {
+    "headOfState": "Khurelsukh Ukhnaa",
+    "headOfStateTitle": "President of Mongolia",
+    "headOfGovernment": "Nyam-Osoryn Uchral",
+    "headOfGovernmentTitle": "Prime Minister of Mongolia"
+  },
+  "MOZ": {
+    "headOfState": "Daniel Chapo",
+    "headOfStateTitle": "President of Mozambique",
+    "headOfGovernment": "Maria Benvinda Levy",
+    "headOfGovernmentTitle": "Prime Minister of Mozambique"
+  },
+  "MRT": {
+    "headOfState": "Mohamed Ould Ghazouani",
+    "headOfStateTitle": "President of Mauritania",
+    "headOfGovernment": "Moctar Ould Djay",
+    "headOfGovernmentTitle": "Prime Minister of Mauritania"
+  },
+  "MUS": {
+    "headOfState": "Dharam Gokhool",
+    "headOfStateTitle": "President of Mauritius",
+    "headOfGovernment": "Navin Ramgoolam",
+    "headOfGovernmentTitle": "Prime Minister of Mauritius"
+  },
+  "MWI": {
+    "headOfState": "Peter Mutharika",
+    "headOfStateTitle": "President of Malawi",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "MYS": {
+    "headOfState": "Ibrahim Iskandar",
+    "headOfStateTitle": "Yang di-Pertuan Agong",
+    "headOfGovernment": "Anwar Ibrahim",
+    "headOfGovernmentTitle": "Prime Minister of Malaysia"
+  },
+  "NAM": {
+    "headOfState": "Netumbo Nandi-Ndaitwah",
+    "headOfStateTitle": "President of the Republic of Namibia",
+    "headOfGovernment": "Elijah Ngurare",
+    "headOfGovernmentTitle": "Prime Minister of the Republic of Namibia"
+  },
+  "NER": {
+    "headOfState": "Abdourahamane Tiani",
+    "headOfStateTitle": "President of Niger",
+    "headOfGovernment": "Ali Lamine Zeine",
+    "headOfGovernmentTitle": "Prime Minister of Niger"
+  },
+  "NGA": {
+    "headOfState": "Bola Tinubu",
+    "headOfStateTitle": "President of Nigeria",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "NIC": {
+    "headOfState": "Daniel Ortega & Rosario Murillo",
+    "headOfStateTitle": "Co-Presidents of Nicaragua",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "NLD": {
+    "headOfState": "Willem-Alexander",
+    "headOfStateTitle": "King of the Netherlands",
+    "headOfGovernment": "Dick Schoof",
+    "headOfGovernmentTitle": "Prime Minister of the Netherlands"
+  },
+  "NOR": {
+    "headOfState": "Harald V",
+    "headOfStateTitle": "Monarch of Norway",
+    "headOfGovernment": "Jonas Gahr Støre",
+    "headOfGovernmentTitle": "Prime Minister of Norway"
+  },
+  "NPL": {
+    "headOfState": "Ram Chandra Poudel",
+    "headOfStateTitle": "President of Nepal",
+    "headOfGovernment": "Balendra Shah",
+    "headOfGovernmentTitle": "Prime Minister of Nepal"
+  },
+  "NRU": {
+    "headOfState": "David Adeang",
+    "headOfStateTitle": "President of Nauru",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "NZL": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of New Zealand",
+    "headOfGovernment": "Christopher Luxon",
+    "headOfGovernmentTitle": "Prime Minister of New Zealand"
+  },
+  "OMN": {
+    "headOfState": "Haitham bin Tarik Al Said",
+    "headOfStateTitle": "Sultan of Oman",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "PAK": {
+    "headOfState": "Asif Ali Zardari",
+    "headOfStateTitle": "President of Pakistan",
+    "headOfGovernment": "Shehbaz Sharif",
+    "headOfGovernmentTitle": "Prime Minister of Pakistan"
+  },
+  "PAN": {
+    "headOfState": "José Raúl Mulino",
+    "headOfStateTitle": "President of Panama",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "PER": {
+    "headOfState": "Keiko Fujimori",
+    "headOfStateTitle": "President of Peru",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "PHL": {
+    "headOfState": "Bongbong Marcos",
+    "headOfStateTitle": "President of the Philippines",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "PLW": {
+    "headOfState": "Surangel Whipps Jr.",
+    "headOfStateTitle": "President of Palau",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "PNG": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Papua New Guinea",
+    "headOfGovernment": "James Marape",
+    "headOfGovernmentTitle": "Prime Minister of Papua New Guinea"
+  },
+  "POL": {
+    "headOfState": "Karol Nawrocki",
+    "headOfStateTitle": "President of the Republic of Poland",
+    "headOfGovernment": "Donald Tusk",
+    "headOfGovernmentTitle": "Prime Minister of Poland"
+  },
+  "PRK": {
+    "headOfState": "Kim Jong-un",
+    "headOfStateTitle": "Supreme Leader of North Korea",
+    "headOfGovernment": "Pak Thae-song",
+    "headOfGovernmentTitle": "Premier of North Korea"
+  },
+  "PRT": {
+    "headOfState": "António José Seguro",
+    "headOfStateTitle": "President of Portugal",
+    "headOfGovernment": "Luís Montenegro",
+    "headOfGovernmentTitle": "Prime Minister of Portugal"
+  },
+  "PRY": {
+    "headOfState": "Santiago Peña",
+    "headOfStateTitle": "President of Paraguay",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "PSE": {
+    "headOfState": "Mahmoud Abbas",
+    "headOfStateTitle": "President of the State of Palestine",
+    "headOfGovernment": "Mohammad Mustafa",
+    "headOfGovernmentTitle": "Prime Minister of the State of Palestine"
+  },
+  "QAT": {
+    "headOfState": "Tamim bin Hamad Al Thani",
+    "headOfStateTitle": "Emir of the State of Qatar",
+    "headOfGovernment": "Mohammed bin Abdulrahman Al Thani",
+    "headOfGovernmentTitle": "Prime Minister of Qatar"
+  },
+  "ROU": {
+    "headOfState": "Nicușor Dan",
+    "headOfStateTitle": "President of Romania",
+    "headOfGovernment": "Ilie Bolojan",
+    "headOfGovernmentTitle": "Prime Minister of Romania"
+  },
+  "RUS": {
+    "headOfState": "Vladimir Putin",
+    "headOfStateTitle": "President of Russia",
+    "headOfGovernment": "Mikhail Mishustin",
+    "headOfGovernmentTitle": "Prime Minister of Russia"
+  },
+  "RWA": {
+    "headOfState": "Paul Kagame",
+    "headOfStateTitle": "President of Rwanda",
+    "headOfGovernment": "Justin Nsengiyumva",
+    "headOfGovernmentTitle": "Prime Minister of Rwanda"
+  },
+  "SAU": {
+    "headOfState": "Salman bin Abdulaziz Al Saud",
+    "headOfStateTitle": "King of Saudi Arabia",
+    "headOfGovernment": "Mohammed bin Salman",
+    "headOfGovernmentTitle": "Prime Minister of Saudi Arabia"
+  },
+  "SDN": {
+    "headOfState": "Abdel Fattah al-Burhan",
+    "headOfStateTitle": "Chairman of the Transitional Sovereignty Council",
+    "headOfGovernment": "Kamil Idris",
+    "headOfGovernmentTitle": "Prime Minister of Sudan"
+  },
+  "SEN": {
+    "headOfState": "Bassirou Diomaye Faye",
+    "headOfStateTitle": "President of Senegal",
+    "headOfGovernment": "Ahmadou Al Aminou Lo",
+    "headOfGovernmentTitle": "Prime Minister of Senegal"
+  },
+  "SGP": {
+    "headOfState": "Tharman Shanmugaratnam",
+    "headOfStateTitle": "President of Singapore",
+    "headOfGovernment": "Lawrence Wong",
+    "headOfGovernmentTitle": "Prime Minister of Singapore"
+  },
+  "SLB": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of the Solomon Islands",
+    "headOfGovernment": "Matthew Wale",
+    "headOfGovernmentTitle": "Prime Minister of the Solomon Islands"
+  },
+  "SLE": {
+    "headOfState": "Julius Maada Bio",
+    "headOfStateTitle": "President of Sierra Leone",
+    "headOfGovernment": "David Sengeh",
+    "headOfGovernmentTitle": "Chief Minister of Sierra Leone"
+  },
+  "SLV": {
+    "headOfState": "Nayib Bukele",
+    "headOfStateTitle": "President of El Salvador",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "SMR": {
+    "headOfState": "Gerardo Giovagnoli & William Casali",
+    "headOfStateTitle": "Captains Regent of San Marino",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "SOL": {
+    "headOfState": "Abdirahman Mohamed Abdullahi",
+    "headOfStateTitle": "President of Somaliland",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "SOM": {
+    "headOfState": "Hassan Sheikh Mohamud",
+    "headOfStateTitle": "President of Somalia",
+    "headOfGovernment": "Hamza Abdi Barre",
+    "headOfGovernmentTitle": "Prime Minister of Somalia"
+  },
+  "SRB": {
+    "headOfState": "Aleksandar Vučić",
+    "headOfStateTitle": "President of Serbia",
+    "headOfGovernment": "Đuro Macut",
+    "headOfGovernmentTitle": "Prime Minister of Serbia"
+  },
+  "SSD": {
+    "headOfState": "Salva Kiir Mayardit",
+    "headOfStateTitle": "President of South Sudan",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "STP": {
+    "headOfState": "Carlos Vila Nova",
+    "headOfStateTitle": "President of São Tomé and Príncipe",
+    "headOfGovernment": "Américo Ramos",
+    "headOfGovernmentTitle": "Prime Minister of São Tomé and Príncipe"
+  },
+  "SUR": {
+    "headOfState": "Jennifer Geerlings-Simons",
+    "headOfStateTitle": "President of Suriname",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "SVK": {
+    "headOfState": "Peter Pellegrini",
+    "headOfStateTitle": "President of Slovakia",
+    "headOfGovernment": "Robert Fico",
+    "headOfGovernmentTitle": "Prime Minister of Slovakia"
+  },
+  "SVN": {
+    "headOfState": "Nataša Pirc Musar",
+    "headOfStateTitle": "President of Slovenia",
+    "headOfGovernment": "Janez Janša",
+    "headOfGovernmentTitle": "Prime Minister of Slovenia"
+  },
+  "SWE": {
+    "headOfState": "Carl XVI Gustaf",
+    "headOfStateTitle": "Monarch of Sweden",
+    "headOfGovernment": "Ulf Kristersson",
+    "headOfGovernmentTitle": "Prime Minister of Sweden"
+  },
+  "SWZ": {
+    "headOfState": "Mswati III",
+    "headOfStateTitle": "King of Eswatini",
+    "headOfGovernment": "Russell Dlamini",
+    "headOfGovernmentTitle": "Prime Minister of Eswatini"
+  },
+  "SYC": {
+    "headOfState": "Patrick Herminie",
+    "headOfStateTitle": "President of Seychelles",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "SYR": {
+    "headOfState": "Ahmed al-Sharaa",
+    "headOfStateTitle": "President of Syria",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "TCD": {
+    "headOfState": "Mahamat Déby",
+    "headOfStateTitle": "President of Chad",
+    "headOfGovernment": "Allah-Maye Halina",
+    "headOfGovernmentTitle": "Prime Minister of Chad"
+  },
+  "TGO": {
+    "headOfState": "Jean-Lucien Savi de Tové",
+    "headOfStateTitle": "President of Togo",
+    "headOfGovernment": "Faure Essozimna Gnassingbé",
+    "headOfGovernmentTitle": "President of the Council of Ministers of Togo"
+  },
+  "THA": {
+    "headOfState": "Maha Vajiralongkorn",
+    "headOfStateTitle": "King of Thailand",
+    "headOfGovernment": "Anutin Charnvirakul",
+    "headOfGovernmentTitle": "Prime Minister of Thailand"
+  },
+  "TJK": {
+    "headOfState": "Emomali Rahmon",
+    "headOfStateTitle": "President of Tajikistan",
+    "headOfGovernment": "Kokhir Rasulzoda",
+    "headOfGovernmentTitle": "Prime Minister of Tajikistan"
+  },
+  "TKM": {
+    "headOfState": "Serdar Berdimuhamedow",
+    "headOfStateTitle": "President of Turkmenistan",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "TLS": {
+    "headOfState": "José Ramos-Horta",
+    "headOfStateTitle": "President of East Timor",
+    "headOfGovernment": "Xanana Gusmão",
+    "headOfGovernmentTitle": "Prime Minister of East Timor"
+  },
+  "TON": {
+    "headOfState": "Tupou VI",
+    "headOfStateTitle": "Monarch of Tonga",
+    "headOfGovernment": "Fatafehi Fakafānua, 8th Lord Fakafānua",
+    "headOfGovernmentTitle": "Prime Minister of Tonga"
+  },
+  "TTO": {
+    "headOfState": "Christine Kangaloo",
+    "headOfStateTitle": "President of Trinidad and Tobago",
+    "headOfGovernment": "Kamla Persad-Bissessar",
+    "headOfGovernmentTitle": "Prime Minister of Trinidad and Tobago"
+  },
+  "TUN": {
+    "headOfState": "Kais Saied",
+    "headOfStateTitle": "President of Tunisia",
+    "headOfGovernment": "Sarra Zaafrani",
+    "headOfGovernmentTitle": "Prime Minister of Tunisia"
+  },
+  "TUR": {
+    "headOfState": "Recep Tayyip Erdoğan",
+    "headOfStateTitle": "President of Turkey",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "TUV": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Tuvalu",
+    "headOfGovernment": "Feleti Teo",
+    "headOfGovernmentTitle": "Prime Minister of Tuvalu"
+  },
+  "TWN": {
+    "headOfState": "Lai Ching-te",
+    "headOfStateTitle": "President of the Republic of China",
+    "headOfGovernment": "Cho Jung-tai",
+    "headOfGovernmentTitle": "Premier of the Republic of China"
+  },
+  "TZA": {
+    "headOfState": "Samia Suluhu Hassan",
+    "headOfStateTitle": "President of Tanzania",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "UGA": {
+    "headOfState": "Yoweri Museveni",
+    "headOfStateTitle": "President of Uganda",
+    "headOfGovernment": "Nabbanja Robinah",
+    "headOfGovernmentTitle": "Prime Minister of Uganda"
+  },
+  "UKR": {
+    "headOfState": "Volodymyr Zelenskyy",
+    "headOfStateTitle": "President of Ukraine",
+    "headOfGovernment": "Yulia Svyrydenko",
+    "headOfGovernmentTitle": "Prime Minister of Ukraine"
+  },
+  "URY": {
+    "headOfState": "Yamandú Orsi",
+    "headOfStateTitle": "President of Uruguay",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "USA": {
+    "headOfState": "Donald Trump",
+    "headOfStateTitle": "President of the United States",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "UZB": {
+    "headOfState": "Shavkat Mirziyoyev",
+    "headOfStateTitle": "President of Uzbekistan",
+    "headOfGovernment": "Abdulla Aripov",
+    "headOfGovernmentTitle": "Prime Minister of Uzbekistan"
+  },
+  "VAT": {
+    "headOfState": "Leo XIV",
+    "headOfStateTitle": "Pope",
+    "headOfGovernment": "Raffaella Petrini",
+    "headOfGovernmentTitle": "President of the Pontifical Commission for the Vatican City State"
+  },
+  "VCT": {
+    "headOfState": "Charles III",
+    "headOfStateTitle": "Monarch of Saint Vincent and the Grenadines",
+    "headOfGovernment": "Godwin Friday",
+    "headOfGovernmentTitle": "Prime Minister of Saint Vincent and the Grenadines"
+  },
+  "VEN": {
+    "headOfState": "Delcy Rodríguez",
+    "headOfStateTitle": "Acting President of Venezuela",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "VNM": {
+    "headOfState": "Tô Lâm",
+    "headOfStateTitle": "President of Vietnam",
+    "headOfGovernment": "Lê Minh Hưng",
+    "headOfGovernmentTitle": "Prime Minister of Vietnam"
+  },
+  "VUT": {
+    "headOfState": "Nikenike Vurobaravu",
+    "headOfStateTitle": "President of Vanuatu",
+    "headOfGovernment": "Jotham Napat",
+    "headOfGovernmentTitle": "Prime Minister of Vanuatu"
+  },
+  "WSM": {
+    "headOfState": "Va'aletoa Sualauvi II",
+    "headOfStateTitle": "O le Ao o le Malo",
+    "headOfGovernment": "Laʻauli Leuatea Schmidt",
+    "headOfGovernmentTitle": "Prime Minister of Samoa"
+  },
+  "XKX": {
+    "headOfState": "Vjosa Osmani",
+    "headOfStateTitle": "President of Kosovo",
+    "headOfGovernment": "Albin Kurti",
+    "headOfGovernmentTitle": "Prime Minister of Kosovo"
+  },
+  "YEM": {
+    "headOfState": "Rashad al-Alimi",
+    "headOfStateTitle": "Chairman of the Presidential Leadership Council",
+    "headOfGovernment": "Shaya al-Zindani",
+    "headOfGovernmentTitle": "Prime Minister of Yemen"
+  },
+  "ZAF": {
+    "headOfState": "Cyril Ramaphosa",
+    "headOfStateTitle": "President of South Africa",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "ZMB": {
+    "headOfState": "Hakainde Hichilema",
+    "headOfStateTitle": "President of Zambia",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  },
+  "ZWE": {
+    "headOfState": "Emmerson Mnangagwa",
+    "headOfStateTitle": "President of Zimbabwe",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null
+  }
+}

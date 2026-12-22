@@ -25,6 +25,12 @@ export type PoliticalParty = z.infer<typeof PoliticalParty>
 export const Government = z.object({
   type: GovernmentType,
   headOfState: z.string(),
+  /** Real officeholders (scripts/data/leaders.json) carry titles and, where
+   *  the roles are separate, a head of government. Optional: older saves and
+   *  states created mid-game (rebels, new countries) don't have them. */
+  headOfStateTitle: z.string().nullable().optional(),
+  headOfGovernment: z.string().nullable().optional(),
+  headOfGovernmentTitle: z.string().nullable().optional(),
   rulingPartyId: z.string().nullable(),
   stability: z.number().min(0).max(100),
   coupRisk: z.number().min(0).max(100),

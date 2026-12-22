@@ -22,6 +22,9 @@ export interface CountryFacts {
   forces: string | null
   personnel: string | null
   deployments: string | null
+  background: string | null
+  militaryExpenditure: string | null
+  equipment: string | null
   foreignForces: { fromId: string; text: string }[]
   foreignBases: { operatorId: string; count: number }[]
   coveredBy?: string

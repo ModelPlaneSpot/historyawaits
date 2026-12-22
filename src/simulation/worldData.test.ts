@@ -50,3 +50,25 @@ describe('generated world data: disputed territory', () => {
     }
   })
 })
+
+describe('generated world data: real leaders (scripts/data/leaders.json)', () => {
+  it('gives every country a real, titled head of state', () => {
+    const state = createNewGame('USA')
+    for (const e of Object.values(state.entities)) {
+      expect(e.government.headOfStateTitle, `${e.id} title`).toBeTruthy()
+    }
+  })
+
+  it('has current officeholders (the owner-reviewed list)', () => {
+    const state = createNewGame('USA')
+    const g = (id: string) => state.entities[id].government
+    expect(g('USA').headOfState).toBe('Donald Trump')
+    expect(g('DEU').headOfGovernment).toBe('Friedrich Merz')
+    expect(g('GBR').headOfGovernment).toBe('Keir Starmer')
+    expect(g('UKR').headOfState).toBe('Volodymyr Zelenskyy')
+    expect(g('PSE').headOfState).toBe('Mahmoud Abbas')
+    expect(g('ESH').headOfState).toBe('Brahim Ghali')
+    expect(g('HUN').headOfGovernment).toBe('Péter Magyar')
+    expect(g('CHL').headOfState).toBe('José Antonio Kast')
+  })
+})

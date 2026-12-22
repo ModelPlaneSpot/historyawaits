@@ -66,6 +66,7 @@ To regenerate the baseline data or geo topology (not needed unless you're changi
 ```bash
 npm run gen:geo   # downloads Natural Earth shapefiles, rebuilds public/geo/*.topojson
 npm run gen:data  # rebuilds src/data/generated/*.json
+npm run gen:leaders # rebuilds scripts/data/leaders.json (current heads of state/government: Wikidata plus reviewed corrections in scripts/build-leaders.ts); then run gen:data
 npm run gen:facts # rebuilds public/data/*-facts.json (cities, airports, ports, bases, Factbook figures; downloads sources)
 npm run gen:areas # rebuilds src/data/generated/regionAreas.json (region land areas, from the geo topology)
 ```

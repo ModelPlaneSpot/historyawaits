@@ -4,6 +4,7 @@ import worldCountries from 'world-countries'
 import seedOverrides from './data/seed-overrides.json'
 import organizationSeeds from './data/organizations.json'
 import countryColors from './data/country-colors.json'
+import leaders from './data/leaders.json'
 import {
   WorldEntity,
   Region,
@@ -147,6 +148,14 @@ const GOV_TYPE_POOL: GovernmentType[] = [
 
 const FIRST_NAMES = ['Amara', 'Bek', 'Chen', 'Dinesh', 'Elif', 'Farid', 'Grace', 'Hassan', 'Ines', 'Jorge', 'Katarina', 'Luis', 'Mei', 'Ngozi', 'Oleh', 'Priya', 'Quentin', 'Rosa', 'Sami', 'Tariq']
 const LAST_NAMES = ['Adeyemi', 'Bergman', 'Castillo', 'Demir', 'Eriksson', 'Faruqi', 'Garcia', 'Haddad', 'Ibarra', 'Jovanovic', 'Kowalski', 'Lindqvist', 'Mbeki', 'Nakamura', 'Okafor', 'Petrov', 'Quintana', 'Rahman', 'Suleiman', 'Tan']
+
+const LEADERS = leaders as Record<string, { headOfState: string; headOfStateTitle: string | null; headOfGovernment: string | null; headOfGovernmentTitle: string | null }>
+
+function leaderFor(id: string, fallbackName: string) {
+  const l = LEADERS[id]
+  if (!l) return { headOfState: fallbackName }
+  return { headOfState: l.headOfState, headOfStateTitle: l.headOfStateTitle, headOfGovernment: l.headOfGovernment, headOfGovernmentTitle: l.headOfGovernmentTitle }
+}
 
 function generateName(rng: () => number) {
   return `${pick(rng, FIRST_NAMES)} ${pick(rng, LAST_NAMES)}`
@@ -397,7 +406,10 @@ function buildEntity(identity: Identity): WorldEntity {
     latlng: identity.latlng,
     government: {
       type: stats.governmentType,
-      headOfState: generateName(rng),
+      // Real officeholders on Jan 1, 2026 (npm run gen:leaders). generateName
+      // still runs so the rng sequence -- and every other generated stat --
+      // stays identical whether or not a country has a real leader on file.
+      ...leaderFor(identity.id, generateName(rng)),
       rulingPartyId: ruling.id,
       stability: Math.round(stability),
       coupRisk: Math.round(coupRisk),

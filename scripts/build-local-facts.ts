@@ -361,6 +361,12 @@ export interface CountryFacts {
   forces: string | null
   personnel: string | null
   deployments: string | null
+  /** Factbook "Background": a short history and current situation. */
+  background: string | null
+  /** Latest Factbook military expenditure, e.g. "2.4% of GDP (2025 est.)". */
+  militaryExpenditure: string | null
+  /** Factbook summary of where the military's equipment comes from. */
+  equipment: string | null
   /** Foreign militaries stationed here, from other countries' Factbook deployments. */
   foreignForces: { fromId: string; text: string }[]
   /** Bases here operated by another country (from Wikidata), by operator. */
@@ -405,6 +411,15 @@ function buildCountryFacts(entries: { current: Fb; old: Fb | null; name: string 
     forces: pick((e) => txt(sectionField(e.current, 'Military and Security', 'Military and security forces'))),
     personnel: pick((e) => txt(sectionField(e.current, 'Military and Security', 'Military and security service personnel strengths'))),
     deployments: pick((e) => txt(sectionField(e.current, 'Military and Security', 'Military deployments'))),
+    background: pick((e) => txt(sectionField(e.current, 'Introduction', 'Background'))),
+    militaryExpenditure: pick((e) => {
+      const m = sectionField(e.current, 'Military and Security', 'Military expenditures') as Record<string, unknown> | undefined
+      if (!m) return null
+      // Keys are "Military Expenditures 2025", "... 2024", ...: take the newest.
+      const latest = Object.keys(m).sort().reverse()[0]
+      return latest ? txt(m[latest]) : null
+    }),
+    equipment: pick((e) => txt(sectionField(e.current, 'Military and Security', 'Military equipment inventories and acquisitions'))),
   }
 }
 
@@ -642,7 +657,7 @@ async function main() {
     const forces = foreign.get(e.id) ?? []
     if (!f && !bases.length && !forces.length) continue
     countryOut[e.id] = {
-      ...(f ?? { majorCities: null, terrain: null, resources: null, roads: null, railways: null, airports: null, ports: null, forces: null, personnel: null, deployments: null }),
+      ...(f ?? { majorCities: null, terrain: null, resources: null, roads: null, railways: null, airports: null, ports: null, forces: null, personnel: null, deployments: null, background: null, militaryExpenditure: null, equipment: null }),
       foreignForces: forces,
       foreignBases: bases,
       ...(coveredBy ? { coveredBy } : {}),
