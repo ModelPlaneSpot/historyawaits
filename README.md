@@ -49,6 +49,7 @@ Player command → Local AI (WebGPU, in-browser) → Structured action → Valid
 
 - Country identity from [`mledoze/countries`](https://github.com/mledoze/countries); population/GDP/military baselines are hand-seeded for ~55 major powers and procedurally estimated (tagged `dataConfidence: "estimated"`) for the rest — see `scripts/generate-baseline-data.ts`.
 - Admin-1 region borders from [Natural Earth](https://www.naturalearthdata.com/) (10m Admin-1 States/Provinces), processed with `mapshaper` into a ~1.3MB TopoJSON file — see `scripts/build-geo-topology.ts`.
+- Local detail (region and country panels): major cities from [GeoNames](https://www.geonames.org/) (CC BY 4.0), airports from [OurAirports](https://ourairports.com/data/) (public domain), ports and active military bases (with their operating country) from [Wikidata](https://www.wikidata.org/) (CC0), and terrain, natural resources, roads/railways, armed forces and deployments from the [CIA World Factbook](https://github.com/factbook/factbook.json) (public domain). Points are placed into game regions by their coordinates; national figures are labeled as such. Built by `npm run gen:facts` into `public/data/` and fetched by the panels on first use.
 - All generated data is committed as static JSON under `src/data/generated/` and `public/geo/` — no runtime network calls for game data.
 
 ## Development
@@ -65,6 +66,7 @@ To regenerate the baseline data or geo topology (not needed unless you're changi
 ```bash
 npm run gen:geo   # downloads Natural Earth shapefiles, rebuilds public/geo/*.topojson
 npm run gen:data  # rebuilds src/data/generated/*.json
+npm run gen:facts # rebuilds public/data/*-facts.json (cities, airports, ports, bases, Factbook figures; downloads sources)
 npm run gen:areas # rebuilds src/data/generated/regionAreas.json (region land areas, from the geo topology)
 ```
 
@@ -94,6 +96,7 @@ node scripts/smoke-test-advisor.mjs [baseUrl]     # AI Advisor panel open/close/
 node scripts/smoke-test-igpt.mjs [baseUrl]        # IGPT advice, executing a suggestion, world feed, autopilot
 node scripts/smoke-test-disputed-click.mjs [baseUrl] # clicking Gaza, West Bank, Western Sahara, Kosovo, South Sudan opens their country
 node scripts/smoke-test-new-nations.mjs [baseUrl]  # starting a game as the Palestinian Authority / Western Sahara
+node scripts/smoke-test-local-detail.mjs [baseUrl] # region Local detail and Country profile show real data
 ```
 
 ## Deployment
@@ -102,7 +105,7 @@ Static site, deployable anywhere that serves a `dist/` folder. `render.yaml` con
 
 ## Limitations
 
-- Regions carry population/GDP/unrest/infrastructure stats *derived proportionally* from their country, not independently simulated economies — this is what keeps a world of ~4,400 regions performant. Region panels correctly show real per-region identity (name, current controller, original owner, capital/disputed/frontline status) but explicitly say "Data unavailable" for anything genuinely not tracked (major cities, terrain, roads/rail/ports, region-level troop deployments) rather than inventing it.
+- Regions carry population/GDP/unrest/infrastructure stats *derived proportionally* from their country, not independently simulated economies — this is what keeps a world of ~4,400 regions performant. Region panels show real per-region cities, airports, ports and military bases (placed by coordinates), but terrain, resources and roads/railways are national figures (labeled "nationwide"), and troops are tracked per country, not per region. Real-world local detail reflects the start of the game and does not change as the simulation runs. Wikidata occasionally lists a closed base without marking it closed.
 - Non-major-power country data is procedurally estimated, not hand-researched — treat it as gameplay flavor, not a factbook.
 - The fallback parser's command families are the guaranteed contract; the AI is an enhancement layer for everything else, tested against a curated set of phrasings rather than arbitrary English.
 - The simulation does not model true fog-of-war — every number is deterministically known internally. The Advisor *talks* about foreign militaries the way an intelligence briefing would (rounded, "estimated"), but that's a phrasing convention, not a hidden-information mechanic.

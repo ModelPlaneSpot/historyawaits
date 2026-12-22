@@ -1,4 +1,7 @@
 import type { WorldEntity } from '@/domain/schemas'
+import { useGameStore } from '@/state/gameStore'
+import { FACT_SOURCES, useLocalFacts } from '@/data/localFacts'
+import { FactRow } from './FactRow'
 
 function fmtUsd(n: number): string {
   if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
@@ -108,6 +111,7 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
           <span>{entity.economy.militarySpendingPctOfGdp.toFixed(1)}% GDP</span>
         </div>
       </section>
+      <CountryProfile entity={entity} />
       <section>
         <h3>Government</h3>
         <div className="stat-row">
@@ -122,5 +126,39 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
         ))}
       </section>
     </>
+  )
+}
+
+/** Real-world national profile from the CIA World Factbook, plus foreign
+ *  militaries present (other countries' Factbook deployments, and bases
+ *  here that Wikidata lists as operated by another country). */
+function CountryProfile({ entity }: { entity: WorldEntity }) {
+  const facts = useLocalFacts()
+  const entities = useGameStore((s) => s.worldState?.entities)
+  const name = (id: string) => entities?.[id]?.name ?? id
+  if (!facts) return null
+  const f = facts.countries[entity.id]
+  if (!f) return null
+
+  const foreign = [
+    ...f.foreignForces.map((x) => `${name(x.fromId)}: ${x.text}`),
+    ...f.foreignBases.filter((b) => !f.foreignForces.some((x) => x.fromId === b.operatorId)).map((b) => `${name(b.operatorId)}: operates ${b.count} base${b.count === 1 ? '' : 's'}`),
+  ]
+  return (
+    <section>
+      <h3>Country profile</h3>
+      <FactRow label="Major cities">{f.majorCities}</FactRow>
+      <FactRow label="Terrain">{f.terrain}</FactRow>
+      <FactRow label="Natural resources">{f.resources}</FactRow>
+      <FactRow label="Roads / railways">{[f.roads && `Roads ${f.roads}`, f.railways && `Railways ${f.railways}`].filter(Boolean).join('; ') || null}</FactRow>
+      <FactRow label="Airports / ports">{[f.airports && `${f.airports} airports`, f.ports && `Ports: ${f.ports}`].filter(Boolean).join('; ') || null}</FactRow>
+      <FactRow label="Armed forces">{[f.forces, f.personnel].filter(Boolean).join('. ') || null}</FactRow>
+      <FactRow label="Foreign forces present">{foreign.length ? foreign.join('; ') : 'None listed'}</FactRow>
+      <FactRow label="Deployed abroad">{f.deployments}</FactRow>
+      <p className="region-note">
+        Real-world figures, as of the start of the game; the simulation's own numbers above change as you play. {FACT_SOURCES}
+        {f.coveredBy ? ` The Factbook includes ${entity.name} in ${name(f.coveredBy)}; these are ${name(f.coveredBy)}'s figures.` : ''}
+      </p>
+    </section>
   )
 }

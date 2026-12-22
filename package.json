@@ -13,6 +13,7 @@
     "gen:data": "tsx scripts/generate-baseline-data.ts",
     "gen:geo": "tsx scripts/build-geo-topology.ts",
     "gen:areas": "tsx scripts/build-region-areas.ts",
+    "gen:facts": "tsx scripts/build-local-facts.ts",
     "sim:headless": "tsx scripts/run-headless-sim.ts"
   },
   "dependencies": {

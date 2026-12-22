@@ -1116,3 +1116,32 @@ h3 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* --- Local detail / country profile facts --- */
+.fact-row {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.83rem;
+}
+.fact-row:last-of-type {
+  border-bottom: none;
+}
+.fact-label {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  margin-bottom: 0.1rem;
+}
+.fact-scope {
+  margin-left: 0.4rem;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+.fact-value {
+  line-height: 1.4;
+}
+.fact-value.empty {
+  color: var(--text-dim);
+  font-style: italic;
+}
