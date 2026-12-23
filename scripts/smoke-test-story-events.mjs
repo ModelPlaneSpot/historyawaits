@@ -5,7 +5,7 @@ const TURNS = Number(process.argv[3] ?? 100)
 const errors = []
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
-page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()) })
+page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('compatible GPU')) errors.push(msg.text()) })
 page.on('pageerror', (err) => errors.push('pageerror: ' + err.message))
 
 await page.goto(baseUrl, { waitUntil: 'networkidle' })
@@ -14,15 +14,20 @@ await page.dblclick('.entity-picker-row:has-text("Israel")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })
 
 async function dismissTurnSummary() {
-  const continueBtn = page.locator('button:has-text("Continue")')
-  if ((await continueBtn.count()) > 0) await continueBtn.click()
+  const close = page.locator('.turn-summary-modal .advisor-close')
+  if ((await close.count()) > 0) await close.click()
+}
+/** End the turn and wait until the simulation has advanced. */
+async function endTurn() {
+  const before = await page.evaluate(() => window.__gameStore.getState().worldState.turn)
+  await page.click('button:has-text("End Turn")')
+  await page.waitForFunction((t) => window.__gameStore.getState().worldState.turn > t, before, { timeout: 30000 })
 }
 
 console.log(`Playing ${TURNS} turns as Israel (unrelated to Thailand/Cambodia) to let the world develop on its own...`)
 const start = Date.now()
 for (let i = 1; i <= TURNS; i++) {
-  await page.click('button:has-text("End Turn")')
-  await page.waitForSelector(`text=Turn ${i}`, { timeout: 20000 })
+  await endTurn()
   await dismissTurnSummary()
 }
 console.log(`[ok] Played ${TURNS} turns in ${Date.now() - start}ms with no crash`)

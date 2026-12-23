@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { feature } from 'topojson-client'
+import type { GeometryObject, Topology } from 'topojson-specification'
 
 const SRC_DIR = path.resolve(import.meta.dirname, 'geo-src')
 const OUT_DIR = path.resolve(import.meta.dirname, '..', 'public', 'geo')
@@ -73,14 +74,14 @@ async function buildAdmin1Topology() {
  * "annex Gaza" has real geometry to point at -- the smaller, coastal, more
  * southern part is Gaza; the larger, more northern/inland part is the West Bank.
  */
-function buildPalestineRegions(admin0: { objects: { countries: { geometries: any[] } } }) {
+function buildPalestineRegions(admin0: { objects: { countries: { geometries: (GeometryObject & { properties?: { name?: string } })[] } } }) {
   const geoms = admin0.objects.countries.geometries
   const pse = geoms.find((g) => g.properties?.name === 'Palestine')
   if (!pse) {
     console.warn('Palestine admin-0 feature not found; skipping Gaza/West Bank split')
     return
   }
-  const geo = feature(admin0 as any, { type: 'GeometryCollection', geometries: [pse] } as any) as any
+  const geo = feature(admin0 as unknown as Topology, { type: 'GeometryCollection', geometries: [pse] }) as GeoJSON.Feature | GeoJSON.FeatureCollection
   const f = 'features' in geo ? geo.features[0] : geo
   if (f.geometry.type !== 'MultiPolygon') {
     console.warn(`Expected Palestine to be a MultiPolygon, got ${f.geometry.type}; skipping split`)

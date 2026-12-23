@@ -603,7 +603,7 @@ function loadAdmin1Index(): Map<string, { id: string; name: string }[]> {
 
 function loadPalestineRegions(): { id: string; name: string }[] {
   const raw = JSON.parse(fs.readFileSync(path.join(GEO_DIR, 'palestine-regions.geojson'), 'utf-8'))
-  return raw.features.map((f: any) => ({ id: f.properties.id, name: f.properties.name }))
+  return raw.features.map((f: { properties: { id: string; name: string } }) => ({ id: f.properties.id, name: f.properties.name }))
 }
 
 function buildRegionsForEntity(
@@ -701,7 +701,7 @@ function main() {
   }
 
   const organizations: Record<string, Organization> = {}
-  for (const org of organizationSeeds as any[]) {
+  for (const org of organizationSeeds as Record<string, unknown>[]) {
     const parsed = Organization.parse({ ...org, active: true, dissolvedTurn: null })
     organizations[parsed.id] = parsed
   }

@@ -727,7 +727,7 @@ export class FallbackParser implements CommandParser {
     const steps: ParsedStep[] = []
     let clarificationQuestion: string | null = null
 
-    for (let clause of clauses) {
+    for (const clause of clauses) {
       const negated = clause.match(NEGATION_LEAD)
       if (negated) {
         const rest = clause.slice(negated[0].length)

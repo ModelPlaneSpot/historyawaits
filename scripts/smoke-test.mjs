@@ -13,7 +13,7 @@ const errors = []
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
 page.on('console', (msg) => {
-  if (msg.type() === 'error') errors.push(msg.text())
+  if (msg.type() === 'error' && !msg.text().includes('compatible GPU')) errors.push(msg.text())
 })
 page.on('pageerror', (err) => errors.push('pageerror: ' + err.message))
 

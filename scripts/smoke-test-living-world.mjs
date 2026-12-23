@@ -4,7 +4,7 @@ const baseUrl = process.argv[2] ?? 'http://localhost:4173'
 const errors = []
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
-page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()) })
+page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('compatible GPU')) errors.push(msg.text()) })
 page.on('pageerror', (err) => errors.push('pageerror: ' + err.message))
 
 await page.goto(baseUrl, { waitUntil: 'networkidle' })
@@ -14,13 +14,12 @@ await page.waitForSelector('.top-bar', { timeout: 20000 })
 
 const TURNS = 40
 for (let i = 0; i < TURNS; i++) {
+  const before = await page.evaluate(() => window.__gameStore.getState().worldState.turn)
   await page.click('button:has-text("End Turn")')
-  await page.waitForTimeout(120)
-  // Dismiss the turn summary modal if it's showing so it doesn't block the next click.
-  const continueBtn = page.locator('button:has-text("Continue")')
-  if (await continueBtn.count() > 0) {
-    await continueBtn.click()
-  }
+  await page.waitForFunction((t) => window.__gameStore.getState().worldState.turn > t, before, { timeout: 30000 })
+  // Close the turn summary (its ✕) so it doesn't block the next click.
+  const close = page.locator('.turn-summary-modal .advisor-close')
+  if ((await close.count()) > 0) await close.click()
 }
 console.log(`Advanced ${TURNS} turns.`)
 
