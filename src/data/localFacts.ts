@@ -25,6 +25,25 @@ export interface CountryFacts {
   background: string | null
   militaryExpenditure: string | null
   equipment: string | null
+  exports: string | null
+  imports: string | null
+  exportsUsd: number | null
+  importsUsd: number | null
+  exportPartners: string | null
+  importPartners: string | null
+  exportCommodities: string | null
+  inflation: string | null
+  inflationPct: number | null
+  unemployment: string | null
+  unemploymentPct: number | null
+  urbanization: string | null
+  urbanPct: number | null
+  populationGrowth: string | null
+  populationGrowthPct: number | null
+  languages: string | null
+  literacy: string | null
+  schoolYears: string | null
+  educationSpending: string | null
   foreignForces: { fromId: string; text: string }[]
   foreignBases: { operatorId: string; count: number }[]
   coveredBy?: string

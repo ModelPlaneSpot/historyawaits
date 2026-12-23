@@ -1,108 +1,31 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { PowerRole, UnitType, WorldEntity } from '@/domain/schemas'
 import { useGameStore } from '@/state/gameStore'
 import { FACT_SOURCES, useLocalFacts, type CountryFacts } from '@/data/localFacts'
 import { UNIT_COST_USD } from '@/simulation/modules/military'
+import { formatGameDate, GAME_START_DATE, turnToDate } from '@/simulation/gameDate'
 import { FactRow } from './FactRow'
 import { parseBranches, partySupport } from './countryPanelData'
 
 function fmtUsd(n: number): string {
-  if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
-  if (Math.abs(n) >= 1e9) return `$${(n / 1e9).toFixed(1)}B`
-  if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(1)}M`
-  return `$${Math.round(n).toLocaleString()}`
+  const sign = n < 0 ? '-' : ''
+  const a = Math.abs(n)
+  if (a >= 1e12) return `${sign}$${(a / 1e12).toFixed(2)}T`
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(1)}B`
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`
+  return `${sign}$${Math.round(a).toLocaleString()}`
 }
 function fmtNum(n: number): string {
   return Math.round(n).toLocaleString()
 }
-
-export function EntityPanel({ entity }: { entity: WorldEntity }) {
-  const facts = useLocalFacts()
-  const f = facts?.countries[entity.id] ?? null
-  return (
-    <>
-      <section>
-        <div className="entity-title">
-          <span className="color-swatch" style={{ background: entity.mapColor }} />
-          <span className={`fi fi-${entity.flagCode}`} />
-          <span>{entity.name}</span>
-        </div>
-        <div style={{ color: 'var(--text-dim)', fontSize: '0.82rem' }}>{entity.officialName}</div>
-        <div className="stat-row">
-          <span>Capital</span>
-          <span>{entity.capital}</span>
-        </div>
-        {entity.kind === 'disputed_entity' && (
-          <div className="stat-row">
-            <span>Status</span>
-            <span>{entity.status.replace(/_/g, ' ')}</span>
-          </div>
-        )}
-      </section>
-      {f?.background && <Overview text={f.background} />}
-      <GovernmentSection entity={entity} />
-      <section>
-        <h3>Population</h3>
-        <div className="stat-row">
-          <span>Total</span>
-          <span>{fmtNum(entity.population.total)}</span>
-        </div>
-        <div className="stat-row">
-          <span>Urbanization</span>
-          <span>{entity.population.urbanizationPct.toFixed(0)}%</span>
-        </div>
-        <div className="stat-row">
-          <span>Unrest</span>
-          <span>{entity.population.unrest.toFixed(0)}%</span>
-        </div>
-      </section>
-      <section>
-        <h3>Economy</h3>
-        <div className="stat-row">
-          <span>GDP</span>
-          <span>{fmtUsd(entity.economy.gdpUsd)}</span>
-        </div>
-        <div className="stat-row">
-          <span>GDP / capita</span>
-          <span>{fmtUsd(entity.economy.gdpPerCapitaUsd)}</span>
-        </div>
-        <div className="stat-row">
-          <span>Growth</span>
-          <span>{entity.economy.growthRatePct.toFixed(1)}%</span>
-        </div>
-        <div className="stat-row">
-          <span>Treasury</span>
-          <span>{fmtUsd(entity.economy.treasuryUsd)}</span>
-        </div>
-        <div className="stat-row">
-          <span>National debt</span>
-          <span>
-            {fmtUsd((entity.economy.debtToGdpPct / 100) * entity.economy.gdpUsd)} ({entity.economy.debtToGdpPct.toFixed(0)}% of GDP)
-          </span>
-        </div>
-      </section>
-      <MilitarySection entity={entity} facts={f} />
-      {f && <GeographySection entity={entity} facts={f} />}
-    </>
-  )
+function fmtCompact(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`
+  return String(Math.round(n))
 }
-
-/** The Factbook background: a short history and where the country stands
- *  now. Collapsed to its opening by default -- many run to 2,000+ chars. */
-function Overview({ text }: { text: string }) {
-  const [open, setOpen] = useState(false)
-  const preview = text.length > 320 ? `${text.slice(0, text.lastIndexOf(' ', 300))}…` : text
-  return (
-    <section>
-      <h3>Overview</h3>
-      <p className="country-overview">{open ? text : preview}</p>
-      {text.length > 320 && (
-        <button className="link-button" onClick={() => setOpen(!open)}>
-          {open ? 'Show less' : 'Read more'}
-        </button>
-      )}
-    </section>
-  )
+function pct(n: number, digits = 1): string {
+  return `${n.toFixed(digits)}%`
 }
 
 const GOVERNMENT_LABELS: Record<WorldEntity['government']['type'], string> = {
@@ -122,6 +45,112 @@ const ROLE_LABELS: Record<PowerRole, string> = {
   ceremonial: 'Ceremonial',
 }
 
+/** The country profile: headline figures, then leadership, economy,
+ *  military, and population & society. Live numbers come from the
+ *  simulation; real-world context (trade partners, languages, education,
+ *  service branches...) from the CIA World Factbook, as of the game start. */
+export function EntityPanel({ entity }: { entity: WorldEntity }) {
+  const facts = useLocalFacts()
+  const f = facts?.countries[entity.id] ?? null
+  const turn = useGameStore((s) => s.worldState?.turn ?? 0)
+  const year = turnToDate(turn).getUTCFullYear() - GAME_START_DATE.getUTCFullYear() + 1
+
+  return (
+    <div className="country-profile">
+      <header className="cp-header">
+        <div className="cp-title">
+          <span className={`fi fi-${entity.flagCode}`} />
+          <h2 className="entity-title">{entity.name}</h2>
+          <span className="color-swatch" style={{ background: entity.mapColor }} title="Map color" />
+        </div>
+        <div className="cp-sub">
+          {entity.officialName} · Capital: {entity.capital}
+          {entity.kind === 'disputed_entity' && ` · ${entity.status.replace(/_/g, ' ')}`}
+        </div>
+        <div className="cp-date">
+          {formatGameDate(turn).toUpperCase()} · YEAR {year}
+        </div>
+        <div className="kpi-grid">
+          <Kpi label="GDP" value={fmtUsd(entity.economy.gdpUsd)} />
+          <Kpi label="Population" value={fmtCompact(entity.population.total)} />
+          <Kpi label="Stability" value={pct(entity.government.stability, 0)} />
+          <Kpi label="Treasury" value={fmtUsd(entity.economy.treasuryUsd)} />
+        </div>
+      </header>
+
+      <LeadershipSection entity={entity} />
+      <EconomySection entity={entity} facts={f} />
+      <MilitarySection entity={entity} facts={f} />
+      <SocietySection entity={entity} facts={f} />
+
+      {f?.background && (
+        <Collapsible title="History & overview">
+          <p className="country-overview">{f.background}</p>
+        </Collapsible>
+      )}
+      {f && (
+        <Collapsible title="Geography & infrastructure">
+          <FactRow label="Major cities">{f.majorCities}</FactRow>
+          <FactRow label="Terrain">{f.terrain}</FactRow>
+          <FactRow label="Natural resources">{f.resources}</FactRow>
+          <FactRow label="Roads / railways">{[f.roads && `Roads ${f.roads}`, f.railways && `Railways ${f.railways}`].filter(Boolean).join('; ') || null}</FactRow>
+          <FactRow label="Airports / ports">{[f.airports && `${f.airports} airports`, f.ports && `Ports: ${f.ports}`].filter(Boolean).join('; ') || null}</FactRow>
+        </Collapsible>
+      )}
+      {f && (
+        <p className="region-note cp-sources">
+          Live figures come from the simulation and change as you play; descriptive details are real-world, as of the start of the game. {FACT_SOURCES}
+          {f.coveredBy ? ` The Factbook includes ${entity.name} in ${f.coveredBy}; those figures are used.` : ''}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Kpi({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="kpi">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value">{value}</div>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="cp-section">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** A label/value row; `sub` is a dimmer second line (context or source). */
+function Row({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="cp-row">
+      <div className="cp-row-main">
+        <span className="cp-label">{label}</span>
+        <span className="cp-value">{value}</span>
+      </div>
+      {sub && <div className="cp-row-sub">{sub}</div>}
+    </div>
+  )
+}
+
+function Collapsible({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="cp-section cp-collapsible">
+      <button className="cp-collapse-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span>{title}</span>
+        <span className="cp-chevron">{open ? '−' : '+'}</span>
+      </button>
+      {open && <div className="cp-collapse-body">{children}</div>}
+    </section>
+  )
+}
+
 function LeaderRow({ title, name, role }: { title: string; name: string; role?: PowerRole }) {
   return (
     <div className="leader-row">
@@ -134,31 +163,50 @@ function LeaderRow({ title, name, role }: { title: string; name: string; role?: 
   )
 }
 
+function Meter({ value }: { value: number }) {
+  return (
+    <div className="cp-meter" aria-hidden>
+      <span style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    </div>
+  )
+}
+
+function LeadershipSection({ entity }: { entity: WorldEntity }) {
+  const g = entity.government
+  const support = g.partySystem === 'parties' ? partySupport(entity.parties) : []
+  const rulingParty = entity.parties.find((p) => p.ruling)
+  const rulingSupport = support.find((s) => s.ruling)
+  const approval = rulingSupport ? `${rulingSupport.pct}%` : g.partySystem === 'parties' ? 'No governing party' : 'Not measured'
+  return (
+    <Section title="National leadership">
+      <LeaderRow title={g.headOfStateTitle ?? 'Head of state'} name={g.headOfState} role={g.headOfStateRole} />
+      {g.headOfGovernment && <LeaderRow title={g.headOfGovernmentTitle ?? 'Head of government'} name={g.headOfGovernment} role={g.headOfGovernmentRole ?? undefined} />}
+      {g.powerNote && <div className="power-note">{g.powerNote}</div>}
+      <Row label="Government type" value={GOVERNMENT_LABELS[g.type]} />
+      <Row label="Ruling party" value={rulingParty?.name ?? (g.partySystem === 'none' ? 'No political parties' : 'None (non-partisan government)')} />
+      <Row
+        label="Approval rating"
+        value={approval}
+        sub={g.partySystem === 'parties' ? 'Support for the governing party' : g.partySystem === 'none' ? 'No free party competition' : 'No free elections'}
+      />
+      {rulingSupport && <Meter value={rulingSupport.pct} />}
+      <PartiesBlock entity={entity} support={support} />
+    </Section>
+  )
+}
+
 /** Party support starts from each party's share of seats in the latest
  *  election and then moves with the simulation. Countries without party
  *  competition get a description instead. */
-function PartiesBlock({ entity }: { entity: WorldEntity }) {
+function PartiesBlock({ entity, support }: { entity: WorldEntity; support: ReturnType<typeof partySupport> }) {
   const g = entity.government
   if (g.partySystem === 'none' || g.partySystem === 'summary') {
-    return (
-      <>
-        <div className="subhead">Political parties</div>
-        {entity.parties.map((p) => (
-          <div className="stat-row" key={p.id}>
-            <span>
-              {p.name}
-              {p.ruling ? ' (ruling)' : ''}
-            </span>
-          </div>
-        ))}
-        {g.partyNote && <div className="power-note">{g.partyNote}</div>}
-      </>
-    )
+    return g.partyNote ? <div className="power-note">{g.partyNote}</div> : null
   }
   return (
     <>
       <div className="subhead">Party support</div>
-      {partySupport(entity.parties).map((p) => (
+      {support.map((p) => (
         <div className="stat-row" key={p.name}>
           <span className={p.name.startsWith('Other') ? 'dim' : ''}>
             {p.name}
@@ -173,25 +221,46 @@ function PartiesBlock({ entity }: { entity: WorldEntity }) {
   )
 }
 
-function GovernmentSection({ entity }: { entity: WorldEntity }) {
-  const g = entity.government
+function EconomySection({ entity, facts: f }: { entity: WorldEntity; facts: CountryFacts | null }) {
+  const e = entity.economy
+  const debtUsd = (e.debtToGdpPct / 100) * e.gdpUsd
+  const growth = `${e.growthRatePct >= 0 ? '+' : ''}${e.growthRatePct.toFixed(1)}% growth / yr`
+  const hasTrade = !!(f?.exportsUsd && f?.importsUsd)
+  const trade = hasTrade ? `${fmtUsd(f!.exportsUsd!)} / ${fmtUsd(f!.importsUsd!)}` : `Balance ${e.tradeBalanceUsd >= 0 ? '+' : ''}${fmtUsd(e.tradeBalanceUsd)}`
+  const tradeSub = [
+    hasTrade ? `Exports / imports · balance ${f!.exportsUsd! >= f!.importsUsd! ? '+' : ''}${fmtUsd(f!.exportsUsd! - f!.importsUsd!)}` : null,
+    f?.exportPartners ? `Top export markets: ${f.exportPartners}` : null,
+    f?.exportCommodities ? `Main exports: ${f.exportCommodities}` : null,
+    f?.importPartners ? `Top suppliers: ${f.importPartners}` : null,
+  ].filter((t): t is string => !!t)
   return (
-    <section>
-      <h3>Government &amp; politics</h3>
-      <div className="stat-row">
-        <span>System</span>
-        <span>{GOVERNMENT_LABELS[g.type]}</span>
-      </div>
-      <div className="stat-row">
-        <span>Stability</span>
-        <span>{g.stability.toFixed(0)}%</span>
-      </div>
-      <LeaderRow title={g.headOfStateTitle ?? 'Head of state'} name={g.headOfState} role={g.headOfStateRole} />
-      {g.headOfGovernment && <LeaderRow title={g.headOfGovernmentTitle ?? 'Head of government'} name={g.headOfGovernment} role={g.headOfGovernmentRole ?? undefined} />}
-      {g.powerNote && <div className="power-note">{g.powerNote}</div>}
-      <PartiesBlock entity={entity} />
-    </section>
+    <Section title="Economy">
+      <Row label="GDP" value={fmtUsd(e.gdpUsd)} sub={`${fmtUsd(e.gdpPerCapitaUsd)} per person · ${growth}`} />
+      <Row label="National debt" value={fmtUsd(debtUsd)} sub={`${pct(e.debtToGdpPct, 0)} of GDP`} />
+      <Row label="Inflation" value={pct(e.inflationPct)} />
+      <Row label="Unemployment" value={pct(e.unemploymentRatePct)} />
+      <Row label="Tax rate" value={pct(e.taxRatePct, 0)} />
+      <Row
+        label="Imports and exports"
+        value={trade}
+        sub={
+          tradeSub.length ? (
+            <ul className="cp-sublist">
+              {tradeSub.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          ) : undefined
+        }
+      />
+    </Section>
   )
+}
+
+/** The Factbook name of the branch matching a keyword, e.g. "Israeli Air
+ *  Force (Heyl Ha'Avir)" for the air force. */
+function branchName(branches: string[] | null, pattern: RegExp): string | null {
+  return branches?.find((b) => pattern.test(b)) ?? null
 }
 
 const UNIT_LABELS: Record<Exclude<UnitType, 'troops'>, string> = { tanks: 'Tanks', aircraft: 'Aircraft', ships: 'Ships', artillery: 'Artillery' }
@@ -201,10 +270,10 @@ function MilitarySection({ entity, facts }: { entity: WorldEntity; facts: Countr
   const name = (id: string) => entities?.[id]?.name ?? id
   const m = entity.military
   const eq = m.equipment
+  const branches = facts?.forces ? parseBranches(facts.forces) : null
   const units = (Object.keys(UNIT_LABELS) as (keyof typeof UNIT_LABELS)[]).map((u) => ({ u, count: eq[u], value: eq[u] * UNIT_COST_USD[u] }))
   const totalValue = units.reduce((s, x) => s + x.value, 0)
   const budget = (entity.economy.gdpUsd * entity.economy.militarySpendingPctOfGdp) / 100
-  const branches = facts?.forces ? parseBranches(facts.forces) : null
   const foreign = facts
     ? [
         ...facts.foreignForces.map((x) => `${name(x.fromId)}: ${x.text}`),
@@ -213,92 +282,74 @@ function MilitarySection({ entity, facts }: { entity: WorldEntity; facts: Countr
     : []
 
   return (
-    <section>
-      <h3>Military</h3>
-      {facts?.forces && (
-        <FactRow label="Branches">
-          {branches ? (
-            <ul className="fact-list">
-              {branches.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          ) : (
-            facts.forces
-          )}
-        </FactRow>
-      )}
-      <div className="stat-row">
-        <span>Active personnel</span>
-        <span>{fmtNum(m.personnelActive)}</span>
-      </div>
-      <div className="stat-row">
-        <span>Reserve</span>
-        <span>{fmtNum(m.personnelReserve)}</span>
-      </div>
-      <table className="equipment-table">
-        <thead>
-          <tr>
-            <th>Equipment</th>
-            <th>Count</th>
-            <th>Est. value</th>
-            <th>Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {units.map(({ u, count, value }) => (
-            <tr key={u}>
-              <td>{UNIT_LABELS[u]}</td>
-              <td>{fmtNum(count)}</td>
-              <td>{fmtUsd(value)}</td>
-              <td>{totalValue > 0 ? `${Math.round((value / totalValue) * 100)}%` : '–'}</td>
+    <Section title="Military">
+      <Row
+        label="Army"
+        value={`${fmtCompact(m.personnelActive)} active`}
+        sub={`${branchName(branches, /army|ground|land forces/i) ?? 'Ground forces'} · ${fmtCompact(m.personnelReserve)} reserve · ${fmtNum(eq.tanks)} tanks · ${fmtNum(eq.artillery)} artillery`}
+      />
+      <Row label="Air force" value={`${fmtNum(eq.aircraft)} aircraft`} sub={branchName(branches, /air( |-)?force|\bair\b|aerospace/i) ?? undefined} />
+      <Row label="Navy" value={`${fmtNum(eq.ships)} ships`} sub={branchName(branches, /nav(y|al)|maritime|coast guard/i) ?? undefined} />
+      <div className="cp-row">
+        <div className="cp-row-main">
+          <span className="cp-label">Equipment</span>
+          <span className="cp-value">{fmtUsd(totalValue)}</span>
+        </div>
+        <table className="equipment-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Count</th>
+              <th>Est. value</th>
+              <th>Share</th>
             </tr>
-          ))}
-          <tr className="total">
-            <td>Total</td>
-            <td />
-            <td>{fmtUsd(totalValue)}</td>
-            <td />
-          </tr>
-        </tbody>
-      </table>
-      <div className="stat-row">
-        <span>Technology / morale / mobilization</span>
-        <span>
-          {m.techLevel.toFixed(0)} / {m.morale.toFixed(0)} / {m.mobilizationLevel.toFixed(0)}%
-        </span>
+          </thead>
+          <tbody>
+            {units.map(({ u, count, value }) => (
+              <tr key={u}>
+                <td>{UNIT_LABELS[u]}</td>
+                <td>{fmtNum(count)}</td>
+                <td>{fmtUsd(value)}</td>
+                <td>{totalValue > 0 ? `${Math.round((value / totalValue) * 100)}%` : '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="cp-row-sub">
+          Technology {m.techLevel.toFixed(0)}/100 · Morale {m.morale.toFixed(0)}/100 · Mobilization {m.mobilizationLevel.toFixed(0)}%
+        </div>
+        {facts?.equipment && <div className="cp-row-sub">{facts.equipment}</div>}
       </div>
-      <div className="stat-row">
-        <span>Budget</span>
-        <span>
-          {fmtUsd(budget)}/yr ({entity.economy.militarySpendingPctOfGdp.toFixed(1)}% of GDP)
-        </span>
-      </div>
-      {facts?.militaryExpenditure && <FactRow label="Real-world spending">{facts.militaryExpenditure}</FactRow>}
-      {facts?.personnel && <FactRow label="Real-world personnel">{facts.personnel}</FactRow>}
-      {facts?.equipment && <FactRow label="Where its equipment comes from">{facts.equipment}</FactRow>}
+      <Row
+        label="Defence spending"
+        value={`${fmtUsd(budget)} / yr`}
+        sub={`${pct(entity.economy.militarySpendingPctOfGdp)} of GDP${facts?.militaryExpenditure ? ` · real-world: ${facts.militaryExpenditure}` : ''}`}
+      />
       {facts && <FactRow label="Foreign forces present">{foreign.length ? foreign.join('; ') : 'None listed'}</FactRow>}
-      {facts && <FactRow label="Deployed abroad">{facts.deployments ?? 'None listed'}</FactRow>}
-    </section>
+      {facts?.deployments && <FactRow label="Deployed abroad">{facts.deployments}</FactRow>}
+    </Section>
   )
 }
 
-/** Real-world geography and infrastructure from the CIA World Factbook. */
-function GeographySection({ entity, facts: f }: { entity: WorldEntity; facts: CountryFacts }) {
-  const entities = useGameStore((s) => s.worldState?.entities)
-  const name = (id: string) => entities?.[id]?.name ?? id
+/** "15 years (2022 est.)" -> "15 years" */
+function stripYear(t: string): string {
+  return t.replace(/\s*\([^)]*\)\s*$/, '')
+}
+
+function SocietySection({ entity, facts: f }: { entity: WorldEntity; facts: CountryFacts | null }) {
+  const p = entity.population
+  const education = [f?.schoolYears && `${stripYear(f.schoolYears)} of schooling`, f?.literacy && `literacy ${stripYear(f.literacy)}`, f?.educationSpending && `spending ${stripYear(f.educationSpending)}`]
+    .filter((t): t is string => !!t)
+    .join(' · ')
   return (
-    <section>
-      <h3>Geography &amp; infrastructure</h3>
-      <FactRow label="Major cities">{f.majorCities}</FactRow>
-      <FactRow label="Terrain">{f.terrain}</FactRow>
-      <FactRow label="Natural resources">{f.resources}</FactRow>
-      <FactRow label="Roads / railways">{[f.roads && `Roads ${f.roads}`, f.railways && `Railways ${f.railways}`].filter(Boolean).join('; ') || null}</FactRow>
-      <FactRow label="Airports / ports">{[f.airports && `${f.airports} airports`, f.ports && `Ports: ${f.ports}`].filter(Boolean).join('; ') || null}</FactRow>
-      <p className="region-note">
-        Overview, real-world figures and geography reflect the start of the game; the simulation's own numbers change as you play. {FACT_SOURCES}
-        {f.coveredBy ? ` The Factbook includes ${entity.name} in ${name(f.coveredBy)}; these are ${name(f.coveredBy)}'s figures.` : ''}
-      </p>
-    </section>
+    <Section title="Population and society">
+      <Row label="Population" value={fmtNum(p.total)} />
+      <Row label="Urbanization" value={pct(p.urbanizationPct, 0)} sub="Share of people living in cities" />
+      <Row label="Population growth" value={`${p.growthRatePct >= 0 ? '+' : ''}${p.growthRatePct.toFixed(2)}% / yr`} />
+      <Row label="Unrest" value={pct(p.unrest, 0)} />
+      <Meter value={p.unrest} />
+      {education && <Row label="Education" value="" sub={education} />}
+      {f?.languages && <FactRow label="Languages">{f.languages}</FactRow>}
+    </Section>
   )
 }

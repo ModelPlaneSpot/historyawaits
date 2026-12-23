@@ -6,6 +6,20 @@ import organizationSeeds from './data/organizations.json'
 import countryColors from './data/country-colors.json'
 import leaders from './data/leaders.json'
 import partiesData from './data/parties.json'
+
+/** Real-world starting values from the CIA World Factbook, via the local
+ *  facts build (npm run gen:facts writes public/data/country-facts.json).
+ *  Read if present, so the generator still runs without it. */
+type FactNumbers = { urbanPct: number | null; populationGrowthPct: number | null; inflationPct: number | null; unemploymentPct: number | null; exportsUsd: number | null; importsUsd: number | null }
+const FACTS_PATH = path.resolve(import.meta.dirname, '../public/data/country-facts.json')
+const FACTS: Record<string, FactNumbers> = fs.existsSync(FACTS_PATH) ? JSON.parse(fs.readFileSync(FACTS_PATH, 'utf8')) : {}
+/** The real figure when the Factbook has one, else the generated fallback
+ *  (which is always computed, so the rng sequence never shifts). */
+function real(value: number | null | undefined, fallback: number, digits = 1): number {
+  if (value === null || value === undefined || !Number.isFinite(value)) return fallback
+  const f = 10 ** digits
+  return Math.round(value * f) / f
+}
 import {
   WorldEntity,
   Region,
@@ -137,6 +151,23 @@ const GOV_MIL_RATIO: Record<GovernmentType, [number, number]> = {
   failed_state: [0.001, 0.004],
 }
 
+/** Each country's actual system of government (as of late 2026). Countries
+ *  not listed are democracies -- including constitutional monarchies (UK,
+ *  Japan, Spain...) and hybrid regimes that hold competitive elections.
+ *  The simulation uses this for elections, coups and AI behavior. */
+const REAL_GOVERNMENT_TYPES: Record<string, GovernmentType> = {
+  CYN: 'democracy',
+  ...Object.fromEntries(['CHN', 'CUB', 'PRK', 'VNM', 'LAO'].map((id) => [id, 'communist_state'])),
+  ...Object.fromEntries(['IRN', 'AFG', 'VAT'].map((id) => [id, 'theocracy'])),
+  ...Object.fromEntries(['MLI', 'BFA', 'NER', 'GIN', 'MMR', 'SDN', 'GNB', 'MDG'].map((id) => [id, 'military_junta'])),
+  ...Object.fromEntries(['SOM', 'YEM', 'HTI', 'LBY'].map((id) => [id, 'failed_state'])),
+  // Monarchies where the monarch actually rules.
+  ...Object.fromEntries(['SAU', 'ARE', 'QAT', 'OMN', 'KWT', 'BHR', 'BRN', 'SWZ', 'JOR', 'MAR', 'MCO'].map((id) => [id, 'monarchy'])),
+  ...Object.fromEntries(
+    ['RUS', 'BLR', 'AZE', 'KAZ', 'TJK', 'TKM', 'UZB', 'KGZ', 'EGY', 'ERI', 'DZA', 'TUN', 'NIC', 'VEN', 'RWA', 'UGA', 'CMR', 'TCD', 'COG', 'GNQ', 'DJI', 'BDI', 'ETH', 'SSD', 'SYR', 'KHM', 'ZWE', 'TGO', 'GAB', 'CAF', 'TZA', 'PSE', 'ESH'].map((id) => [id, 'authoritarian']),
+  ),
+}
+
 const GOV_TYPE_POOL: GovernmentType[] = [
   'democracy',
   'democracy',
@@ -189,6 +220,12 @@ function realParties(id: string, generated: ReturnType<typeof generateParties>) 
     rulingPartyId: parties.find((p) => p.ruling)?.id ?? null,
     partyFields: { partySystem: real.system, partyNote: real.note ?? null, partySource: real.source ?? null },
   }
+}
+
+/** Exports minus imports (goods and services), when both are known. */
+function tradeBalance(id: string, fallback: number): number {
+  const f = FACTS[id]
+  return f?.exportsUsd && f?.importsUsd ? Math.round(f.exportsUsd - f.importsUsd) : fallback
 }
 
 function generateName(rng: () => number) {
@@ -384,7 +421,10 @@ function buildEconomyAndMilitary(identity: Identity) {
   const debtToGdpPct = seed?.debtUsdBillions !== undefined ? (seed.debtUsdBillions / (gdpUsd / 1e9)) * 100 : jitter(rng, 20, 110)
   const dataConfidence: 'authored' | 'estimated' = seed?.population !== undefined && seed?.gdpUsdBillions !== undefined ? 'authored' : 'estimated'
 
-  const governmentType: GovernmentType = seed?.governmentType ?? pick(rng, GOV_TYPE_POOL)
+  // pick() runs exactly when it always did, so the rng sequence (and every
+  // other generated stat) doesn't shift; the real type then wins.
+  const pickedType = seed?.governmentType ? undefined : pick(rng, GOV_TYPE_POOL)
+  const governmentType: GovernmentType = REAL_GOVERNMENT_TYPES[identity.id] ?? (worldCountries.some((c) => c.cca3 === identity.id) || identity.kind === 'country' ? 'democracy' : (seed?.governmentType ?? pickedType!))
   const militaryPersonnelActive =
     seed?.militaryPersonnelActive ??
     (() => {
@@ -460,9 +500,9 @@ function buildEntity(identity: Identity): WorldEntity {
       debtToGdpPct: Math.round(stats.debtToGdpPct),
       militarySpendingPctOfGdp: Math.round(stats.militarySpendingPctOfGdp * 10) / 10,
       taxRatePct: Math.round(jitter(rng, 15, 40) * 10) / 10,
-      unemploymentRatePct: Math.round(jitter(rng, 3, 16) * 10) / 10,
-      inflationPct: Math.round(jitter(rng, 1, 9) * 10) / 10,
-      tradeBalanceUsd: Math.round(stats.gdpUsd * jitter(rng, -0.05, 0.05)),
+      unemploymentRatePct: real(FACTS[identity.id]?.unemploymentPct, Math.round(jitter(rng, 3, 16) * 10) / 10),
+      inflationPct: real(FACTS[identity.id]?.inflationPct, Math.round(jitter(rng, 1, 9) * 10) / 10),
+      tradeBalanceUsd: tradeBalance(identity.id, Math.round(stats.gdpUsd * jitter(rng, -0.05, 0.05))),
       resources: buildResources(rng),
     },
     military: {
@@ -480,8 +520,8 @@ function buildEntity(identity: Identity): WorldEntity {
     },
     population: {
       total: stats.population,
-      growthRatePct: Math.round(jitter(rng, stats.band.popGrowth[0], stats.band.popGrowth[1]) * 10) / 10,
-      urbanizationPct: Math.round(jitter(rng, 25, 92)),
+      growthRatePct: real(FACTS[identity.id]?.populationGrowthPct, Math.round(jitter(rng, stats.band.popGrowth[0], stats.band.popGrowth[1]) * 10) / 10, 2),
+      urbanizationPct: real(FACTS[identity.id]?.urbanPct, Math.round(jitter(rng, 25, 92)), 0),
       unrest: Math.round(
         stats.governmentType === 'failed_state' ? jitter(rng, 40, 75) : jitter(rng, 5, 30),
       ),

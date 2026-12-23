@@ -35,9 +35,9 @@ for (const [label, regionName, ownerId, mustContain] of CASES) {
   await page.waitForSelector('.fact-row', { timeout: 15000 })
   await page.waitForTimeout(300)
   const side = (await page.textContent('.side-panel')) ?? ''
-  const ok = !side.includes('Data unavailable') && side.includes(mustContain) && side.includes('Country profile')
+  const ok = !side.includes('Data unavailable') && side.includes(mustContain) && side.includes('National leadership')
   if (!ok) failed = true
-  console.log(`[${ok ? 'ok' : 'FAIL'}] ${label}: shows "${mustContain}"=${side.includes(mustContain)}, country profile=${side.includes('Country profile')}, "Data unavailable"=${side.includes('Data unavailable')}`)
+  console.log(`[${ok ? 'ok' : 'FAIL'}] ${label}: shows "${mustContain}"=${side.includes(mustContain)}, profile=${side.includes('National leadership')}, "Data unavailable"=${side.includes('Data unavailable')}`)
   await page.screenshot({ path: `.smoke-screens/local-${label.replace(/\W+/g, '-')}.png`, fullPage: false })
   // Also capture the lower half of the side panel (country profile).
   await page.evaluate(() => document.querySelector('.side-panel').scrollTo({ top: 99999 }))
