@@ -18,9 +18,9 @@ export function AiStatusBadge() {
   const isReadingCache = aiProgress?.text.toLowerCase().includes('cache')
 
   return (
-    <div className={`ai-status ${aiStatus}`}>
+    <div className={`ai-status ${aiStatus}`} title={LABELS[aiStatus] ?? aiStatus}>
       <span className="dot" />
-      <span>
+      <span className="ai-status-text">
         {aiStatus === 'loading' && aiProgress
           ? `Local AI: ${isReadingCache ? 'loading from cache' : 'downloading'} (${Math.round(aiProgress.progress * 100)}%)`
           : (LABELS[aiStatus] ?? aiStatus)}

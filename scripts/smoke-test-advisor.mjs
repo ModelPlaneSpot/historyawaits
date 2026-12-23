@@ -14,7 +14,7 @@ await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
 
 // Opening the advisor should immediately auto-start the local model download --
 // no separate "Enable" button click required as the primary flow.
-await page.click('button:has-text("AI Advisor")')
+await page.click('.top-bar button:has-text("Advisor")')
 await page.waitForSelector('.advisor-source-row', { timeout: 10000 })
 await page.waitForTimeout(1500)
 const sourceRow = (await page.textContent('.advisor-source-row'))?.trim()

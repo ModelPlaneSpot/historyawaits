@@ -28,7 +28,7 @@ const turnLabel = await page.textContent('.turn-label')
 console.log('Turn label:', turnLabel)
 
 // Open the full World News panel and inspect the accumulated history.
-await page.click('.top-bar button:has-text("World News")')
+await page.click('.top-bar button:has-text("News")')
 await page.waitForTimeout(300)
 const newsText = await page.textContent('.news-feed-list')
 const newsItemCount = await page.locator('.news-feed-item').count()

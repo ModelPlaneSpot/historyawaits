@@ -101,6 +101,7 @@ node scripts/smoke-test-disputed-click.mjs [baseUrl] # clicking Gaza, West Bank,
 node scripts/smoke-test-new-nations.mjs [baseUrl]  # starting a game as the Palestinian Authority / Western Sahara
 node scripts/smoke-test-local-detail.mjs [baseUrl] # region Local detail and Country profile show real data
 node scripts/smoke-test-old-save.mjs [baseUrl]     # a save from before real leaders loads with the real leaders
+node scripts/smoke-test-topbar.mjs [baseUrl]       # top-bar controls stay on screen from 1920px to phone width; More menu works
 ```
 
 ## Deployment

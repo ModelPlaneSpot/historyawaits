@@ -12,6 +12,7 @@ import { TurnSummaryModal } from './TurnSummaryModal'
 import { EventDetailPanel } from './EventDetailPanel'
 import { StandingsModal } from './StandingsModal'
 import { IgptPanel } from './IgptPanel'
+import { TopBarMore, type TopBarAction } from './TopBarMore'
 import { formatGameDate, isGameOver, turnToDate, GAME_START_DATE, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
 
 export function GameScreen() {
@@ -46,26 +47,40 @@ export function GameScreen() {
   const gameOver = isGameOver(worldState.turn)
   const year = turnToDate(worldState.turn).getUTCFullYear() - GAME_START_DATE.getUTCFullYear() + 1
 
+  // Secondary actions: inline on wide windows, under "More" on narrow ones.
+  const actions: TopBarAction[] = [
+    { label: `IGPT${worldState.igpt.autopilot ? ' (autopilot)' : ''}`, onClick: toggleIgpt, className: worldState.igpt.autopilot ? 'igpt-autopilot-on' : undefined },
+    { label: 'Standings', onClick: toggleStandings },
+    { label: 'News', onClick: toggleNews },
+    { label: 'Advisor', onClick: toggleAdvisor },
+    { label: 'Save', onClick: () => void saveNow() },
+    { label: 'Menu', onClick: returnToMenu },
+  ]
+
   return (
     <div className="game-screen">
       <div className="top-bar">
-        <span className="color-swatch" style={{ background: player.mapColor }} />
-        <span className={`fi fi-${player.flagCode}`} />
-        <strong>{player.name}</strong>
-        <span className="turn-label">
-          {formatGameDate(worldState.turn)} &middot; {gameOver ? 'Game over' : `Year ${year} of 100`}
-        </span>
+        <div className="topbar-identity">
+          <span className="color-swatch" style={{ background: player.mapColor }} />
+          <span className={`fi fi-${player.flagCode}`} />
+          <strong className="topbar-country">{player.name}</strong>
+          <span className="turn-label">
+            {formatGameDate(worldState.turn)}
+            <span className="turn-year"> &middot; {gameOver ? 'Game over' : `Year ${year} of 100`}</span>
+          </span>
+        </div>
         <div className="spacer" />
         <AiStatusBadge />
-        <button onClick={toggleIgpt} className={worldState.igpt.autopilot ? 'igpt-autopilot-on' : ''}>
-          IGPT{worldState.igpt.autopilot ? ' (autopilot)' : ''}
-        </button>
-        <button onClick={toggleStandings}>Standings</button>
-        <button onClick={toggleNews}>World News</button>
-        <button onClick={toggleAdvisor}>AI Advisor</button>
-        <button onClick={() => saveNow()}>Save</button>
-        <button onClick={returnToMenu}>Menu</button>
+        <div className="topbar-inline">
+          {actions.map((a, i) => (
+            <button key={i} onClick={a.onClick} className={a.className}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+        <TopBarMore actions={actions} />
         <select
+          className="turn-length"
           value={turnLengthDays}
           onChange={(e) => setTurnLengthDays(Number(e.target.value))}
           disabled={busy || gameOver}

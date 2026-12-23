@@ -28,7 +28,7 @@ for (let i = 1; i <= TURNS; i++) {
 console.log(`[ok] Played ${TURNS} turns in ${Date.now() - start}ms with no crash`)
 
 // Open the full World News panel.
-await page.click('.top-bar button:has-text("World News")')
+await page.click('.top-bar button:has-text("News")')
 await page.waitForTimeout(300)
 const newsItemCount = await page.locator('.news-feed-item').count()
 console.log(`News feed items: ${newsItemCount}`)
