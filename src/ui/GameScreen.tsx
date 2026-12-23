@@ -9,6 +9,7 @@ import { CommandConsole } from './CommandConsole'
 import { AiStatusBadge } from './AiStatusBadge'
 import { AdvisorPanel } from './AdvisorPanel'
 import { TurnSummaryModal } from './TurnSummaryModal'
+import { ActionLibrary } from './actions/ActionLibrary'
 import { EventDetailPanel } from './EventDetailPanel'
 import { StandingsModal } from './StandingsModal'
 import { IgptPanel } from './IgptPanel'
@@ -116,6 +117,7 @@ export function GameScreen() {
       <AdvisorPanel />
       <NewsFeedPanel />
       <TurnSummaryModal />
+      <ActionLibrary />
       <EventDetailPanel />
       <StandingsModal />
       <IgptPanel />

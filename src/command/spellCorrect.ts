@@ -13,6 +13,13 @@ function correctionTolerance(length: number): number {
  *  pass never risks "correcting" a country name (entity typos are handled
  *  separately, by fuzzy entity resolution in entityResolver.ts). */
 const VOCABULARY = [
+  // Action library verbs/nouns (kept out of reach of "corrections", e.g. lend -> end).
+  'lend', 'loan', 'loans', 'borrow', 'invest', 'investment', 'expel', 'diplomats', 'ambassador', 'recall', 'emergency', 'martial', 'law', 'laws',
+  'reshuffle', 'cabinet', 'appoint', 'minister', 'reform', 'program', 'programme', 'development', 'plan', 'exercise', 'drills', 'nationalize', 'nationalise',
+  'privatize', 'privatise', 'industries', 'industry', 'assistance', 'request', 'partnership', 'strategic', 'humanitarian', 'coalition', 'infrastructure',
+  'industrial', 'expansion', 'national', 'introduce', 'equipment', 'aircraft', 'artillery', 'ships', 'deal', 'economic', 'snap',
+  // Ordinary words that sit one typo away from command words above and must be left alone.
+  'send', 'sends', 'partial', 'diplomatic', 'based', 'reduced', 'power', 'powers', 'plant', 'plants', 'plane', 'funding', 'real',
   'declare',
   'war',
   'invade',

@@ -31,7 +31,7 @@ function send(request: DistributiveOmit<WorkerRequest, 'requestId'>): Promise<Wo
 export const workerClient = {
   newGame: (playerEntityId: string) => send({ type: 'NEW_GAME', playerEntityId }),
   loadState: (state: import('@/domain/schemas').WorldState) => send({ type: 'LOAD_STATE', state }),
-  submitAction: (plan: import('@/domain/schemas').StructuredPlan) => send({ type: 'SUBMIT_ACTION', plan }),
+  submitAction: (plan: import('@/domain/schemas').StructuredPlan, label?: string) => send({ type: 'SUBMIT_ACTION', plan, label }),
   endTurn: (days: number) => send({ type: 'END_TURN', days }),
   toggleFollowStory: (storyId: string) => send({ type: 'TOGGLE_FOLLOW_STORY', storyId }),
   setIgptAutopilot: (enabled: boolean) => send({ type: 'SET_IGPT_AUTOPILOT', enabled }),

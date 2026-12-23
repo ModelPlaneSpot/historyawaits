@@ -42,7 +42,7 @@ function loadTurnLength(): number {
 
 /** Who turned the player's intent into an action: the local language model,
  *  the deterministic parser, or an IGPT suggestion the player executed. */
-export type CommandSource = 'ai' | 'fallback' | 'igpt'
+export type CommandSource = 'ai' | 'fallback' | 'igpt' | 'library'
 
 export interface FocusTarget {
   entityId: string | null
@@ -91,6 +91,8 @@ interface GameStore {
   busy: boolean
   advisorState: AdvisorState
   advisorOpen: boolean
+  /** The /starter action library over the command console. */
+  libraryOpen: boolean
   advisorBusy: boolean
   advisorError: string | null
 
@@ -116,7 +118,11 @@ interface GameStore {
   continueFromSave: (id: string) => Promise<void>
   refreshSaves: () => Promise<void>
   submitCommand: (text: string) => Promise<void>
-  executePlan: (plan: StructuredPlan, source: CommandSource) => Promise<void>
+  executePlan: (plan: StructuredPlan, source: CommandSource, label?: string) => Promise<void>
+  /** Runs an action-library instruction: the prepared plan when the text is
+   *  unchanged, otherwise the edited text goes through the normal parser. */
+  submitLibraryAction: (text: string, plan: StructuredPlan, edited: boolean) => Promise<void>
+  setLibraryOpen: (open: boolean) => void
   executeIgptSuggestion: (action: StructuredAction, summary: string) => Promise<void>
   confirmPendingCommand: () => Promise<void>
   cancelPendingCommand: () => void
@@ -162,6 +168,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   busy: false,
   advisorState: emptyAdvisorState(),
   advisorOpen: false,
+  libraryOpen: false,
   advisorBusy: false,
   advisorError: null,
 
@@ -256,13 +263,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return
     }
 
-    await get().executePlan(parsed.plan, parsed.source)
+    await get().executePlan(parsed.plan, parsed.source, text)
   },
 
-  executePlan: async (plan: StructuredPlan, source: CommandSource) => {
+  executePlan: async (plan: StructuredPlan, source: CommandSource, label?: string) => {
     const { worldState } = get()
     if (!worldState) return
-    const res = await workerClient.submitAction(plan)
+    const res = await workerClient.submitAction(plan, label)
     if (res.type === 'ACTION_RESULT') {
       const lastStep = plan.steps[plan.steps.length - 1]
       const { entityId, regionId } = lastStep ? lastTargetsFrom(lastStep, worldState) : { entityId: null, regionId: null }
@@ -280,14 +287,25 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const worldState = get().worldState
     if (!worldState) return
     set((s) => ({ log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text: `IGPT: ${summary}`, source: 'igpt' })] }))
-    await get().executePlan({ steps: [action] }, 'igpt')
+    await get().executePlan({ steps: [action] }, 'igpt', `IGPT: ${summary}`)
   },
 
   confirmPendingCommand: async () => {
     const pending = get().pendingCommand
     if (!pending) return
-    await get().executePlan(pending.plan, pending.source)
+    await get().executePlan(pending.plan, pending.source, pending.raw)
   },
+
+  submitLibraryAction: async (text, plan, edited) => {
+    const worldState = get().worldState
+    if (!worldState) return
+    set({ libraryOpen: false })
+    if (edited) return get().submitCommand(text)
+    set((s) => ({ log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text, source: 'library' })], pendingCommand: null }))
+    await get().executePlan(plan, 'library', text)
+  },
+
+  setLibraryOpen: (open) => set({ libraryOpen: open }),
 
   cancelPendingCommand: () => {
     const worldState = get().worldState
@@ -355,7 +373,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     await get().refreshSaves()
   },
 
-  returnToMenu: () => set({ screen: 'menu', worldState: null, advisorOpen: false, standingsOpen: false, igptOpen: false }),
+  returnToMenu: () => set({ screen: 'menu', worldState: null, advisorOpen: false, libraryOpen: false, standingsOpen: false, igptOpen: false }),
 
   toggleAdvisor: () => {
     set((s) => ({ advisorOpen: !s.advisorOpen, advisorError: null }))

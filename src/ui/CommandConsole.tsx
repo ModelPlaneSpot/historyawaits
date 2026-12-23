@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useGameStore } from '@/state/gameStore'
+import { ActionIcon } from './actions/ActionIcon'
 
 export function CommandConsole() {
   const [input, setInput] = useState('')
@@ -9,12 +10,27 @@ export function CommandConsole() {
   const confirmPendingCommand = useGameStore((s) => s.confirmPendingCommand)
   const cancelPendingCommand = useGameStore((s) => s.cancelPendingCommand)
   const logRef = useRef<HTMLDivElement>(null)
+  const setLibraryOpen = useGameStore((s) => s.setLibraryOpen)
+
+  /** Typing a lone '/' (or sending /starter) opens the action library. */
+  function handleChange(value: string) {
+    if (value === '/') {
+      setInput('')
+      setLibraryOpen(true)
+      return
+    }
+    setInput(value)
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const text = input.trim()
     if (!text) return
     setInput('')
+    if (/^\/(starter|actions?)\b/i.test(text) || text === '/') {
+      setLibraryOpen(true)
+      return
+    }
     await submitCommand(text)
     requestAnimationFrame(() => {
       logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
@@ -37,6 +53,7 @@ export function CommandConsole() {
             {entry.text}
             {entry.source === 'ai' && <span style={{ color: 'var(--text-dim)' }}> (AI)</span>}
             {entry.source === 'igpt' && <span style={{ color: 'var(--text-dim)' }}> (IGPT)</span>}
+            {entry.source === 'library' && entry.kind === 'player' && <span style={{ color: 'var(--text-dim)' }}> (action library)</span>}
           </div>
         ))}
       </div>
@@ -54,10 +71,14 @@ export function CommandConsole() {
         </div>
       )}
       <form className="command-input-row" onSubmit={handleSubmit}>
+        <button type="button" className="library-button" onClick={() => setLibraryOpen(true)} title="Action library (/starter)" aria-label="Open action library">
+          <ActionIcon name="scroll" />
+          <span className="library-button-label">Actions</span>
+        </button>
         <input
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder='Talk to your government naturally, e.g. "atack iran and moblize 50k troops"'
+          onChange={(e) => handleChange(e.target.value)}
+          placeholder='Talk to your government, or type / for the action library'
         />
         <button type="submit" className="primary">
           Send

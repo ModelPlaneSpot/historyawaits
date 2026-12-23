@@ -24,8 +24,22 @@ export const ActionType = z.enum([
   'sanction',
   'lift_sanction',
   'send_aid',
+  'transfer_equipment',
+  'request_assistance',
+  'downgrade_relations',
+  // Government
+  'declare_emergency',
+  'martial_law',
+  'reshuffle_cabinet',
+  'reform_program',
+  'military_exercise',
   // Economy
   'set_tax_rate',
+  'invest_abroad',
+  'provide_loan',
+  'request_loan',
+  'nationalize',
+  'privatize',
   // Research
   'research_tech',
   // Politics / organizations

@@ -73,6 +73,9 @@ const TREATY_WORDS: [RegExp, TreatyKind][] = [
 // ---------------------------------------------------------------------------
 interface BuildSuccess {
   partial: Partial<StructuredAction>
+  /** Further steps the same phrase stands for (e.g. a "strategic
+   *  partnership" = better relations + a pact + optional investment). */
+  more?: Partial<StructuredAction>[]
   fuzzy?: boolean
 }
 interface BuildClarify {
@@ -80,8 +83,8 @@ interface BuildClarify {
 }
 type BuildOutcome = BuildSuccess | BuildClarify | null
 
-function ok(partial: Partial<StructuredAction>, fuzzy = false): BuildSuccess {
-  return { partial, fuzzy }
+function ok(partial: Partial<StructuredAction>, fuzzy = false, more?: Partial<StructuredAction>[]): BuildSuccess {
+  return { partial, fuzzy, more }
 }
 function clarify(question: string): BuildClarify {
   return { clarification: question }
@@ -165,6 +168,18 @@ function resolveNumberPhrase(phrase: string, current?: number): number | null {
   return parseAnyNumber(phrase)
 }
 
+/** "$15 billion" / "15bn" / "$2.5T" / "$300 million" -> dollars. */
+function parseMoney(text: string | undefined): number | null {
+  if (!text) return null
+  const m = /\$?\s*([\d][\d.,]*)\s*(trillion|billion|million|bn|t|b|m)?\b/i.exec(text)
+  if (!m) return null
+  const n = Number(m[1].replace(/,/g, ''))
+  if (!Number.isFinite(n)) return null
+  const unit = (m[2] ?? '').toLowerCase()
+  const mult = unit === 'trillion' || unit === 't' ? 1e12 : unit === 'billion' || unit === 'bn' || unit === 'b' ? 1e9 : unit === 'million' || unit === 'm' ? 1e6 : 1
+  return n * mult
+}
+
 type Rule = {
   pattern: RegExp
   build: (m: RegExpMatchArray, index: ResolverIndex, ctx: ParseContext) => BuildOutcome
@@ -174,6 +189,208 @@ const RULES: Rule[] = [
   {
     pattern: /^(?:end|next)\s+turn$/i,
     build: () => ok({ action: 'end_turn' }),
+  },
+
+  // --- Action library: domestic decisions ---
+  {
+    pattern: /(?:introduce|impose|declare|enact)\s+martial\s+law/i,
+    build: () => ok({ action: 'martial_law' }),
+  },
+  {
+    pattern: /declare\s+(?:a\s+)?(?:state\s+of\s+)?(?:national\s+)?emergency/i,
+    build: () => ok({ action: 'declare_emergency' }),
+  },
+  {
+    pattern: /reshuffle\s+(?:the\s+|my\s+|our\s+)?(?:cabinet|government)/i,
+    build: () => ok({ action: 'reshuffle_cabinet', percent: 3 }),
+  },
+  {
+    pattern: /appoint\s+(?:a\s+)?new\s+minister/i,
+    build: () => ok({ action: 'reshuffle_cabinet', percent: 1 }),
+  },
+  {
+    pattern: /(?:introduce|pass|enact)\s+(?:a\s+)?new\s+(?:national\s+)?laws?/i,
+    build: (_m, _idx, ctx) => ok({ action: 'reform_program', quantity: currentEntity(ctx).economy.gdpUsd * 0.001, note: 'a new national law' }),
+  },
+  {
+    pattern: /(?:launch|start|begin|establish|create)\s+(?:an?\s+)?(?:[\w-]+\s+){0,3}?(reform program(?:me)?|development plan|industrial expansion program(?:me)?)(.*)/i,
+    build: (m, _idx, ctx) => {
+      const amount = parseMoney(m[2])
+      const kind = m[1].toLowerCase().startsWith('reform') ? 'a reform program' : m[1].toLowerCase().startsWith('development') ? 'a national development plan' : 'an industrial expansion program'
+      return ok({ action: 'reform_program', quantity: amount ?? currentEntity(ctx).economy.gdpUsd * 0.005, note: kind }, amount === null)
+    },
+  },
+  {
+    pattern: /(?:conduct|hold|run|stage|carry out)\s+(?:a\s+)?(?:national\s+|large-scale\s+|joint\s+)?military\s+(?:exercises?|drills?)/i,
+    build: () => ok({ action: 'military_exercise' }),
+  },
+  {
+    pattern: /nationali[sz]e\s+(?:the\s+|our\s+)?(?:strategic\s+)?(?:industries|industry|companies|sector)/i,
+    build: () => ok({ action: 'nationalize' }),
+  },
+  {
+    pattern: /privati[sz]e\s+(?:the\s+|our\s+)?(?:state[- ]owned\s+)?(?:industries|industry|companies|enterprises|sector)/i,
+    build: () => ok({ action: 'privatize' }),
+  },
+
+  // --- Action library: diplomacy, aid, money ---
+  {
+    pattern: /(?:establish|form|build)\s+(?:a\s+)?strategic\s+partnership\s+with\s+(.+?)(?:,\s*including\s+(?:an?\s+)?(\$\s*[\d.,]+\s*\w*)\s+investment.*|\s+aimed\s+at.*|,.*)?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      const amount = parseMoney(m[2])
+      const more: Partial<StructuredAction>[] = [{ action: 'sign_treaty', target: r.target, treatyType: 'non_aggression' }]
+      if (amount) more.push({ action: 'invest_abroad', target: r.target, quantity: amount })
+      return ok({ action: 'improve_relations', target: r.target }, r.fuzzy, more)
+    },
+  },
+  {
+    pattern: /(?:negotiate|strike|make)\s+(?:a\s+)?(?:major\s+|big\s+)?trade\s+deal\s+with\s+(.+?)(?:\s+worth\s+.*)?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'improve_relations', target: r.target }, r.fuzzy, [{ action: 'sign_treaty', target: r.target, treatyType: 'trade_agreement' }])
+    },
+  },
+  {
+    pattern: /(?:establish|form|build)\s+(?:an?\s+)?(?:foreign\s+)?economic\s+partnership\s+with\s+(.+?)(?:,\s*including\s+.*?(\$\s*[\d.,]+\s*\w*).*|,.*)?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      const amount = parseMoney(m[2])
+      return ok({ action: 'sign_treaty', target: r.target, treatyType: 'trade_agreement' }, r.fuzzy, amount ? [{ action: 'invest_abroad', target: r.target, quantity: amount }] : [])
+    },
+  },
+  {
+    pattern: /(?:begin|start|launch|establish)\s+(?:a\s+)?military\s+cooperation\s+program(?:me)?\s+with\s+(.+?)(?:,\s*contributing\s+(\$\s*[\d.,]+\s*\w*).*|,.*)?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      const amount = parseMoney(m[2])
+      return ok({ action: 'improve_relations', target: r.target }, r.fuzzy, [{ action: 'research_tech', quantity: amount, note: 'joint military programs' }])
+    },
+  },
+  {
+    pattern: /send\s+(\$\s*[\d.,]+\s*\w*)\s+(?:in|of|worth\s+of)\s+(?:humanitarian\s+|financial\s+|economic\s+)?aid\s+to\s+(.+?)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[2], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'send_aid', target: r.target, quantity: parseMoney(m[1]) }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /send\s+(?:humanitarian\s+)?aid\s+to\s+(.+?)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'send_aid', target: r.target }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:fund|launch|start|begin)\s+(?:a\s+)?military\s+moderni[sz]ation(?:\s+program(?:me)?)?(.*)$/i,
+    build: (m) => ok({ action: 'research_tech', quantity: parseMoney(m[1]), note: 'military modernization' }),
+  },
+  {
+    pattern: /(?:establish|build|create)\s+(?:a\s+)?national\s+defen[cs]e\s+industry(.*)$/i,
+    build: (m) => ok({ action: 'research_tech', quantity: parseMoney(m[1]), note: 'a national defence industry' }),
+  },
+  {
+    pattern: /train\s+([\d.,]+\s*k?)\s+(?:new\s+)?(?:troops|soldiers|recruits)/i,
+    build: (m) => {
+      const qty = parseAnyNumber(m[1].replace(/\s+/g, ''))
+      return qty === null ? null : ok({ action: 'build_units', unit: 'troops', quantity: qty })
+    },
+  },
+  {
+    pattern: /recall\s+(?:our\s+|the\s+|my\s+)?ambassador\s+(?:from|to|in)\s+(.+?)(?:\s+in\s+protest.*)?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'downgrade_relations', target: r.target, percent: 15 }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /expel\s+(?:the\s+)?(?:(.+?)(?:'s|’s)\s+diplomats|diplomats\s+(?:of|from)\s+(.+?))(?:\s+over\s+.*)?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1] ?? m[2], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'downgrade_relations', target: r.target, percent: 30 }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /send\s+([\d.,]+\s*k?)\s+(tanks?|aircraft|planes|jets|fighter jets|ships|warships|artillery(?:\s+pieces)?)\s+to\s+(.+?)(?:\s+as\s+military\s+aid)?$/i,
+    build: (m, idx, ctx) => {
+      const qty = parseAnyNumber(m[1].replace(/\s+/g, ''))
+      const unitWord = m[2].toLowerCase()
+      const unit = unitWord.startsWith('tank') ? 'tanks' : unitWord.startsWith('artillery') ? 'artillery' : /ship/.test(unitWord) ? 'ships' : 'aircraft'
+      const r = targetOutcome(resolveEntityLike(m[3], ctx, idx))
+      if (!r || qty === null) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'transfer_equipment', target: r.target, unit, quantity: qty }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:request|ask for|seek)\s+military\s+(?:assistance|help|aid)\s+from\s+(.+?)(?::\s*(?:([\d.,]+)\s+)?(tanks|aircraft|ships|artillery))?$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'request_assistance', target: r.target, unit: (m[3]?.toLowerCase() ?? 'artillery') as StructuredAction['unit'], quantity: m[2] ? parseAnyNumber(m[2]) : null }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /invest\s+(\$?\s*[\d.,]+\s*(?:trillion|billion|million|bn|[tbm])?)\s+(?:dollars\s+)?in(?:to)?\s+(.+?)(?:(?:'s|’s)\s+.*|\s+to\s+build.*|\s*\(.*)?$/i,
+    build: (m, idx, ctx) => {
+      const amount = parseMoney(m[1])
+      const r = targetOutcome(resolveEntityLike(m[2], ctx, idx))
+      if (!r || amount === null) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'invest_abroad', target: r.target, quantity: amount }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:lend|loan)\s+(\$?\s*[\d.,]+\s*(?:trillion|billion|million|bn|[tbm])?)\s+(?:dollars\s+)?to\s+(.+?)(?:\s+over\s+.*)?$/i,
+    build: (m, idx, ctx) => {
+      const amount = parseMoney(m[1])
+      const r = targetOutcome(resolveEntityLike(m[2], ctx, idx))
+      if (!r || amount === null) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'provide_loan', target: r.target, quantity: amount }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:(?:request|take out|seek|apply for|get)\s+(?:an?\s+)?(?:international\s+|imf\s+|foreign\s+)?loan(?:\s+of)?|borrow)\s+(\$?\s*[\d.,]+\s*(?:trillion|billion|million|bn|[tbm])?)/i,
+    build: (m) => {
+      const amount = parseMoney(m[1])
+      return amount === null ? null : ok({ action: 'request_loan', quantity: amount })
+    },
+  },
+  {
+    pattern: /(?:establish|form|build)\s+(?:a\s+)?strategic\s+partnership\s+with\s+(.+?)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'improve_relations', target: r.target }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /establish\s+diplomatic\s+relations\s+with\s+(.+?)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'recognize', target: r.target }, r.fuzzy)
+    },
   },
 
   // --- Preparation vs. execution (spec: "prepare" must NOT auto-declare war) ---
@@ -567,7 +784,7 @@ const RULES: Rule[] = [
     },
   },
   {
-    pattern: /(?:set|increase|raise|reduce|decrease|lower)\s+tax(?:es)?\s+(?:rate\s+)?(?:to\s+)?(.+)/i,
+    pattern: /(?:set|increase|raise|reduce|decrease|lower)\s+(?:the\s+|our\s+)?tax(?:es)?\s+(?:rate\s+)?(?:to\s+)?(.+)/i,
     build: (m) => {
       const val = parseAnyNumber(m[1])
       if (val === null) return null
@@ -594,7 +811,10 @@ const RULES: Rule[] = [
   // --- Research ---
   {
     pattern: /(?:start\s+)?research(?:ing)?\s+(.+)/i,
-    build: (m) => ok({ action: 'research_tech', note: m[1].trim() }),
+    build: (m) => {
+      const budget = m[1].match(/\s+(?:with\s+(?:a\s+)?budget\s+of|with|for)\s+(\$\s*[\d.,]+\s*\w*)/i)
+      return ok({ action: 'research_tech', note: m[1].replace(/\s+(?:with|for)\s+.*$/i, '').trim(), quantity: budget ? parseMoney(budget[1]) : null })
+    },
   },
 
   // --- Politics / organizations ---
@@ -635,13 +855,39 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|;\\s*(?=\\S)`,
   'gi',
 )
+
+/** Details in brackets are context for people ("(partial mobilization for
+ *  30 days)"), not commands; "35%" means "35 percent"; "% of GDP" is implied
+ *  for spending. */
+function normalizeInput(text: string): string {
+  return text
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/(\d)\s*%/g, '$1 percent')
+    .replace(/percent\s+of\s+(?:our\s+|the\s+)?gdp/gi, 'percent')
+}
+
+/** "Form an alliance with Poland and Estonia" -> one clause per country, so
+ *  every country gets its own step. Names that contain "and" (Bosnia and
+ *  Herzegovina, Trinidad and Tobago...) still resolve as one country. */
+const LIST_VERBS = /^((?:form|propose)\s+(?:an?\s+)?(?:military\s+)?(?:alliance|coalition)\s+with|impose\s+(?:[\w-]+\s+){0,3}?sanctions?\s+on|sanction|lift\s+sanctions?\s+(?:on|against))\s+(.+)$/i
+function expandCountryList(clause: string, index: ResolverIndex): string[] {
+  const m = clause.match(LIST_VERBS)
+  if (!m) return [clause]
+  const whole = resolveEntity(m[2], index)
+  const wholeName = whole.id ? (index.displayNames.get(whole.id) ?? '') : ''
+  if (whole.id && whole.confidence >= 0.95 && /\band\b|&/i.test(wholeName)) return [clause]
+  const parts = m[2].split(/\s*,\s*(?:and\s+)?|\s+and\s+/).map((p) => p.trim()).filter(Boolean)
+  if (parts.length < 2 || !parts.every((p) => resolveEntity(p, index).id)) return [clause]
+  const verb = /coalition/i.test(m[1]) ? 'form an alliance with' : /^lift/i.test(m[1]) ? 'lift sanctions on' : /alliance/i.test(m[1]) ? 'form an alliance with' : 'impose sanctions on'
+  return parts.map((p) => `${verb} ${p}`)
+}
 
 function splitClauses(text: string): string[] {
   return text
@@ -721,9 +967,9 @@ export class FallbackParser implements CommandParser {
       }
     }
 
-    const corrected = correctText(workingInput)
+    const corrected = correctText(normalizeInput(workingInput))
     const anySpellingFixed = corrected.toLowerCase() !== workingInput.toLowerCase()
-    const clauses = splitClauses(corrected)
+    const clauses = splitClauses(corrected).flatMap((c) => expandCountryList(c, index))
     const steps: ParsedStep[] = []
     let clarificationQuestion: string | null = null
 
@@ -760,6 +1006,7 @@ export class FallbackParser implements CommandParser {
         continue
       }
       steps.push({ action: emptyAction({ actor: ctx.playerEntityId, ...outcome.partial }), fuzzy: !!outcome.fuzzy })
+      for (const extra of outcome.more ?? []) steps.push({ action: emptyAction({ actor: ctx.playerEntityId, ...extra }), fuzzy: !!outcome.fuzzy })
     }
 
     // Apply a trailing self-correction's replacement name to the last

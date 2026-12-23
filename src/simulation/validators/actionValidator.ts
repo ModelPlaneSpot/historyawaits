@@ -15,6 +15,25 @@ import {
 import { applyDeclareWar, applyProposePeace } from '../modules/war'
 import { applyAnnex, applyCedeTerritory, applyGrantIndependence } from '../modules/territory'
 import { applyDissolveOrganization, applyCallElection } from '../modules/government'
+import {
+  applyDeclareEmergency,
+  applyMartialLaw,
+  applyReshuffleCabinet,
+  applyReformProgram,
+  applyMilitaryExercise,
+  applyDowngradeRelations,
+  applyTransferEquipment,
+  applyInvestAbroad,
+  applyProvideLoan,
+  applyRequestLoan,
+  applyNationalize,
+  applyPrivatize,
+  evaluateProposal,
+  evaluateLoanRequest,
+  type EquipmentUnit,
+  type ProposalKind,
+  type ProposalOutcome,
+} from '../modules/nationalActions'
 
 export interface ValidationResult {
   ok: boolean
@@ -109,6 +128,40 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
       return validateImproveRelations(state, actorId, action.target)
     case 'send_aid':
       return validateSendAid(state, actorId, action.target, action.quantity)
+    case 'transfer_equipment':
+      return validateTransferEquipment(state, actorId, action.target, action.unit, action.quantity)
+    case 'request_assistance':
+      return validateRequestAssistance(state, actorId, action.target, action.unit, action.quantity)
+    case 'downgrade_relations':
+      return validateDowngradeRelations(state, actorId, action.target, action.percent)
+    case 'declare_emergency':
+      return validateOncePerDay(state, actorId, action, turn, 'A national emergency', (draft) => applyDeclareEmergency(draft, draft.entities[actorId]), 'A state of national emergency has been declared.')
+    case 'martial_law':
+      return validateOncePerDay(state, actorId, action, turn, 'Martial law', (draft) => applyMartialLaw(draft, draft.entities[actorId]), 'Martial law is in force: the army is on the streets.')
+    case 'reshuffle_cabinet':
+      return validateOncePerDay(
+        state,
+        actorId,
+        action,
+        turn,
+        'A cabinet change',
+        (draft) => applyReshuffleCabinet(draft.entities[actorId], action.percent ?? 2),
+        (action.percent ?? 2) <= 1 ? 'A new minister has been appointed.' : 'The cabinet has been reshuffled.',
+      )
+    case 'reform_program':
+      return validateReformProgram(state, actorId, action.quantity, action.note)
+    case 'military_exercise':
+      return validateMilitaryExercise(state, actorId, action, turn)
+    case 'invest_abroad':
+      return validateInvestAbroad(state, actorId, action.target, action.quantity)
+    case 'provide_loan':
+      return validateProvideLoan(state, actorId, action.target, action.quantity)
+    case 'request_loan':
+      return validateRequestLoan(state, actorId, action.quantity)
+    case 'nationalize':
+      return validateOncePerDay(state, actorId, action, turn, 'Nationalization', (draft) => applyNationalize(draft, draft.entities[actorId]), 'Strategic industries have been nationalized.')
+    case 'privatize':
+      return validateOncePerDay(state, actorId, action, turn, 'Privatization', (draft) => applyPrivatize(draft.entities[actorId]), 'State-owned industries have been put up for sale.')
     case 'end_turn':
       return { ok: true, state, message: 'Turn ended.' }
     case 'unsupported':
@@ -167,10 +220,13 @@ function validateProposePeace(state: WorldState, actorId: string, targetId: stri
   )
   if (!war) return { ok: false, message: 'You are not currently at war with them.' }
   const opponent = war.attackerIds.includes(actorId) ? war.defenderIds[0] : war.attackerIds[0]
+  const warScoreForActor = war.attackerIds.includes(actorId) ? war.warScore : -war.warScore
+  const refusal = proposalRefused(state, actorId, opponent, 'peace', 'peace proposal', warScoreForActor)
+  if (refusal) return refusal
   const next = produce(state, (draft) => {
     applyProposePeace(draft, actorId, opponent, turn)
   })
-  return { ok: true, state: next, message: `Peace proposed to ${state.entities[opponent]?.name ?? opponent}.` }
+  return { ok: true, state: next, message: `${state.entities[opponent]?.name ?? opponent} accepted peace -- the war is over.` }
 }
 
 function validateMobilize(state: WorldState, actorId: string, quantity: number | null): ValidationResult {
@@ -240,16 +296,29 @@ function validateSignTreaty(
   if (treatyType !== 'peace_treaty' && isAtWar(state, actorId, targetId)) {
     return { ok: false, message: 'You are at war with them -- propose peace first.' }
   }
+  const kind = treatyType ?? 'non_aggression'
+  const existing = Object.values(state.treaties).some((t) => t.active && t.type === kind && t.memberIds.includes(actorId) && t.memberIds.includes(targetId))
+  if (existing) return { ok: false, message: `You already have an active ${TREATY_LABELS[kind]} with ${state.entities[targetId].name}.` }
+  if (kind !== 'peace_treaty') {
+    const refusal = proposalRefused(state, actorId, targetId, kind, TREATY_LABELS[kind])
+    if (refusal) return refusal
+  }
   const next = produce(state, (draft) => {
     applySignTreaty(draft, actorId, targetId, treatyType ?? 'non_aggression', turn)
   })
-  return { ok: true, state: next, message: `Treaty signed with ${state.entities[targetId].name}.` }
+  return { ok: true, state: next, message: `${TREATY_LABELS[kind][0].toUpperCase()}${TREATY_LABELS[kind].slice(1)} signed with ${state.entities[targetId].name}.` }
 }
 
 function validateFormAlliance(state: WorldState, actorId: string, targetId: string | null, turn: number): ValidationResult {
   if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Form an alliance with whom? I could not identify that country.' }
   if (targetId === actorId) return { ok: false, message: 'You cannot ally with yourself.' }
   if (isAtWar(state, actorId, targetId)) return { ok: false, message: 'You are at war with them.' }
+  const actor = state.entities[actorId]
+  if (actor.allianceIds.some((tid) => state.treaties[tid]?.active && state.treaties[tid].memberIds.includes(targetId))) {
+    return { ok: false, message: `You are already allied with ${state.entities[targetId].name}.` }
+  }
+  const refusal = proposalRefused(state, actorId, targetId, 'alliance', 'alliance proposal')
+  if (refusal) return refusal
   const next = produce(state, (draft) => {
     applyFormAlliance(draft, actorId, targetId, turn)
   })
@@ -382,6 +451,8 @@ function validateCallElection(state: WorldState, actorId: string, turn: number):
 
 function validateSanction(state: WorldState, actorId: string, targetId: string | null): ValidationResult {
   if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Sanction whom?' }
+  if (targetId === actorId) return { ok: false, message: 'You cannot sanction yourself.' }
+  if (state.sanctions[`SANC-${actorId}-${targetId}`]) return { ok: false, message: `You are already sanctioning ${state.entities[targetId].name}.` }
   const next = produce(state, (draft) => {
     applySanction(draft, actorId, targetId)
   })
@@ -431,4 +502,158 @@ function validateSendAid(state: WorldState, actorId: string, targetId: string | 
   })
   if (!ok) return { ok: false, message: 'Insufficient treasury to send that aid.' }
   return { ok: true, state: next, message: `Aid sent to ${state.entities[targetId].name}.` }
+}
+
+// --- Proposals other governments can refuse --------------------------------
+
+const TREATY_LABELS: Record<NonNullable<StructuredAction['treatyType']>, string> = {
+  defense_pact: 'defence pact',
+  trade_agreement: 'trade agreement',
+  non_aggression: 'non-aggression pact',
+  peace_treaty: 'peace treaty',
+}
+
+const pct = (n: number) => `${Math.round(n * 100)}%`
+
+function refusalMessage(state: WorldState, targetId: string, label: string, o: ProposalOutcome): string {
+  const why = o.reasons.length ? ` (${o.reasons.join(', ')})` : ''
+  return `${state.entities[targetId]?.name ?? targetId} rejected your ${label} -- estimated chance of acceptance was ${pct(o.chance)}${why}. Improving relations first makes acceptance more likely.`
+}
+
+/** Only the player's proposals are put to the other government: AI countries
+ *  already pick partners by their own preferences (igpt/brain.ts). Returns a
+ *  failed result when refused, else null. */
+function proposalRefused(state: WorldState, actorId: string, targetId: string, kind: ProposalKind | 'defense_pact' | 'trade_agreement' | 'non_aggression', label: string, warScoreForActor = 0): ValidationResult | null {
+  if (actorId !== state.playerEntityId || targetId === state.playerEntityId) return null
+  const outcome = evaluateProposal(state, actorId, targetId, kind as ProposalKind, warScoreForActor)
+  if (outcome.accepted) return null
+  return { ok: false, message: refusalMessage(state, targetId, label, outcome) }
+}
+
+// --- National actions (action library) ------------------------------------
+
+/** One-shot domestic decisions that make no sense twice on the same day. */
+function validateOncePerDay(
+  state: WorldState,
+  actorId: string,
+  action: StructuredAction,
+  turn: number,
+  label: string,
+  apply: (draft: WorldState) => void,
+  message: string,
+): ValidationResult {
+  const already = (state.actionHistory ?? []).some((h) => h.turn === turn && h.ok && h.actorId === actorId && h.actions.includes(action.action))
+  if (already) return { ok: false, message: `${label} was already ordered today -- wait for the next turn.` }
+  const next = produce(state, apply)
+  return { ok: true, state: next, message }
+}
+
+const EQUIPMENT: EquipmentUnit[] = ['tanks', 'aircraft', 'ships', 'artillery']
+
+function validateTransferEquipment(state: WorldState, actorId: string, targetId: string | null, unit: StructuredAction['unit'], quantity: number | null): ValidationResult {
+  if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Send military equipment to whom?' }
+  if (targetId === actorId) return { ok: false, message: 'You cannot send equipment to yourself.' }
+  if (!unit || !EQUIPMENT.includes(unit as EquipmentUnit)) return { ok: false, message: 'Send which equipment -- tanks, aircraft, ships, or artillery?' }
+  if (!quantity || quantity <= 0) return { ok: false, message: `Send how many ${unit}?` }
+  if (isAtWar(state, actorId, targetId)) return { ok: false, message: 'You are at war with them.' }
+  const available = state.entities[actorId].military.equipment[unit as EquipmentUnit]
+  if (available < quantity) return { ok: false, message: `You only have ${available.toLocaleString()} ${unit} -- you cannot send ${quantity.toLocaleString()}.` }
+  let moved = 0
+  const next = produce(state, (draft) => {
+    moved = applyTransferEquipment(draft, actorId, targetId, unit as EquipmentUnit, quantity)
+  })
+  return { ok: true, state: next, message: `Military aid delivered: ${moved.toLocaleString()} ${unit} transferred to ${state.entities[targetId].name}.` }
+}
+
+function validateRequestAssistance(state: WorldState, actorId: string, targetId: string | null, unit: StructuredAction['unit'], quantity: number | null): ValidationResult {
+  if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Request military assistance from whom?' }
+  if (targetId === actorId) return { ok: false, message: 'You cannot request assistance from yourself.' }
+  if (isAtWar(state, actorId, targetId)) return { ok: false, message: 'You are at war with them.' }
+  const target = state.entities[targetId]
+  const u = (unit && EQUIPMENT.includes(unit as EquipmentUnit) ? unit : 'artillery') as EquipmentUnit
+  // A donor gives at most a tenth of its own stock.
+  const wanted = Math.min(quantity && quantity > 0 ? quantity : Math.round(target.military.equipment[u] * 0.05), Math.floor(target.military.equipment[u] * 0.1))
+  if (wanted <= 0) return { ok: false, message: `${target.name} has no ${u} to spare.` }
+  const outcome = evaluateProposal(state, actorId, targetId, 'assistance')
+  if (!outcome.accepted) return { ok: false, message: refusalMessage(state, targetId, 'request for military assistance', outcome) }
+  let moved = 0
+  const next = produce(state, (draft) => {
+    moved = applyTransferEquipment(draft, targetId, actorId, u, wanted)
+  })
+  return { ok: true, state: next, message: `${target.name} agreed to help: ${moved.toLocaleString()} ${u} are on their way to you.` }
+}
+
+function validateDowngradeRelations(state: WorldState, actorId: string, targetId: string | null, severity: number | null): ValidationResult {
+  if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Downgrade relations with whom?' }
+  if (targetId === actorId) return { ok: false, message: 'You cannot do that to yourself.' }
+  const sev = severity ?? 15
+  const next = produce(state, (draft) => applyDowngradeRelations(draft, actorId, targetId, sev))
+  return {
+    ok: true,
+    state: next,
+    message: sev >= 25 ? `${state.entities[targetId].name}'s diplomats have been expelled.` : `Your ambassador to ${state.entities[targetId].name} has been recalled.`,
+  }
+}
+
+function validateReformProgram(state: WorldState, actorId: string, budgetUsd: number | null, focus: string | null): ValidationResult {
+  const actor = state.entities[actorId]
+  const budget = budgetUsd && budgetUsd > 0 ? budgetUsd : actor.economy.gdpUsd * 0.005
+  if (budget > actor.economy.gdpUsd * 0.1) return { ok: false, message: 'A program that large (over 10% of GDP) is beyond what your government can run at once.' }
+  let ok = false
+  const next = produce(state, (draft) => {
+    ok = applyReformProgram(draft.entities[actorId], budget)
+  })
+  if (!ok) return { ok: false, message: `Your treasury cannot fund a $${(budget / 1e9).toFixed(1)}B program.` }
+  return { ok: true, state: next, message: `${focus ? focus.charAt(0).toUpperCase() + focus.slice(1) : 'Reform program'} launched with $${(budget / 1e9).toFixed(1)}B: growth should pick up over the coming years.` }
+}
+
+function validateMilitaryExercise(state: WorldState, actorId: string, action: StructuredAction, turn: number): ValidationResult {
+  const already = (state.actionHistory ?? []).some((h) => h.turn === turn && h.ok && h.actorId === actorId && h.actions.includes('military_exercise'))
+  if (already) return { ok: false, message: 'An exercise is already under way today.' }
+  let ok = false
+  const next = produce(state, (draft) => {
+    ok = applyMilitaryExercise(draft, draft.entities[actorId])
+  })
+  if (!ok) return { ok: false, message: 'Your treasury cannot fund a national exercise.' }
+  return { ok: true, state: next, message: `National military exercise${action.note ? ` "${action.note}"` : ''} completed: morale and readiness are up; rivals are watching.` }
+}
+
+function validateInvestAbroad(state: WorldState, actorId: string, targetId: string | null, amountUsd: number | null): ValidationResult {
+  if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Invest in which country?' }
+  if (targetId === actorId) return { ok: false, message: 'Investing at home is a reform program, not foreign investment.' }
+  if (!amountUsd || amountUsd <= 0) return { ok: false, message: 'Invest how much?' }
+  if (isAtWar(state, actorId, targetId)) return { ok: false, message: 'You are at war with them.' }
+  if (state.sanctions[`SANC-${actorId}-${targetId}`]) return { ok: false, message: `You are sanctioning ${state.entities[targetId].name} -- lift the sanctions before investing there.` }
+  let ok = false
+  const next = produce(state, (draft) => {
+    ok = applyInvestAbroad(draft, actorId, targetId, amountUsd)
+  })
+  if (!ok) return { ok: false, message: `Your treasury cannot cover a $${(amountUsd / 1e9).toFixed(1)}B investment.` }
+  return { ok: true, state: next, message: `$${(amountUsd / 1e9).toFixed(1)}B invested in ${state.entities[targetId].name}: their economy gets a boost and relations improve.` }
+}
+
+function validateProvideLoan(state: WorldState, actorId: string, targetId: string | null, amountUsd: number | null): ValidationResult {
+  if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Lend to which country?' }
+  if (targetId === actorId) return { ok: false, message: 'You cannot lend to yourself.' }
+  if (!amountUsd || amountUsd <= 0) return { ok: false, message: 'Lend how much?' }
+  if (isAtWar(state, actorId, targetId)) return { ok: false, message: 'You are at war with them.' }
+  if (state.entities[actorId].economy.treasuryUsd < amountUsd) return { ok: false, message: `Your treasury cannot cover a $${(amountUsd / 1e9).toFixed(1)}B loan.` }
+  const outcome = evaluateProposal(state, actorId, targetId, 'loan_offer')
+  if (!outcome.accepted) return { ok: false, message: refusalMessage(state, targetId, 'loan offer', outcome) }
+  const next = produce(state, (draft) => {
+    applyProvideLoan(draft, actorId, targetId, amountUsd)
+  })
+  return { ok: true, state: next, message: `${state.entities[targetId].name} accepted a $${(amountUsd / 1e9).toFixed(1)}B loan. (Repayment is not simulated yet: the money is gone, the goodwill is real.)` }
+}
+
+function validateRequestLoan(state: WorldState, actorId: string, amountUsd: number | null): ValidationResult {
+  const actor = state.entities[actorId]
+  if (!amountUsd || amountUsd <= 0) return { ok: false, message: 'Borrow how much?' }
+  if (amountUsd > actor.economy.gdpUsd * 0.15) return { ok: false, message: 'Lenders will not consider a loan above 15% of your GDP.' }
+  const outcome = evaluateLoanRequest(state, actor, amountUsd)
+  if (!outcome.accepted) {
+    return { ok: false, message: `International lenders turned down the loan -- estimated chance was ${pct(outcome.chance)} (${outcome.reasons.join(', ')}).` }
+  }
+  const next = produce(state, (draft) => applyRequestLoan(draft.entities[actorId], amountUsd))
+  return { ok: true, state: next, message: `Loan approved: $${(amountUsd / 1e9).toFixed(1)}B added to your treasury -- and to your national debt.` }
 }

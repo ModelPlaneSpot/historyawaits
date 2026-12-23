@@ -27,9 +27,24 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       }
       case 'SUBMIT_ACTION': {
         if (!state) throw new Error('No active game')
-        const result = validateAndApplyPlan(state, msg.plan, state.turn)
-        state = result.state
-        post({ type: 'ACTION_RESULT', ok: result.ok, message: result.message, state: result.ok ? state : null, requestId: msg.requestId })
+        const turn = state.turn
+        const result = validateAndApplyPlan(state, msg.plan, turn)
+        // Every submitted decision -- carried out or refused -- goes into the
+        // saved action history (capped so a century of play stays small).
+        state = produce(result.state, (draft) => {
+          const history = (draft.actionHistory ??= [])
+          history.push({
+            turn,
+            actorId: msg.plan.steps[0]?.actor ?? draft.playerEntityId,
+            label: msg.label ?? msg.plan.steps.map((s) => s.action).join(', '),
+            actions: msg.plan.steps.filter((_, i) => result.stepResults[i]?.ok).map((s) => s.action),
+            targetIds: [...new Set(msg.plan.steps.map((s) => s.target).filter((t): t is string => !!t))],
+            ok: result.ok,
+            message: result.message,
+          })
+          if (history.length > 300) history.splice(0, history.length - 300)
+        })
+        post({ type: 'ACTION_RESULT', ok: result.ok, message: result.message, state, requestId: msg.requestId })
         break
       }
       case 'END_TURN': {
