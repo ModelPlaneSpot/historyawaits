@@ -377,6 +377,12 @@ export interface CountryFacts {
   exportCommodities: string | null
   inflation: string | null
   inflationPct: number | null
+  /** Real GDP growth, latest year (%). */
+  gdpGrowthPct: number | null
+  /** Active military personnel, when the Factbook gives a single figure. */
+  personnelActive: number | null
+  /** Military expenditure, latest year (% of GDP). */
+  militaryPctGdp: number | null
   unemployment: string | null
   unemploymentPct: number | null
   // Population and society.
@@ -420,6 +426,16 @@ function parseUsd(t: string | null): number | null {
 function parsePct(t: string | null): number | null {
   const m = t ? /(-?[\d.]+)%/.exec(t) : null
   return m ? Number(m[1]) : null
+}
+/** "approximately 170,000 active-duty Defense Forces (...)" -> 170000;
+ *  "as many as 1.3 million active-duty ..." -> 1300000. Ranges ("10-15,000"),
+ *  claims and "not available" give null rather than a guess. */
+function parsePersonnel(t: string | null): number | null {
+  if (!t) return null
+  const m = /^(?:(?:information|estimates) vary;\s*)?(?:approximately|about|estimated|as many as|an estimated)\s+([\d][\d,.]*)\s*(million)?\s+(?!-)/i.exec(t)
+  if (!m || /^\d[\d,.]*-/.test(m[1])) return null
+  const n = Number(m[1].replace(/,/g, '')) * (m[2] ? 1e6 : 1)
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null
 }
 function sub2(v: unknown, key: string): unknown {
   return v && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined
@@ -471,6 +487,13 @@ function buildCountryFacts(entries: { current: Fb; old: Fb | null; name: string 
     exportPartners: pick((e) => txt(sectionField(e.current, 'Economy', 'Exports - partners'))),
     importPartners: pick((e) => txt(sectionField(e.current, 'Economy', 'Imports - partners'))),
     exportCommodities: pick((e) => txt(sectionField(e.current, 'Economy', 'Exports - commodities'))),
+    personnelActive: num((e) => parsePersonnel(txt(sectionField(e.current, 'Military and Security', 'Military and security service personnel strengths')))),
+    gdpGrowthPct: num((e) => parsePct(latestYear(sectionField(e.current, 'Economy', 'Real GDP growth rate')))),
+    militaryPctGdp: num((e) => {
+      const m = sectionField(e.current, 'Military and Security', 'Military expenditures') as Record<string, unknown> | undefined
+      const latest = m ? Object.keys(m).sort().reverse()[0] : undefined
+      return latest ? parsePct(txt(m![latest])) : null
+    }),
     inflation: pick((e) => latestYear(sectionField(e.current, 'Economy', 'Inflation rate (consumer prices)'))),
     inflationPct: num((e) => parsePct(latestYear(sectionField(e.current, 'Economy', 'Inflation rate (consumer prices)')))),
     unemployment: pick((e) => latestYear(sectionField(e.current, 'Economy', 'Unemployment rate'))),
@@ -720,7 +743,7 @@ async function main() {
     const forces = foreign.get(e.id) ?? []
     if (!f && !bases.length && !forces.length) continue
     countryOut[e.id] = {
-      ...(f ?? { majorCities: null, terrain: null, resources: null, roads: null, railways: null, airports: null, ports: null, forces: null, personnel: null, deployments: null, background: null, militaryExpenditure: null, equipment: null, exports: null, imports: null, exportsUsd: null, importsUsd: null, exportPartners: null, importPartners: null, exportCommodities: null, inflation: null, inflationPct: null, unemployment: null, unemploymentPct: null, urbanization: null, urbanPct: null, populationGrowth: null, populationGrowthPct: null, languages: null, literacy: null, schoolYears: null, educationSpending: null }),
+      ...(f ?? { majorCities: null, terrain: null, resources: null, roads: null, railways: null, airports: null, ports: null, forces: null, personnel: null, deployments: null, background: null, militaryExpenditure: null, equipment: null, exports: null, imports: null, exportsUsd: null, importsUsd: null, exportPartners: null, importPartners: null, exportCommodities: null, inflation: null, inflationPct: null, gdpGrowthPct: null, personnelActive: null, militaryPctGdp: null, unemployment: null, unemploymentPct: null, urbanization: null, urbanPct: null, populationGrowth: null, populationGrowthPct: null, languages: null, literacy: null, schoolYears: null, educationSpending: null }),
       foreignForces: forces,
       foreignBases: bases,
       ...(coveredBy ? { coveredBy } : {}),

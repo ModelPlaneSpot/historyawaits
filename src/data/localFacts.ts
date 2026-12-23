@@ -34,6 +34,9 @@ export interface CountryFacts {
   exportCommodities: string | null
   inflation: string | null
   inflationPct: number | null
+  gdpGrowthPct: number | null
+  personnelActive: number | null
+  militaryPctGdp: number | null
   unemployment: string | null
   unemploymentPct: number | null
   urbanization: string | null

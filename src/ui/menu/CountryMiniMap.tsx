@@ -5,10 +5,11 @@ import type { GeometryCollection, Topology } from 'topojson-specification'
 import { resolveEntityIdForAdmin0, type Admin0Feature } from '../map/geoLookup'
 
 const W = 320
-const H = 190
+const H = 125
 /** Above this zoom a country is too small to read as a shape (Vatican,
  *  Nauru...), so the view stops zooming and a marker shows where it is. */
 const MAX_SCALE = 2400
+const ORIGIN: [number, number] = [0, 0]
 
 /** The world map's own country outlines, fetched once and shared. The same
  *  file the in-game map loads, so it is usually cached by the time you play. */
@@ -24,8 +25,9 @@ function loadAdmin0(): Promise<Admin0Feature[]> {
   return admin0Promise
 }
 
-/** A small locator map: the country highlighted among its neighbors. */
-export function CountryMiniMap({ entityId, latlng }: { entityId: string; latlng: [number, number] }) {
+/** A small locator map: the country highlighted among its neighbors. With
+ *  no country, a dim silhouette of the whole world (the empty state). */
+export function CountryMiniMap({ entityId, latlng = ORIGIN }: { entityId: string | null; latlng?: [number, number] }) {
   const [features, setFeatures] = useState<Admin0Feature[] | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -43,6 +45,17 @@ export function CountryMiniMap({ entityId, latlng }: { entityId: string; latlng:
   const drawing = useMemo(() => {
     if (!features) return null
     const [lat, lng] = latlng
+    if (!entityId) {
+      const world = geoNaturalEarth1().fitExtent(
+        [
+          [6, 6],
+          [W - 6, H - 6],
+        ],
+        { type: 'Sphere' },
+      )
+      const p = geoPath(world)
+      return { others: features.map((f) => p(f)).filter((d): d is string => !!d), highlighted: [], point: null, world: true }
+    }
     const own = features.filter((f) => resolveEntityIdForAdmin0(f) === entityId)
     // Centered on the country's longitude so shapes crossing the date line
     // (Russia, Fiji...) stay in one piece.
@@ -75,12 +88,12 @@ export function CountryMiniMap({ entityId, latlng }: { entityId: string; latlng:
       .filter((d): d is string => !!d)
     const highlighted = own.map((f) => path(f)).filter((d): d is string => !!d)
     const point = marker ? projection([lng, lat]) : null
-    return { others, highlighted, point }
+    return { others, highlighted, point, world: false }
   }, [features, entityId, latlng])
 
   if (failed) return null
   return (
-    <svg className="mini-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Location map">
+    <svg className={`mini-map${drawing?.world ? ' world' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={entityId ? 'Location map' : 'World map'}>
       <rect width={W} height={H} className="mini-map-sea" />
       {drawing?.others.map((d, i) => <path key={i} d={d} className="mini-map-land" />)}
       {drawing?.highlighted.map((d, i) => <path key={`h${i}`} d={d} className="mini-map-country" />)}

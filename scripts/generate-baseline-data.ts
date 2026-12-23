@@ -10,7 +10,7 @@ import partiesData from './data/parties.json'
 /** Real-world starting values from the CIA World Factbook, via the local
  *  facts build (npm run gen:facts writes public/data/country-facts.json).
  *  Read if present, so the generator still runs without it. */
-type FactNumbers = { urbanPct: number | null; populationGrowthPct: number | null; inflationPct: number | null; unemploymentPct: number | null; exportsUsd: number | null; importsUsd: number | null }
+type FactNumbers = { gdpGrowthPct: number | null; personnelActive: number | null; militaryPctGdp: number | null; urbanPct: number | null; populationGrowthPct: number | null; inflationPct: number | null; unemploymentPct: number | null; exportsUsd: number | null; importsUsd: number | null }
 const FACTS_PATH = path.resolve(import.meta.dirname, '../public/data/country-facts.json')
 const FACTS: Record<string, FactNumbers> = fs.existsSync(FACTS_PATH) ? JSON.parse(fs.readFileSync(FACTS_PATH, 'utf8')) : {}
 /** The real figure when the Factbook has one, else the generated fallback
@@ -228,6 +228,27 @@ function tradeBalance(id: string, fallback: number): number {
   return f?.exportsUsd && f?.importsUsd ? Math.round(f.exportsUsd - f.importsUsd) : fallback
 }
 
+type DataSource = 'factbook' | 'researched' | 'estimate'
+/** Where each starting figure shown in the New Game preview comes from, so
+ *  the menu can mark estimates instead of presenting them as fact. */
+function startingDataSources(ids: string[]): Record<string, Record<string, DataSource>> {
+  const out: Record<string, Record<string, DataSource>> = {}
+  for (const id of ids) {
+    const f = FACTS[id]
+    const seed = SEEDS[id]
+    const has = (v: number | null | undefined) => v !== null && v !== undefined && Number.isFinite(v)
+    out[id] = {
+      population: seed?.population !== undefined ? 'researched' : 'estimate',
+      gdp: seed?.gdpUsdBillions !== undefined ? 'researched' : 'estimate',
+      gdpGrowth: has(f?.gdpGrowthPct) ? 'factbook' : 'estimate',
+      urbanization: has(f?.urbanPct) ? 'factbook' : 'estimate',
+      personnel: seed?.militaryPersonnelActive !== undefined ? 'researched' : has(f?.personnelActive) ? 'factbook' : 'estimate',
+      defenceSpending: has(f?.militaryPctGdp) ? 'factbook' : seed?.militarySpendingPctOfGdp !== undefined ? 'researched' : 'estimate',
+    }
+  }
+  return out
+}
+
 function generateName(rng: () => number) {
   return `${pick(rng, FIRST_NAMES)} ${pick(rng, LAST_NAMES)}`
 }
@@ -425,12 +446,15 @@ function buildEconomyAndMilitary(identity: Identity) {
   // other generated stat) doesn't shift; the real type then wins.
   const pickedType = seed?.governmentType ? undefined : pick(rng, GOV_TYPE_POOL)
   const governmentType: GovernmentType = REAL_GOVERNMENT_TYPES[identity.id] ?? (worldCountries.some((c) => c.cca3 === identity.id) || identity.kind === 'country' ? 'democracy' : (seed?.governmentType ?? pickedType!))
-  const militaryPersonnelActive =
+  // Researched seed, else the Factbook figure, else an estimate. The
+  // estimate runs exactly when it always did, keeping the rng sequence.
+  const estimatedPersonnel =
     seed?.militaryPersonnelActive ??
     (() => {
       const [minRatio, maxRatio] = GOV_MIL_RATIO[governmentType]
       return Math.round(population * jitter(rng, minRatio, maxRatio))
     })()
+  const militaryPersonnelActive = seed?.militaryPersonnelActive ?? FACTS[identity.id]?.personnelActive ?? estimatedPersonnel
   const militarySpendingPctOfGdp = seed?.militarySpendingPctOfGdp ?? jitter(rng, 1, 3.5)
 
   const gdpPerCapitaUsd = gdpUsd / population
@@ -495,10 +519,12 @@ function buildEntity(identity: Identity): WorldEntity {
     economy: {
       gdpUsd: Math.round(stats.gdpUsd),
       gdpPerCapitaUsd: Math.round(stats.gdpPerCapitaUsd),
-      growthRatePct: Math.round(jitter(rng, -1, 5) * 10) / 10,
+      growthRatePct: real(FACTS[identity.id]?.gdpGrowthPct, Math.round(jitter(rng, -1, 5) * 10) / 10),
       treasuryUsd: Math.round(stats.gdpUsd * jitter(rng, 0.01, 0.05)),
       debtToGdpPct: Math.round(stats.debtToGdpPct),
-      militarySpendingPctOfGdp: Math.round(stats.militarySpendingPctOfGdp * 10) / 10,
+      // Latest Factbook figure wins over older authored seeds (e.g. Israel's
+      // wartime 8%); the seed / estimate is the fallback.
+      militarySpendingPctOfGdp: real(FACTS[identity.id]?.militaryPctGdp, Math.round(stats.militarySpendingPctOfGdp * 10) / 10),
       taxRatePct: Math.round(jitter(rng, 15, 40) * 10) / 10,
       unemploymentRatePct: real(FACTS[identity.id]?.unemploymentPct, Math.round(jitter(rng, 3, 16) * 10) / 10),
       inflationPct: real(FACTS[identity.id]?.inflationPct, Math.round(jitter(rng, 1, 9) * 10) / 10),
@@ -743,6 +769,7 @@ function main() {
   fs.writeFileSync(path.join(OUT_DIR, 'organizations.json'), JSON.stringify(organizations))
   fs.writeFileSync(path.join(OUT_DIR, 'treaties.json'), JSON.stringify(treaties))
   fs.writeFileSync(path.join(OUT_DIR, 'geoIndex.json'), JSON.stringify(geoIndex))
+  fs.writeFileSync(path.join(OUT_DIR, 'startingDataSources.json'), JSON.stringify(startingDataSources(Object.keys(entities))))
 
   console.log(`Generated ${Object.keys(entities).length} entities (${sovereign.length} sovereign + ${disputed.length} disputed)`)
   console.log(`Generated ${Object.keys(regions).length} regions`)

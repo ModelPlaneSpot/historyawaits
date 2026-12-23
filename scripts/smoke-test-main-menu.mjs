@@ -21,7 +21,8 @@ await page.goto(baseUrl)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 const total = await page.locator('.entity-picker-row').count()
 check(total > 190, `country list has ${total} countries`)
-check((await page.textContent('.country-preview')).includes('Choose your nation'), 'empty preview prompt before selection')
+check((await page.textContent('.country-preview')).includes('SELECT A COUNTRY'), 'empty preview: SELECT A COUNTRY')
+await page.waitForSelector('.country-preview.empty .mini-map-land', { timeout: 15000 }).then(() => check(true, 'empty preview shows the world silhouette'), () => check(false, 'empty preview world silhouette'))
 
 await page.click('.chip:has-text("Europe")')
 const europe = await page.locator('.entity-picker-row').count()
@@ -42,16 +43,24 @@ await page.waitForSelector('.country-preview-name')
 let preview = await page.textContent('.country-preview')
 check(preview.includes('Israel') && preview.includes('Jerusalem') && preview.includes('Gadi Eisenkot') && preview.includes('Democracy') && preview.includes('$616.6B') && preview.includes('10.12M'), `preview (whole row clickable): ${preview.slice(0, 160)}`)
 check((await page.$('.entity-picker-row.selected:has-text("Israel")')) !== null, 'selected row highlighted')
+// Every requested field, from the country database.
+const fields = { continent: 'Asia', urban: 'Urban93%', perCapita: '$60,925', growth: '+0.9%', personnel: '170.0Kactive', defence: 'Defence / GDP8.0%', hog: 'Prime Minister of Israel' }
+const flat = preview.replace(/\s+/g, '')
+for (const [k, v] of Object.entries(fields)) check(flat.includes(v.replace(/\s+/g, '')), `Israel ${k}: ${v}`)
+check(!preview.includes('est.'), 'Israel: no estimate tags (all figures published)')
 await page.waitForSelector('.mini-map-country', { timeout: 15000 })
 check(true, 'mini map highlights the country')
+await page.waitForTimeout(400)
 await page.screenshot({ path: '.smoke-screens/menu-1440-israel.png' })
 
 await page.fill('.country-search', 'japan')
 await page.click('.entity-picker-row:has-text("Japan")')
 preview = await page.textContent('.country-preview')
-check(preview.includes('Japan') && preview.includes('Tokyo') && !preview.includes('Jerusalem'), 'preview updates immediately to Japan')
+check(preview.includes('Japan') && preview.includes('Tokyo') && !preview.includes('Jerusalem') && !preview.includes('Eisenkot') && !preview.includes('170.0K'), 'preview updates every field to Japan')
 await page.fill('.country-search', 'vatican')
 await page.click('.entity-picker-row:has-text("Vatican")')
+const vat = (await page.textContent('.country-preview')) ?? ''
+check(vat.includes('est.') && /Growth\s*No data/.test(vat), 'Vatican: estimates tagged, unknown growth shown as No data')
 await page.waitForSelector('.mini-map-dot', { timeout: 5000 }).then(() => check(true, 'tiny country gets a location marker'), () => check(false, 'tiny country marker'))
 
 // Start a game from the preview button, save it, go back to the menu.
@@ -96,6 +105,7 @@ for (const [w, h] of [[1024, 800], [390, 844]]) {
   await p.waitForSelector('.mini-map-country', { timeout: 15000 })
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   check(overflow <= 0, `${w}px: no horizontal overflow (${overflow}px)`)
+  await p.waitForTimeout(400)
   await p.screenshot({ path: `.smoke-screens/menu-${w}.png`, fullPage: true })
   await p.close()
 }
