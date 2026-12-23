@@ -25,6 +25,27 @@ export const EmergencyStatus = z.object({
 })
 export type EmergencyStatus = z.infer<typeof EmergencyStatus>
 
+export const ProjectType = z.enum([
+  'factory', 'railway', 'highway', 'port', 'airport', 'power_plant', 'infrastructure',
+  'hospital', 'school', 'university',
+  'military_base', 'air_base', 'naval_base', 'aircraft_carrier', 'submarine', 'destroyer',
+])
+export type ProjectType = z.infer<typeof ProjectType>
+
+/** A construction project (see simulation/modules/projects.ts): paid when
+ *  ordered, takes effect when completeTurn is reached. */
+export const Project = z.object({
+  id: z.string(),
+  type: ProjectType,
+  quantity: z.number().int().min(1),
+  costUsd: z.number().min(0),
+  startTurn: z.number().int().min(0),
+  completeTurn: z.number().int().min(0),
+  status: z.enum(['in_progress', 'completed', 'cancelled']),
+  note: z.string().nullable(),
+})
+export type Project = z.infer<typeof Project>
+
 const WorldEntityBase = z.object({
   id: z.string(),
   name: z.string(),
@@ -49,6 +70,9 @@ const WorldEntityBase = z.object({
   /** Optional so older saves load unchanged. */
   policies: z.array(NationalPolicy).optional(),
   emergency: EmergencyStatus.nullable().optional(),
+  projects: z.array(Project).optional(),
+  /** Units completed during the campaign, by project type. */
+  built: z.record(z.string(), z.number()).optional(),
 })
 
 export const Country = WorldEntityBase.extend({

@@ -1,4 +1,5 @@
-import type { PolicyId } from '@/domain/schemas'
+import type { PolicyId, ProjectType } from '@/domain/schemas'
+import { PROJECTS } from '@/simulation/modules/projects'
 import type { StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
 import type { CommandParser, ParseContext } from './types'
 import {
@@ -193,6 +194,63 @@ function resolveNumberPhrase(phrase: string, current?: number): number | null {
   return parseAnyNumber(phrase)
 }
 
+/** What a construction phrase builds (see simulation/modules/projects.ts). */
+const PROJECT_NOUNS: [RegExp, ProjectType][] = [
+  [/aircraft\s+carriers?|\bcarriers?\b/i, 'aircraft_carrier'],
+  [/submarines?/i, 'submarine'],
+  [/destroyers?|warships?|frigates?|corvettes?/i, 'destroyer'],
+  [/naval\s+bases?/i, 'naval_base'],
+  [/air\s*bases?|airbases?/i, 'air_base'],
+  [/military\s+bases?|army\s+bases?|\bbases?\b/i, 'military_base'],
+  [/power\s+(?:plants?|stations?)|nuclear\s+(?:reactors?|plants?)|solar\s+farms?|wind\s+farms?/i, 'power_plant'],
+  [/factor(?:y|ies)|industrial\s+plants?|steel\s+mills?|manufacturing\s+plants?|plants?\b(?!.*power)/i, 'factory'],
+  [/high[- ]speed\s+rail|rail(?:way|road)s?|rail\s+(?:network|lines?)|\brail\b/i, 'railway'],
+  [/highways?|motorways?|expressways?|roads?/i, 'highway'],
+  [/airports?/i, 'airport'],
+  [/\bports?\b|harbou?rs?|seaports?/i, 'port'],
+  [/hospitals?|clinics?/i, 'hospital'],
+  [/universit(?:y|ies)|colleges?/i, 'university'],
+  [/schools?/i, 'school'],
+  [/infrastructure|dams?|bridges?|pipelines?|water\s+systems?/i, 'infrastructure'],
+]
+function projectTypeIn(text: string): ProjectType | null {
+  for (const [re, type] of PROJECT_NOUNS) if (re.test(text)) return type
+  return null
+}
+
+/** Default size when an order names no quantity ("expand the railway network"). */
+const DEFAULT_SIZE: Partial<Record<ProjectType, number>> = { railway: 500, highway: 500, infrastructure: 10, school: 20 }
+
+/** "10 new factories" / "500 km of high-speed rail" / "a naval base" / "the national railway network". */
+function parseConstruction(text: string): { type: ProjectType; quantity: number; assumed: boolean } | null {
+  const type = projectTypeIn(text)
+  if (!type) return null
+  const km = text.match(/([\d][\d,.]*)\s*(km|kilometers?|kilometres?|miles?)\b/i)
+  if (km) {
+    const n = Number(km[1].replace(/,/g, ''))
+    return { type, quantity: Math.round(/mile/i.test(km[2]) ? n * 1.609 : n), assumed: false }
+  }
+  const count = text.match(/(?:^|\s)([\d][\d,]*|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|hundred)\s+(?:new\s+|additional\s+|more\s+|modern\s+|large\s+)?/i)
+  if (count) {
+    const word = count[1].toLowerCase()
+    const n = word === 'a' || word === 'an' ? 1 : parseAnyNumber(word)
+    if (n !== null && n > 0) return { type, quantity: Math.round(n), assumed: false }
+  }
+  const def = DEFAULT_SIZE[type]
+  return { type, quantity: def ?? 1, assumed: true }
+}
+
+/** Domestic sector investment -> the project it pays for. */
+const SECTOR_PROJECT: [RegExp, ProjectType][] = [
+  [/industr|manufactur|factor/, 'factory'],
+  [/rail/, 'railway'],
+  [/road|highway|transport/, 'highway'],
+  [/energy|power/, 'power_plant'],
+  [/health|hospital/, 'hospital'],
+  [/^ports?$/, 'port'],
+  [/infrastructure/, 'infrastructure'],
+]
+
 /** "for 90 days" / "for six months" / "for 1 year" -> days (null = open-ended). */
 function durationDays(text: string | undefined): number | null {
   const m = text?.match(/for\s+(?:the\s+next\s+)?([\w.]+)\s+(days?|weeks?|months?|years?)/i)
@@ -315,6 +373,11 @@ const RULES: Rule[] = [
       if (foreign.id && foreign.confidence >= 1 && !domesticWord) return null
       const sector = where.match(DOMESTIC_SECTORS)?.[0]?.toLowerCase()
       if (!domesticWord && !sector) return null
+      const projectType = sector ? SECTOR_PROJECT.find(([re]) => re.test(sector))?.[1] : undefined
+      if (projectType) {
+        const quantity = Math.floor(amount / PROJECTS[projectType].costUsd)
+        if (quantity >= 1) return ok({ action: 'start_project', note: projectType, quantity })
+      }
       const label = sector
         ? /industr|manufactur|factor/.test(sector)
           ? 'an industrial expansion program'
@@ -342,18 +405,22 @@ const RULES: Rule[] = [
     },
   },
 
-  // --- Construction: recognised, honestly not simulated yet ---
+  // --- Construction projects ---
   {
-    pattern:
-      /(?:construct|build|begin\s+(?:constructing|construction\s+of|building)|start\s+(?:building|constructing|construction\s+of)|expand|extend|develop|lay)\s+(?:.*?\s)?(factor(?:y|ies)|plants?|steel\s+mills?|rail(?:way|road)s?(?:\s+network)?|rail\s+network|high[- ]speed\s+rail|highways?|motorways?|roads?|ports?|harbou?rs?|airports?|naval\s+bases?|military\s+bases?|air\s+bases?|(?:aircraft\s+)?carriers?|submarines?|destroyers?|power\s+(?:plants?|stations?)|nuclear\s+reactors?|dams?|hospitals?|schools?|universit(?:y|ies)|bridges?|pipelines?)\b/i,
-    // "invest $X in Kenya to build a port" is foreign investment, not construction.
-    build: (m) =>
-      /^\s*invest\b/i.test(m.input ?? '')
-        ? null
-        : ok({
-            action: 'unsupported',
-            note: `Construction projects (${m[1].toLowerCase()} and similar) are not simulated yet -- there is no build queue in the game so far, so nothing was built and nothing was spent. For now: "invest $10 billion in national infrastructure" funds a growth program, and "build 2 ships" adds naval units.`,
-          }),
+    pattern: /^(?:cancel|halt|abandon|scrap)\s+(?:the\s+)?(?:construction\s+of\s+(?:the\s+)?)?(.+?)\s*(?:project|construction|program)?$/i,
+    build: (m) => {
+      const type = projectTypeIn(m[1])
+      return type ? ok({ action: 'cancel_project', note: type }) : null
+    },
+  },
+  {
+    pattern: /(?:construct|build|begin\s+(?:constructing|construction\s+of|building)|start\s+(?:building|constructing|construction\s+of)|expand|extend|develop|lay|commission|order)\s+(.+)$/i,
+    build: (m) => {
+      if (/^\s*invest\b/i.test(m.input ?? '')) return null
+      const order = parseConstruction(m[1])
+      if (!order) return null
+      return ok({ action: 'start_project', note: order.type, quantity: order.quantity }, order.assumed)
+    },
   },
 
   // --- Action library: domestic decisions ---
@@ -1166,7 +1233,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'construct|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'construct|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +
@@ -1358,7 +1425,8 @@ export class FallbackParser implements CommandParser {
         continue
       }
       const stopMatch = clause.match(STOP_CANCEL_LEAD)
-      if (stopMatch && !/^fighting\b/i.test(stopMatch[1]) && !/^peace/i.test(stopMatch[1])) {
+      // "cancel the aircraft carrier" / "cancel universal healthcare" are real orders.
+      if (stopMatch && !/^fighting\b/i.test(stopMatch[1]) && !/^peace/i.test(stopMatch[1]) && !projectTypeIn(stopMatch[1]) && !policyIn(stopMatch[1])) {
         steps.push({
           action: emptyAction({
             actor: ctx.playerEntityId,

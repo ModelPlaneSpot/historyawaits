@@ -46,7 +46,7 @@ check((await ws()).entities.USA.military.personnelActive === s0.entities.USA.mil
 
 rec = await send('Invest $25 billion in domestic infrastructure')
 const s1 = await ws()
-check(rec?.steps?.[0]?.action === 'reform_program' && s1.entities.DOM.economy.treasuryUsd === s0.entities.DOM.economy.treasuryUsd, 'domestic investment stays domestic (Dominican Republic untouched)')
+check(rec?.steps?.[0]?.action === 'start_project' && s1.entities.USA.projects?.some((p) => p.type === 'infrastructure') && s1.entities.DOM.economy.treasuryUsd === s0.entities.DOM.economy.treasuryUsd, 'domestic investment stays domestic (Dominican Republic untouched)')
 
 rec = await send('Impose sanctions on Germany')
 check(!!(await ws()).sanctions['SANC-USA-DEU'], 'sanctions on Germany in force')
@@ -54,8 +54,16 @@ check(!!(await ws()).sanctions['SANC-USA-DEU'], 'sanctions on Germany in force')
 rec = await send('Introduce universal healthcare')
 check((await ws()).entities.USA.policies?.some((p) => p.id === 'universal_healthcare'), 'universal healthcare enacted')
 
+const treasuryBefore = (await ws()).entities.USA.economy.treasuryUsd
 rec = await send('Construct 10 new factories')
-check(rec?.steps?.[0]?.status === 'unsupported', 'construction is declined honestly (not simulated yet)')
+const afterOrder = await ws()
+check(rec?.steps?.[0]?.status === 'executed' && afterOrder.entities.USA.projects?.some((p) => p.type === 'factory' && p.quantity === 10) && afterOrder.entities.USA.economy.treasuryUsd < treasuryBefore, 'construction order: 10 factories queued and paid for')
+await page.evaluate(() => window.__gameStore.getState().selectEntity('USA'))
+await page.waitForSelector('.cp-section:has-text("Construction")', { timeout: 5000 }).then(
+  () => check(true, 'country panel shows the construction queue'),
+  () => check(false, 'country panel shows the construction queue'),
+)
+await page.locator('.cp-section:has-text("Construction")').screenshot({ path: '.smoke-screens/pipeline-construction.png' })
 
 await chat.fill('Germany will invest $100 billion in its industry')
 await chat.press('Enter')
@@ -80,6 +88,21 @@ await page.waitForSelector('.top-bar', { timeout: 20000 })
 const s2 = await ws()
 check(s2.actionHistory.length === histLen && s2.actionHistory.every((h) => Array.isArray(h.steps)), 'action records with per-step results survive save/load')
 check(s2.entities.USA.economy.militarySpendingPctOfGdp === 8 && !!s2.sanctions['SANC-USA-DEU'] && s2.entities.USA.policies?.length === 1, 'effects survive save/load')
+
+// Play 6-month turns until the factories' due date (18 months): they are finished.
+await page.selectOption('.top-bar select', '180')
+const dueTurn = (await ws()).entities.USA.projects.find((p) => p.type === 'factory').completeTurn
+for (let i = 0; i < 5 && (await ws()).turn < dueTurn; i++) {
+  const t = (await ws()).turn
+  await page.click('button:has-text("End Turn")')
+  await page.waitForFunction((n) => window.__gameStore.getState().worldState.turn > n, t, { timeout: 120000 })
+  const close = page.locator('.turn-summary-modal .advisor-close')
+  if (await close.count()) await close.click()
+}
+const s3 = await ws()
+const factories = s3.entities.USA.projects?.find((p) => p.type === 'factory')
+check(factories?.status === 'completed' && s3.entities.USA.built?.factory === 10, `after 18 months the factories are completed (${factories?.status})`)
+check(s3.news.some((n) => /United States Completes 10 factories/i.test(n.headline)), 'completion reported in the world news')
 
 check(errors.length === 0, `page errors: ${errors.length ? errors.join(' | ') : 'none'}`)
 await browser.close()

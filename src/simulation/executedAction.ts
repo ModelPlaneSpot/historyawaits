@@ -1,5 +1,7 @@
 import type { ActionType, ExecutedAction, StatChange, StructuredAction, WorldEntity, WorldState } from '@/domain/schemas'
 import { budgetBalancePct } from './modules/economy'
+import { PROJECTS, projectLabel } from './modules/projects'
+import { formatGameDate } from './gameDate'
 
 /** Turns one validated step into the structured record the chat report,
  *  action history and saves use. Everything in it is measured from the
@@ -41,6 +43,8 @@ export const ACTION_CATEGORY: Record<ActionType, ExecutedAction['category']> = {
   nationalize: 'economy',
   privatize: 'economy',
   enact_policy: 'government',
+  start_project: 'economy',
+  cancel_project: 'economy',
   repeal_policy: 'government',
   revoke_emergency: 'government',
   research_tech: 'military',
@@ -146,6 +150,12 @@ export function measureFacts(before: WorldState, after: WorldState, actorId: str
     const p0 = new Set((a0.policies ?? []).map((p) => p.id))
     const p1 = new Set((a1.policies ?? []).map((p) => p.id))
     for (const p of p1) if (!p0.has(p)) facts.push(`Policy enacted: ${p.replace(/_/g, ' ')}`)
+    const was = new Map((a0.projects ?? []).map((p) => [p.id, p.status]))
+    for (const p of a1.projects ?? []) {
+      const label = projectLabel(PROJECTS[p.type], p.quantity)
+      if (!was.has(p.id) && p.status === 'in_progress') facts.push(`Under construction: ${label}, due ${formatGameDate(p.completeTurn)}`)
+      else if (was.get(p.id) === 'in_progress' && p.status === 'cancelled') facts.push(`Construction cancelled: ${label}`)
+    }
     for (const p of p0) if (!p1.has(p)) facts.push(`Policy repealed: ${p.replace(/_/g, ' ')}`)
   }
   for (const [id, e] of Object.entries(after.entities)) if (!before.entities[id]) facts.push(`New state founded: ${e.name}`)

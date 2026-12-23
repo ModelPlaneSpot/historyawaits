@@ -40,7 +40,7 @@ describe('action library catalog', () => {
 
   it('every unsupported action says so and produces no simulation steps', () => {
     const none = ACTIONS.filter((a) => a.support === 'none')
-    expect(none.map((a) => a.id).sort()).toEqual(['military-bases', 'peacekeeping', 'purchase-resources', 'ultimatum'])
+    expect(none.map((a) => a.id).sort()).toEqual(['peacekeeping', 'purchase-resources', 'ultimatum'])
     for (const def of none) {
       const { ctx } = prepare(def)
       expect(def.supportNote).toBeTruthy()

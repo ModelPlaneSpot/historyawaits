@@ -39,21 +39,22 @@ describe('command pipeline: the brief’s test commands', () => {
     expect(result!.executed[0].changes.some((c) => c.entityId === 'FRA' && c.stat === 'opinion')).toBe(true)
   })
 
-  it('4. "Invest $25 billion in domestic infrastructure" is a domestic program -- not the Dominican Republic', async () => {
+  it('4. "Invest $25 billion in domestic infrastructure" builds at home -- not in the Dominican Republic', async () => {
     const s0 = createNewGame('USA', 2027)
     const { parsed, state } = await run(s0, 'Invest $25 billion in domestic infrastructure')
-    expect(parsed.plan!.steps[0]).toMatchObject({ action: 'reform_program', target: null, quantity: 25e9 })
+    expect(parsed.plan!.steps[0]).toMatchObject({ action: 'start_project', target: null, note: 'infrastructure', quantity: 25 })
     expect(state.entities.USA.economy.treasuryUsd).toBeCloseTo(s0.entities.USA.economy.treasuryUsd - 25e9, -3)
     expect(state.entities.DOM.economy.treasuryUsd).toBe(s0.entities.DOM.economy.treasuryUsd)
   })
 
-  it('5/9. construction orders are understood and honestly not executed', async () => {
-    for (const cmd of ['Construct 10 new factories', 'Begin constructing a naval base', 'Begin construction of a new aircraft carrier', 'Expand the national railway network']) {
+  it('5/9. construction orders become real projects: paid now, built later', async () => {
+    for (const [cmd, type, qty] of [['Construct 10 new factories', 'factory', 10], ['Begin constructing a naval base', 'naval_base', 1], ['Begin construction of a new aircraft carrier', 'aircraft_carrier', 1], ['Expand the national railway network', 'railway', 500]] as const) {
       const s0 = createNewGame('USA', 2027)
       const { result, state } = await run(s0, cmd)
-      expect(result!.executed[0].status, cmd).toBe('unsupported')
-      expect(result!.message).toMatch(/not simulated yet/)
-      expect(state.entities.USA.economy.treasuryUsd).toBe(s0.entities.USA.economy.treasuryUsd)
+      expect(result!.executed[0].status, cmd).toBe('executed')
+      const project = state.entities.USA.projects!.at(-1)!
+      expect(project).toMatchObject({ type, quantity: qty, status: 'in_progress' })
+      expect(state.entities.USA.economy.treasuryUsd, cmd).toBeLessThan(s0.entities.USA.economy.treasuryUsd)
     }
   })
 
@@ -99,7 +100,7 @@ describe('command pipeline: edge cases', () => {
   it('the same sentence works when you are that country', async () => {
     const s0 = createNewGame('DEU', 2027)
     const { parsed, state } = await run(s0, 'Germany will invest $100 billion into expanding its domestic industrial sector', 'DEU')
-    expect(parsed.plan!.steps[0]).toMatchObject({ action: 'reform_program', quantity: 100e9 })
+    expect(parsed.plan!.steps[0]).toMatchObject({ action: 'start_project', note: 'factory', quantity: 250 })
     expect(state.entities.DEU.economy.treasuryUsd).toBeLessThan(s0.entities.DEU.economy.treasuryUsd)
     expect(state.entities.AND.economy.treasuryUsd).toBe(s0.entities.AND.economy.treasuryUsd)
   })
@@ -130,7 +131,7 @@ describe('command pipeline: edge cases', () => {
     const s0 = createNewGame('NRU', 2027)
     const { result, state } = await run(s0, 'Invest $500 billion in national infrastructure', 'NRU')
     expect(result!.executed[0].status).toBe('invalid')
-    expect(result!.message).toMatch(/cannot|too|beyond/)
+    expect(result!.message).toMatch(/treasury holds|cannot|too|beyond/)
     expect(state.entities.NRU.economy.treasuryUsd).toBe(s0.entities.NRU.economy.treasuryUsd)
   })
 

@@ -4,6 +4,7 @@ import { useGameStore } from '@/state/gameStore'
 import { FACT_SOURCES, useLocalFacts, type CountryFacts } from '@/data/localFacts'
 import { UNIT_COST_USD } from '@/simulation/modules/military'
 import { formatGameDate, campaignYear } from '@/simulation/gameDate'
+import { PROJECTS, projectLabel, projectProgress } from '@/simulation/modules/projects'
 import { FactRow } from './FactRow'
 import { fmtCompact, fmtUsd, GOVERNMENT_LABELS, ROLE_LABELS } from '../labels'
 import { parseBranches, partySupport } from './countryPanelData'
@@ -52,6 +53,7 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
 
       <LeadershipSection entity={entity} />
       <EconomySection entity={entity} facts={f} />
+      <ConstructionSection entity={entity} turn={turn} />
       <MilitarySection entity={entity} facts={f} />
       <SocietySection entity={entity} facts={f} />
 
@@ -190,6 +192,41 @@ function PartiesBlock({ entity, support }: { entity: WorldEntity; support: Retur
       {g.partySource && <div className="power-note">Starts from seat shares in the {g.partySource} (source: IPU Parline), then shifts as the game runs.</div>}
       {g.partyNote && <div className="power-note">{g.partyNote}</div>}
     </>
+  )
+}
+
+/** Projects this country has ordered (paid, being built) and what it has
+ *  completed during the campaign. Hidden when there is nothing to show. */
+function ConstructionSection({ entity, turn }: { entity: WorldEntity; turn: number }) {
+  const active = (entity.projects ?? []).filter((p) => p.status === 'in_progress')
+  const built = Object.entries(entity.built ?? {}).filter(([, n]) => n > 0)
+  if (active.length === 0 && built.length === 0) return null
+  return (
+    <Section title="Construction">
+      {active.map((p) => {
+        const def = PROJECTS[p.type]
+        const pct = Math.round(projectProgress(p, turn) * 100)
+        return (
+          <div className="cp-row" key={p.id}>
+            <div className="cp-row-main">
+              <span className="cp-label">{projectLabel(def, p.quantity)}</span>
+              <span className="cp-value">{pct}%</span>
+            </div>
+            <Meter value={pct} />
+            <div className="cp-row-sub">
+              {fmtUsd(p.costUsd)} paid · due {formatGameDate(p.completeTurn)}
+            </div>
+          </div>
+        )
+      })}
+      {built.length > 0 && (
+        <Row
+          label="Completed this campaign"
+          value=""
+          sub={built.map(([type, n]) => projectLabel(PROJECTS[type as keyof typeof PROJECTS], n)).join(' · ')}
+        />
+      )}
+    </Section>
   )
 }
 

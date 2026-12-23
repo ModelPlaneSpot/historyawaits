@@ -37,6 +37,8 @@ import {
   type ProposalOutcome,
 } from '../modules/nationalActions'
 import { POLICIES, applyEnactPolicy, applyRepealPolicy } from '../modules/policies'
+import { PROJECTS, applyCancelProject, applyStartProject, completionEffects, projectLabel, projectProblem } from '../modules/projects'
+import { ProjectType } from '@/domain/schemas'
 import { daysToTicks, formatGameDate } from '../gameDate'
 import { PolicyId } from '@/domain/schemas'
 
@@ -149,6 +151,10 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
       return validateEmergency(state, actorId, 'martial_law', action.quantity, turn)
     case 'revoke_emergency':
       return validateRevokeEmergency(state, actorId)
+    case 'start_project':
+      return validateStartProject(state, actorId, action.note, action.quantity, turn)
+    case 'cancel_project':
+      return validateCancelProject(state, actorId, action.note)
     case 'enact_policy':
       return validateEnactPolicy(state, actorId, action.note, turn)
     case 'repeal_policy':
@@ -731,4 +737,44 @@ function validateRepealPolicy(state: WorldState, actorId: string, note: string |
   if (!state.entities[actorId].policies?.some((p) => p.id === id)) return { ok: false, message: `${def.name} is not in place, so there is nothing to repeal.` }
   const next = produce(state, (draft) => applyRepealPolicy(draft.entities[actorId], id))
   return { ok: true, state: next, message: `${def.name} repealed: its ${Math.abs(def.costPctOfGdp)}% of GDP ${def.costPctOfGdp >= 0 ? 'cost leaves' : 'saving leaves'} the budget.` }
+}
+
+// --- Construction projects --------------------------------------------------
+
+function validateStartProject(state: WorldState, actorId: string, note: string | null, quantity: number | null, turn: number): ValidationResult {
+  const parsed = ProjectType.safeParse(note)
+  if (!parsed.success) return { ok: false, message: 'Build what? I could not identify the project.' }
+  const def = PROJECTS[parsed.data]
+  const qty = Math.round(quantity ?? 1)
+  const actor = state.entities[actorId]
+  const problem = projectProblem(actor, def, qty)
+  if (problem) return { ok: false, message: problem }
+  let completeTurn = 0
+  const next = produce(state, (draft) => {
+    completeTurn = applyStartProject(draft.entities[actorId], parsed.data, qty, turn).completeTurn
+  })
+  const fx = completionEffects(def, qty)
+  const gains = [
+    fx.gdpUsd > 0 && `about $${(fx.gdpUsd / 1e9).toFixed(1)}B a year of extra economic output`,
+    fx.jobs > 0 && `${fx.jobs.toLocaleString()} permanent jobs`,
+    fx.ships > 0 && `${fx.ships} more ${fx.ships === 1 ? 'ship' : 'ships'} in the navy`,
+    fx.readiness > 0 && 'higher military readiness',
+    fx.unrest < 0 && 'less public unrest',
+  ].filter(Boolean)
+  return {
+    ok: true,
+    state: next,
+    message: `Construction ordered: ${projectLabel(def, qty)} for $${((def.costUsd * qty) / 1e9).toFixed(1)}B, paid from the treasury. Expected completion: ${formatGameDate(completeTurn)} (${def.buildMonths} months).${gains.length ? ` When finished: ${gains.join(', ')}.` : ''}`,
+  }
+}
+
+function validateCancelProject(state: WorldState, actorId: string, projectId: string | null): ValidationResult {
+  const actor = state.entities[actorId]
+  const open = (actor.projects ?? []).filter((p) => p.status === 'in_progress')
+  const target = projectId ? open.find((p) => p.id === projectId || p.type === projectId) : open.at(-1)
+  if (!target) return { ok: false, message: 'There is no construction project in progress to cancel.' }
+  const next = produce(state, (draft) => {
+    applyCancelProject(draft.entities[actorId], target.id)
+  })
+  return { ok: true, state: next, message: `Cancelled: ${projectLabel(PROJECTS[target.type], target.quantity)}. Half of the $${(target.costUsd / 1e9).toFixed(1)}B ($${(target.costUsd / 2e9).toFixed(1)}B) was recovered; the rest was already spent.` }
 }

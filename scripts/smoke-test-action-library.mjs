@@ -56,7 +56,7 @@ check((await page.locator('.al-item').count()) === 1, 'starred action appears un
 await page.click('.al-tab:has-text("All")')
 
 // 3. Unsupported action is honest.
-await page.click('.al-item:has-text("Establish New Military Bases") .al-item-main')
+await page.click('.al-item:has-text("Deploy Peacekeeping Forces") .al-item-main')
 const basePreview = await page.textContent('.al-detail')
 check(/Not simulated yet/.test(basePreview) && (await page.isDisabled('.al-actions button:has-text("Not available yet")')), 'unsupported action is labelled and cannot be executed')
 

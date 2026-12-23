@@ -1,5 +1,7 @@
 import type { StructuredAction, UnitType, WorldEntity, WorldState } from '@/domain/schemas'
 import { fmtUsd } from '../labels'
+import { PROJECTS, projectProblem } from '@/simulation/modules/projects'
+import type { ProjectType } from '@/domain/schemas'
 
 /** The /starter action library: 50 national actions, each a small form that
  *  compiles to (a) a plain-English instruction for the command chat and (b)
@@ -391,13 +393,30 @@ export const ACTIONS: ActionDef[] = [
     name: 'Establish New Military Bases',
     category: 'military',
     icon: 'flag',
-    description: 'Build new military installations at home or abroad.',
-    consequences: ['Not simulated yet'],
+    description: 'Build new army, air or naval bases at home.',
+    consequences: ['Paid from the treasury when ordered', 'Built over 18-24 months', 'On completion: higher readiness and morale, new jobs', 'Naval bases need a coastline'],
     target: 'none',
-    fields: [{ kind: 'text', key: 'location', label: 'Location', optional: true }],
-    support: 'none',
-    supportNote: 'Military bases are not modelled as objects in this simulation yet. Military presence is reflected through mobilization, readiness and equipment instead.',
-    build: (c) => ({ text: phrase(['Establish a new military base', txt(c, 'location') && ` in ${txt(c, 'location')}`, '.']), steps: [] }),
+    fields: [
+      { kind: 'select', key: 'type', label: 'Base type', options: [{ value: 'military_base', label: 'Army base ($1B, 18 months)' }, { value: 'air_base', label: 'Air base ($1.5B, 18 months)' }, { value: 'naval_base', label: 'Naval base ($2B, 24 months)' }] },
+      { kind: 'number', key: 'count', label: 'Number of bases', unit: 'count', min: 1, max: 20, defaultValue: () => 1 },
+      { kind: 'text', key: 'location', label: 'Location', optional: true, placeholder: 'e.g. on the northern coast' },
+    ],
+    support: 'partial',
+    supportNote: 'Bases are built inside your own country; the location is recorded only (overseas bases are not simulated).',
+    check: (c) => {
+      const def = PROJECTS[(txt(c, 'type') ?? 'military_base') as ProjectType]
+      const problem = projectProblem(c.player, def, num(c, 'count') ?? 1)
+      return problem ? [problem] : []
+    },
+    build: (c) => {
+      const type = (txt(c, 'type') ?? 'military_base') as ProjectType
+      const n = num(c, 'count') ?? 1
+      const def = PROJECTS[type]
+      return {
+        text: phrase([`Build ${n === 1 ? `a ${def.name}` : `${n} ${def.plural}`}`, txt(c, 'location') && ` (${txt(c, 'location')})`, '.']),
+        steps: [step({ action: 'start_project', note: type, quantity: n })],
+      }
+    },
   },
   {
     id: 'modernization',
@@ -979,16 +998,25 @@ export const ACTIONS: ActionDef[] = [
     name: 'Launch a National Industrial Expansion Program',
     category: 'economy',
     icon: 'factory',
-    description: 'Public investment to expand domestic industry.',
-    consequences: ['Costs treasury now', 'Growth picks up, fading over a few years', 'Brief disruption'],
+    description: 'Public money to build new factories ($400M each, 18 months).',
+    consequences: ['Paid from the treasury when ordered', 'New factories come online after 18 months', 'Each adds about $160M a year of output and 1,500 jobs'],
     target: 'none',
-    fields: [{ kind: 'select', key: 'sector', label: 'Priority sector', options: SECTORS }, budgetField(0.01)],
-    support: 'full',
-    check: (c) => needsTreasury(c, usd(c, 'budget'), 'the program'),
-    build: (c) => ({
-      text: `Launch an industrial expansion program in ${txt(c, 'sector') ?? 'manufacturing'} with ${money(usd(c, 'budget') ?? 0)}.`,
-      steps: [step({ action: 'reform_program', quantity: usd(c, 'budget'), note: 'an industrial expansion program' })],
-    }),
+    fields: [{ kind: 'select', key: 'sector', label: 'Priority sector', options: SECTORS, optional: true }, budgetField(0.005)],
+    support: 'partial',
+    supportNote: 'Builds factories; the priority sector is recorded only (output is not tracked per sector).',
+    check: (c) => {
+      const n = Math.floor((usd(c, 'budget') ?? 0) / PROJECTS.factory.costUsd)
+      if (n < 1) return [`A factory costs ${money(PROJECTS.factory.costUsd)}; the budget must cover at least one.`]
+      const problem = projectProblem(c.player, PROJECTS.factory, n)
+      return problem ? [problem] : []
+    },
+    build: (c) => {
+      const n = Math.floor((usd(c, 'budget') ?? 0) / PROJECTS.factory.costUsd)
+      return {
+        text: phrase([`Construct ${n.toLocaleString()} new factories`, txt(c, 'sector') && ` (priority: ${txt(c, 'sector')})`, '.']),
+        steps: [step({ action: 'start_project', note: 'factory', quantity: n })],
+      }
+    },
   },
 ]
 

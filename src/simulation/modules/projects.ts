@@ -1,0 +1,189 @@
+import type { Project, ProjectType, WorldEntity, WorldState } from '@/domain/schemas'
+import { TICK_DAYS } from '../gameDate'
+import { pushNews } from './news'
+
+/** Construction projects: factories, railways, ports, power plants, bases,
+ *  warships... Ordered by a country, paid for when ordered, built over a
+ *  realistic time, and only when finished do they change the economy or the
+ *  military. Everything is per unit (one factory, one km of railway, one
+ *  carrier), so an order's cost and effect scale with its size.
+ *
+ *  Figures are deliberately round, order-of-magnitude real-world values
+ *  (output is value added: roughly a 10-15% annual return on the cost, as
+ *  for real public investment);
+ *  they are the same for every country (a factory costs what a factory
+ *  costs), so big economies can simply afford more of them. */
+export interface ProjectDef {
+  type: ProjectType
+  name: string
+  plural: string
+  /** "km" for linear infrastructure, otherwise one item per unit. */
+  unit: 'item' | 'km'
+  category: 'industry' | 'infrastructure' | 'social' | 'military'
+  costUsd: number
+  buildMonths: number
+  /** Annual economic output added on completion, per unit. */
+  gdpUsd: number
+  /** Permanent jobs created on completion, per unit. */
+  jobs: number
+  ships?: number
+  readiness?: number
+  morale?: number
+  tech?: number
+  approval?: number
+  unrest?: number
+  /** Most units one order may contain. */
+  maxPerOrder: number
+  /** Needs a coastline. */
+  coastal?: boolean
+  /** Minimum GDP to have the industrial base for it at all. */
+  minGdpUsd?: number
+}
+
+const B = 1e9
+const M = 1e6
+
+export const PROJECTS: Record<ProjectType, ProjectDef> = {
+  factory: { type: 'factory', name: 'factory', plural: 'factories', unit: 'item', category: 'industry', costUsd: 400 * M, buildMonths: 18, gdpUsd: 160 * M, jobs: 1500, maxPerOrder: 500 },
+  railway: { type: 'railway', name: 'km of railway', plural: 'km of railway', unit: 'km', category: 'infrastructure', costUsd: 20 * M, buildMonths: 36, gdpUsd: 2 * M, jobs: 4, maxPerOrder: 10000 },
+  highway: { type: 'highway', name: 'km of highway', plural: 'km of highway', unit: 'km', category: 'infrastructure', costUsd: 10 * M, buildMonths: 24, gdpUsd: 1 * M, jobs: 2, maxPerOrder: 20000 },
+  port: { type: 'port', name: 'port', plural: 'ports', unit: 'item', category: 'infrastructure', costUsd: 2 * B, buildMonths: 36, gdpUsd: 250 * M, jobs: 3000, maxPerOrder: 20, coastal: true },
+  airport: { type: 'airport', name: 'airport', plural: 'airports', unit: 'item', category: 'infrastructure', costUsd: 3 * B, buildMonths: 36, gdpUsd: 300 * M, jobs: 4000, maxPerOrder: 20 },
+  power_plant: { type: 'power_plant', name: 'power plant', plural: 'power plants', unit: 'item', category: 'infrastructure', costUsd: 2.5 * B, buildMonths: 36, gdpUsd: 300 * M, jobs: 800, maxPerOrder: 50 },
+  infrastructure: { type: 'infrastructure', name: 'infrastructure package', plural: 'infrastructure packages', unit: 'item', category: 'infrastructure', costUsd: 1 * B, buildMonths: 24, gdpUsd: 120 * M, jobs: 1500, maxPerOrder: 2000 },
+  hospital: { type: 'hospital', name: 'hospital', plural: 'hospitals', unit: 'item', category: 'social', costUsd: 500 * M, buildMonths: 24, gdpUsd: 40 * M, jobs: 1500, approval: 0.3, unrest: -0.3, maxPerOrder: 200 },
+  school: { type: 'school', name: 'school', plural: 'schools', unit: 'item', category: 'social', costUsd: 50 * M, buildMonths: 12, gdpUsd: 4 * M, jobs: 60, approval: 0.02, unrest: -0.02, maxPerOrder: 5000 },
+  university: { type: 'university', name: 'university', plural: 'universities', unit: 'item', category: 'social', costUsd: 1 * B, buildMonths: 36, gdpUsd: 100 * M, jobs: 3000, approval: 0.3, tech: 0.2, maxPerOrder: 50 },
+  military_base: { type: 'military_base', name: 'military base', plural: 'military bases', unit: 'item', category: 'military', costUsd: 1 * B, buildMonths: 18, gdpUsd: 0, jobs: 2000, readiness: 1.5, morale: 1, maxPerOrder: 20 },
+  air_base: { type: 'air_base', name: 'air base', plural: 'air bases', unit: 'item', category: 'military', costUsd: 1.5 * B, buildMonths: 18, gdpUsd: 0, jobs: 2500, readiness: 1.5, morale: 1, maxPerOrder: 20 },
+  naval_base: { type: 'naval_base', name: 'naval base', plural: 'naval bases', unit: 'item', category: 'military', costUsd: 2 * B, buildMonths: 24, gdpUsd: 0, jobs: 3000, readiness: 1.5, morale: 1.5, maxPerOrder: 10, coastal: true },
+  aircraft_carrier: { type: 'aircraft_carrier', name: 'aircraft carrier', plural: 'aircraft carriers', unit: 'item', category: 'military', costUsd: 13 * B, buildMonths: 60, gdpUsd: 0, jobs: 5000, ships: 1, tech: 0.5, morale: 1, maxPerOrder: 4, coastal: true, minGdpUsd: 500 * B },
+  submarine: { type: 'submarine', name: 'submarine', plural: 'submarines', unit: 'item', category: 'military', costUsd: 3 * B, buildMonths: 36, gdpUsd: 0, jobs: 1000, ships: 1, tech: 0.2, maxPerOrder: 12, coastal: true, minGdpUsd: 100 * B },
+  destroyer: { type: 'destroyer', name: 'destroyer', plural: 'destroyers', unit: 'item', category: 'military', costUsd: 2 * B, buildMonths: 30, gdpUsd: 0, jobs: 800, ships: 1, tech: 0.1, maxPerOrder: 20, coastal: true, minGdpUsd: 50 * B },
+}
+
+/** Countries with no sea coast (geography, not game balance). */
+export const LANDLOCKED = new Set([
+  'AFG', 'AND', 'ARM', 'AUT', 'AZE', 'BDI', 'BFA', 'BLR', 'BOL', 'BTN', 'BWA', 'CAF', 'CHE', 'CZE', 'ETH', 'HUN', 'KAZ', 'KGZ', 'LAO', 'LIE', 'LSO', 'LUX',
+  'MDA', 'MKD', 'MLI', 'MNG', 'MWI', 'NER', 'NPL', 'PRY', 'RWA', 'SMR', 'SRB', 'SSD', 'SVK', 'SWZ', 'TCD', 'TJK', 'TKM', 'UGA', 'UZB', 'VAT', 'XKX', 'ZMB', 'ZWE',
+])
+
+export function ticksForMonths(months: number): number {
+  return Math.max(1, Math.round((months * 30.44) / TICK_DAYS))
+}
+
+export function projectLabel(def: ProjectDef, quantity: number): string {
+  if (def.unit === 'km') return `${quantity.toLocaleString()} ${def.name}`
+  if (quantity === 1) return `${/^[aeiou]/i.test(def.name) ? 'an' : 'a'} ${def.name}`
+  return `${quantity.toLocaleString()} ${def.plural}`
+}
+
+/** Why `entity` cannot order this project, or null if it can. */
+export function projectProblem(entity: WorldEntity, def: ProjectDef, quantity: number): string | null {
+  if (!Number.isFinite(quantity) || quantity < 1) return `Build how many ${def.plural}?`
+  if (quantity > def.maxPerOrder) return `${projectLabel(def, quantity)} is more than can be built in one program (at most ${def.maxPerOrder.toLocaleString()} at a time).`
+  if (def.coastal && LANDLOCKED.has(entity.id)) return `${entity.name} has no coastline, so it cannot build ${def.plural}.`
+  if (def.minGdpUsd && entity.economy.gdpUsd < def.minGdpUsd) return `${entity.name} lacks the shipyards and industrial base to build ${def.plural} (it needs an economy of at least $${(def.minGdpUsd / B).toFixed(0)}B).`
+  const cost = def.costUsd * quantity
+  if (entity.economy.treasuryUsd < cost) return `${projectLabel(def, quantity)} would cost $${(cost / B).toFixed(1)}B, but the treasury holds $${(entity.economy.treasuryUsd / B).toFixed(1)}B.`
+  return null
+}
+
+let seq = 0
+
+/** Orders a project: payment now, completion later. Returns it. */
+export function applyStartProject(entity: WorldEntity, type: ProjectType, quantity: number, turn: number, note: string | null = null): Project {
+  const def = PROJECTS[type]
+  const cost = def.costUsd * quantity
+  entity.economy.treasuryUsd -= cost
+  seq += 1
+  const project: Project = {
+    id: `PRJ-${entity.id}-${turn}-${seq}`,
+    type,
+    quantity,
+    costUsd: cost,
+    startTurn: turn,
+    completeTurn: turn + ticksForMonths(def.buildMonths),
+    status: 'in_progress',
+    note,
+  }
+  ;(entity.projects ??= []).push(project)
+  return project
+}
+
+/** Effects of a finished project. Exported so reports can preview them. */
+export function completionEffects(def: ProjectDef, quantity: number) {
+  return {
+    gdpUsd: def.gdpUsd * quantity,
+    jobs: def.jobs * quantity,
+    ships: (def.ships ?? 0) * quantity,
+    readiness: Math.min(15, (def.readiness ?? 0) * quantity),
+    morale: Math.min(10, (def.morale ?? 0) * quantity),
+    tech: Math.min(10, (def.tech ?? 0) * quantity),
+    approval: Math.max(-10, Math.min(10, (def.approval ?? 0) * quantity)),
+    unrest: Math.max(-10, Math.min(10, (def.unrest ?? 0) * quantity)),
+  }
+}
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+
+function completeProject(state: WorldState, entity: WorldEntity, project: Project, turn: number): void {
+  const def = PROJECTS[project.type]
+  const fx = completionEffects(def, project.quantity)
+  const e = entity.economy
+  e.gdpUsd += fx.gdpUsd
+  if (fx.jobs > 0 && entity.population.total > 0) {
+    const labourForce = entity.population.total * 0.5
+    e.unemploymentRatePct = clamp(e.unemploymentRatePct - (fx.jobs / labourForce) * 100, 0.5, 100)
+  }
+  e.gdpPerCapitaUsd = entity.population.total > 0 ? e.gdpUsd / entity.population.total : 0
+  entity.military.equipment.ships += fx.ships
+  entity.military.mobilizationLevel = clamp(entity.military.mobilizationLevel + fx.readiness, 0, 100)
+  entity.military.morale = clamp(entity.military.morale + fx.morale, 0, 100)
+  entity.military.techLevel = clamp(entity.military.techLevel + fx.tech, 0, 100)
+  const ruling = entity.parties.find((p) => p.ruling)
+  if (ruling && fx.approval) ruling.approval = clamp(ruling.approval + fx.approval, 0, 100)
+  if (fx.unrest) entity.population.unrest = clamp(entity.population.unrest + fx.unrest, 0, 100)
+  project.status = 'completed'
+  const built = (entity.built ??= {})
+  built[project.type] = (built[project.type] ?? 0) + project.quantity
+
+  // Only notable completions make the world news.
+  const notable = entity.isPlayerControlled || project.costUsd >= 5 * B
+  if (notable) {
+    const what = projectLabel(def, project.quantity)
+    const effects = [
+      fx.gdpUsd > 0 && `adding about $${(fx.gdpUsd / B).toFixed(1)}B a year to the economy`,
+      fx.jobs > 0 && `${fx.jobs.toLocaleString()} permanent jobs`,
+      fx.ships > 0 && `${fx.ships} new ${fx.ships === 1 ? 'vessel' : 'vessels'} for the navy`,
+    ].filter(Boolean)
+    pushNews(state, turn, `${entity.name} Completes ${what[0].toUpperCase()}${what.slice(1)}`, `Construction of ${what} ordered by the government of ${entity.name} has been completed${effects.length ? `, ${effects.join(', ')}` : ''}.`, [entity.id], {
+      category: def.category === 'military' ? 'military' : 'economy',
+      importance: project.costUsd >= 20 * B ? 'major' : 'minor',
+    })
+  }
+}
+
+/** Each tick: finish whatever is due, and keep the completed list short. */
+export function advanceProjects(state: WorldState, entity: WorldEntity, turn: number): void {
+  const list = entity.projects
+  if (!list?.length) return
+  for (const p of list) if (p.status === 'in_progress' && p.completeTurn <= turn) completeProject(state, entity, p, turn)
+  const done = list.filter((p) => p.status !== 'in_progress')
+  if (done.length > 30) entity.projects = [...list.filter((p) => p.status === 'in_progress'), ...done.slice(-30)]
+}
+
+/** Cancelling refunds half of the cost; the rest is already spent. */
+export function applyCancelProject(entity: WorldEntity, projectId: string): Project | null {
+  const p = entity.projects?.find((x) => x.id === projectId && x.status === 'in_progress')
+  if (!p) return null
+  p.status = 'cancelled'
+  entity.economy.treasuryUsd += p.costUsd * 0.5
+  return p
+}
+
+/** 0..1 progress of an in-progress project. */
+export function projectProgress(p: Project, turn: number): number {
+  if (p.status !== 'in_progress') return 1
+  return Math.min(1, Math.max(0, (turn - p.startTurn) / Math.max(1, p.completeTurn - p.startTurn)))
+}

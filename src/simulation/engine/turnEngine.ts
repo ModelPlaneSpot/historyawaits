@@ -6,6 +6,7 @@ import { advanceDiplomacy } from '../modules/diplomacy'
 import { advanceGovernment } from '../modules/government'
 import { applyRevokeEmergency } from '../modules/nationalActions'
 import { pushNews } from '../modules/news'
+import { advanceProjects } from '../modules/projects'
 import { advanceWars } from '../modules/war'
 import { runIgpt } from '@/igpt/igpt'
 import { considerCivilWar } from '../modules/civilWar'
@@ -42,6 +43,7 @@ export function advanceTurn(state: WorldState, rng: () => number = Math.random):
       advanceDiplomacy(draft, entity)
       advanceGovernment(draft, entity, nextTurn, rng)
       considerCivilWar(draft, entity, nextTurn, rng)
+      advanceProjects(draft, entity, nextTurn)
       if (entity.emergency?.untilTurn != null && entity.emergency.untilTurn <= nextTurn) {
         const kind = entity.emergency.kind
         applyRevokeEmergency(draft, entity)
