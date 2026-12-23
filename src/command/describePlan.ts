@@ -5,8 +5,15 @@ function nameOf(worldState: WorldState, id: string | null): string {
   return worldState.entities[id]?.name ?? worldState.regions[id]?.name ?? worldState.organizations[id]?.name ?? id
 }
 
+/** Is `a` already at war with `b`? (Attacking an enemy launches an offensive.) */
+function atWarWith(ws: WorldState, a: string, b: string | null): boolean {
+  if (!b) return false
+  return Object.values(ws.wars).some((w) => w.active && ((w.attackerIds.includes(a) && w.defenderIds.includes(b)) || (w.attackerIds.includes(b) && w.defenderIds.includes(a))))
+}
+
 const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> = {
-  declare_war: (a, ws) => `Declare war on ${nameOf(ws, a.target)}`,
+  declare_war: (a, ws) => (atWarWith(ws, a.actor, a.target) ? `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)` : `Declare war on ${nameOf(ws, a.target)}${a.percent ? ` and attack with ${a.percent}% of the armed forces` : ''}`),
+  launch_offensive: (a, ws) => `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)`,
   propose_peace: (a, ws) => `Propose peace with ${nameOf(ws, a.target)}`,
   mobilize: (a) => `Mobilize ${a.quantity?.toLocaleString() ?? 'additional'} troops`,
   demobilize: (a) => `Demobilize ${a.quantity?.toLocaleString() ?? ''} troops`,

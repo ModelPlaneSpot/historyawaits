@@ -332,6 +332,26 @@ const RULES: Rule[] = [
     build: () => ok({ action: 'end_turn' }),
   },
 
+  // --- Offensives with a share of the armed forces ---
+  {
+    pattern: /(?:send|commit|use|throw|deploy|order)\s+([\d.]+)\s*percent\s+of\s+(?:our\s+|the\s+|my\s+)?(?:troops|forces|army|armed\s+forces|military|soldiers)\s+(?:to\s+)?(?:attack|invade|fight|against|into|on)\s+(.+?)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveWarTarget(m[2], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'declare_war', target: r.target, percent: Number(m[1]) }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:attack|invade|strike|launch\s+(?:an?\s+)?(?:offensive|attack|invasion)\s+(?:against|on|into))\s+(.+?)\s+(?:with|using)\s+([\d.]+)\s*percent\s+of\s+(?:our\s+|the\s+|my\s+)?(?:troops|forces|army|armed\s+forces|military|soldiers)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveWarTarget(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'declare_war', target: r.target, percent: Number(m[2]) }, r.fuzzy)
+    },
+  },
+
   // --- Social policies ---
   {
     pattern: /^(?:repeal|abolish|end|scrap|dismantle|revoke|cancel|roll\s+back)\s+(.+)$/i,

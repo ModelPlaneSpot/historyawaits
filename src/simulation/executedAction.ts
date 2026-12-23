@@ -10,6 +10,7 @@ import { formatGameDate } from './gameDate'
 
 export const ACTION_CATEGORY: Record<ActionType, ExecutedAction['category']> = {
   declare_war: 'military',
+  launch_offensive: 'military',
   propose_peace: 'diplomacy',
   mobilize: 'military',
   demobilize: 'military',

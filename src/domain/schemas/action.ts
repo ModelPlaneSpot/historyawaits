@@ -4,6 +4,7 @@ import { UnitType } from './common'
 export const ActionType = z.enum([
   // Military
   'declare_war',
+  'launch_offensive',
   'propose_peace',
   'mobilize',
   'demobilize',

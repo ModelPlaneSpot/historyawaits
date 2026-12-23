@@ -290,6 +290,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   submitCommand: async (text: string) => {
     const { worldState, selectedRegionId, lastEntityId, lastRegionId } = get()
     if (!worldState || get().busy) return
+    const reply = text.trim().toLowerCase().replace(/[.!]+$/, '')
+    if (/^(?:yes|y|yeah|yep|confirm|ok|okay|do it|go ahead|proceed)$/.test(reply) || /^(?:no|n|nope|cancel|stop|never mind|nevermind)$/.test(reply)) {
+      const yes = !/^(?:no|n|nope|cancel|stop|never mind|nevermind)$/.test(reply)
+      if (get().pendingCommand) return yes ? get().confirmPendingCommand() : get().cancelPendingCommand()
+      set((s) => ({
+        log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text }), makeLogEntry({ turn: worldState.turn, kind: 'system', text: 'There is nothing waiting for confirmation -- give an order, e.g. "mobilize 50,000 troops".' })],
+      }))
+      return
+    }
     // Locked from the moment the order is sent, so it can't be sent twice.
     set((s) => ({ log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text })], pendingCommand: null, busy: true }))
 

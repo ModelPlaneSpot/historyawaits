@@ -9,6 +9,42 @@ import { WEEK_FRACTION } from '../gameDate'
 
 export const DEFENDER_ADVANTAGE = 1.5
 
+/** Wars move in phases: at most one region changes hands per phase, so even
+ *  an overwhelming attacker takes a country a few regions at a time. */
+export const CAPTURE_PHASE_TICKS = 5 // 15 days
+/** An offensive tightens the phases (more pressure, more often). */
+export const OFFENSIVE_PHASE_TICKS = 3 // 9 days
+export const OFFENSIVE_TICKS = 20 // 60 days
+/** Capitulation: the defender gives up once the attacker holds this share of
+ *  the contested regions and clearly has the upper hand. */
+const CAPITULATION_SHARE = 0.6
+const CAPITULATION_SCORE = 70
+
+/** Strength multiplier for a side whose member is running an offensive. */
+function offensiveBoost(war: War, sideIds: string[], turn: number): number {
+  const o = war.offensive
+  if (!o || o.untilTurn < turn || !sideIds.includes(o.byId)) return 1
+  return 1 + 0.6 * (o.commitmentPct / 100)
+}
+
+/** Share of the contested regions held by the attackers. */
+export function attackerHeldShare(state: WorldState, war: War): number {
+  if (war.contestedRegionIds.length === 0) return 0
+  const held = war.contestedRegionIds.filter((id) => war.attackerIds.includes(state.regions[id]?.controllerId ?? '')).length
+  return held / war.contestedRegionIds.length
+}
+
+/** Launches (or reinforces) an offensive by `byId` in `war`. */
+export function applyLaunchOffensive(state: WorldState, war: War, byId: string, commitmentPct: number, objectiveRegionIds: string[], turn: number): void {
+  const e = state.entities[byId]
+  const pct = Math.max(10, Math.min(100, commitmentPct))
+  war.offensive = { byId, sinceTurn: turn, untilTurn: turn + OFFENSIVE_TICKS, commitmentPct: pct, objectiveRegionIds }
+  if (e) {
+    e.military.mobilizationLevel = Math.max(e.military.mobilizationLevel, Math.min(100, 50 + pct / 2))
+    e.military.morale = Math.min(100, e.military.morale + 2)
+  }
+}
+
 /** Declares war and links it to a persistent story -- either upgrading an
  *  already-developing story (e.g. a diplomatic_crisis that escalated all the
  *  way to war) if `existingStoryId` is given, or starting a fresh one. */
@@ -136,9 +172,9 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
   let partners: Map<string, Set<string>> | null = null
   for (const war of Object.values(state.wars)) {
     if (!war.active) continue
-    const attackerStrength = sumStrength(state, war.attackerIds)
+    const attackerStrength = sumStrength(state, war.attackerIds) * offensiveBoost(war, war.attackerIds, turn)
     // Defenders fight from prepared positions on home ground.
-    const defenderStrength = sumStrength(state, war.defenderIds) * DEFENDER_ADVANTAGE
+    const defenderStrength = sumStrength(state, war.defenderIds) * DEFENDER_ADVANTAGE * offensiveBoost(war, war.defenderIds, turn)
     const total = attackerStrength + defenderStrength
     if (total <= 0) continue
     const balance = (attackerStrength - defenderStrength) / total // -1..1
@@ -151,7 +187,20 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
     considerAllyDrawIn(state, war, partners, turn, rng)
     updateWarLevel(war)
 
-    if (attackerControlsAllContested(state, war) || war.warScore >= 90) {
+    if (war.offensive && war.offensive.untilTurn < turn) {
+      const by = state.entities[war.offensive.byId]
+      reportWarEvent(state, war, turn, {
+        headline: `${by?.name ?? war.offensive.byId}'s Offensive Winds Down`,
+        body: `The offensive launched by ${by?.name ?? war.offensive.byId} has run its course; the front settles into a slower phase.`,
+        category: 'war',
+        importance: 'minor',
+      })
+      war.offensive = null
+    }
+
+    // No instant victories: the defender capitulates only once the attacker
+    // actually holds most of the contested territory and has the upper hand.
+    if (attackerControlsAllContested(state, war) || (war.warScore >= CAPITULATION_SCORE && attackerHeldShare(state, war) >= CAPITULATION_SHARE)) {
       resolveWar(state, war, war.attackerIds[0], turn)
     } else if (war.warScore <= -90) {
       resolveWar(state, war, war.defenderIds[0], turn)
@@ -172,6 +221,9 @@ function attackerControlsAllContested(state: WorldState, war: War): boolean {
  *  the whole war resolving in one instant flip at a score threshold. */
 function advanceFrontline(state: WorldState, war: War, balance: number, turn: number, rng: () => number): void {
   if (war.contestedRegionIds.length === 0) return
+  const offensiveOn = !!war.offensive && war.offensive.untilTurn >= turn
+  const phase = offensiveOn ? OFFENSIVE_PHASE_TICKS : CAPTURE_PHASE_TICKS
+  if (war.lastCaptureTurn !== undefined && turn - war.lastCaptureTurn < phase) return
   const leadingSide = balance > 0 ? war.attackerIds : war.defenderIds
   const losingSide = balance > 0 ? war.defenderIds : war.attackerIds
   const flippable = war.contestedRegionIds.filter((id) => {
@@ -180,15 +232,32 @@ function advanceFrontline(state: WorldState, war: War, balance: number, turn: nu
   })
   if (flippable.length === 0) return
 
-  const flipChance = Math.min(0.5, Math.abs(balance) * 0.4) * WEEK_FRACTION
+  // Once a phase is due, the stronger side has a fair chance to take ground;
+  // overwhelming strength makes it near certain -- but still one region.
+  const flipChance = Math.min(0.85, 0.15 + Math.abs(balance) * 0.9)
   if (rng() >= flipChance) return
 
-  const regionId = flippable[Math.floor(rng() * flippable.length)]
+  // An offensive goes for its objectives first.
+  const o = offensiveOn ? war.offensive : null
+  const preferred = o && leadingSide.includes(o.byId) ? flippable.filter((id) => o.objectiveRegionIds.includes(id)) : []
+  const pool = preferred.length ? preferred : flippable
+  const regionId = pool[Math.floor(rng() * pool.length)]
   const region = state.regions[regionId]
   const winnerId = leadingSide[0]
   const winner = state.entities[winnerId]
   const recaptured = region.countryId === winnerId
   transferRegion(state, regionId, winnerId)
+  war.lastCaptureTurn = turn
+  if (o) {
+    o.objectiveRegionIds = o.objectiveRegionIds.filter((id) => id !== regionId)
+    // Taking ground costs the attacking side men and machines.
+    const by = state.entities[o.byId]
+    if (by && leadingSide.includes(o.byId)) {
+      const loss = o.commitmentPct / 100
+      by.military.personnelActive = Math.max(0, Math.round(by.military.personnelActive * (1 - 0.004 * loss)))
+      by.military.equipment.tanks = Math.max(0, Math.round(by.military.equipment.tanks * (1 - 0.01 * loss)))
+    }
+  }
   reportWarEvent(state, war, turn, {
     headline: recaptured ? `${winner?.name ?? winnerId} Recaptures ${region.name}` : `${winner?.name ?? winnerId} Captures ${region.name}`,
     body: `${winner?.name ?? winnerId} has ${recaptured ? 'recaptured' : 'captured'} ${region.name} on the front line.`,
