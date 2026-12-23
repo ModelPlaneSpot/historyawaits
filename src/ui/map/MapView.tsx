@@ -158,7 +158,8 @@ export function MapView({
   const [admin1, setAdmin1] = useState<Admin1Feature[] | null>(null)
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity)
   const [size, setSize] = useState({ width: 960, height: 540 })
-  const [hoverName, setHoverName] = useState<string | null>(null)
+  /** What's under the cursor: a province/region (with its controller) or a whole country. */
+  const [hover, setHover] = useState<{ region: string | null; entityId: string | null } | null>(null)
   const [highlightRegionId, setHighlightRegionId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -510,8 +511,7 @@ export function MapView({
           const resolved = resolveRegionHit(hit.feature)
           if (!resolved) continue
           const regionName = worldState.regions[hit.regionId]?.name ?? hit.feature.properties.name
-          const name = worldState.entities[resolved.entityId]?.name
-          setHoverName(name ? `${regionName} (${name})` : regionName)
+          setHover({ region: regionName, entityId: resolved.entityId })
           return
         }
       }
@@ -520,12 +520,12 @@ export function MapView({
       const hits = entitySpatialIndex.search({ minX: x, minY: y, maxX: x, maxY: y })
       for (const hit of hits) {
         if (pointInFeature(x, y, hit.feature, projection)) {
-          setHoverName(worldState.entities[hit.entityId]?.name ?? null)
+          setHover({ region: null, entityId: hit.entityId })
           return
         }
       }
     }
-    setHoverName(null)
+    setHover(null)
   }
 
   return (
@@ -534,9 +534,9 @@ export function MapView({
         ref={canvasRef}
         onClick={handleClick}
         onMouseMove={handleMouseMove}
-        onMouseLeave={() => setHoverName(null)}
+        onMouseLeave={() => setHover(null)}
       />
-      {hoverName && <div className="map-hover-label">{hoverName}</div>}
+      <MapInfoBox worldState={worldState} selectedEntityId={selectedEntityId} selectedRegionId={selectedRegionId} hover={hover} />
       {!admin0 && <div className="map-loading">Loading world map...</div>}
       <MapLegend />
     </div>
@@ -574,4 +574,45 @@ function ringContains(ring: number[][], [px, py]: [number, number]): boolean {
     if (intersect) inside = !inside
   }
   return inside
+}
+
+/** Top-left map box: what is selected (drives the side panel) and, separately,
+ *  what the cursor is over, so a hovered province is never mistaken for the
+ *  selection. */
+function MapInfoBox({
+  worldState,
+  selectedEntityId,
+  selectedRegionId,
+  hover,
+}: {
+  worldState: WorldState
+  selectedEntityId: string | null
+  selectedRegionId: string | null
+  hover: { region: string | null; entityId: string | null } | null
+}) {
+  const selected = selectedEntityId ? worldState.entities[selectedEntityId] : null
+  const selectedRegion = selectedRegionId ? worldState.regions[selectedRegionId] : null
+  const hovered = hover?.entityId ? worldState.entities[hover.entityId] : null
+  if (!selected && !hover) return null
+  const hoverText = hover ? [hover.region, hovered?.name].filter(Boolean).join(', ') : null
+  return (
+    <div className="map-info">
+      {selected && (
+        <div className="map-info-row">
+          <span className="map-info-label">Selected</span>
+          <span className="map-info-value">
+            <span className={`fi fi-${selected.flagCode}`} /> {selectedRegion ? `${selectedRegion.name}, ${selected.name}` : selected.name}
+          </span>
+        </div>
+      )}
+      {hoverText && (
+        <div className="map-info-row hover">
+          <span className="map-info-label">Hovering</span>
+          <span className="map-info-value">
+            {hovered && <span className={`fi fi-${hovered.flagCode}`} />} {hoverText}
+          </span>
+        </div>
+      )}
+    </div>
+  )
 }

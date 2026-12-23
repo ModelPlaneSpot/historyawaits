@@ -252,15 +252,48 @@ h3 {
   cursor: grab;
 }
 .map-loading,
-.map-hover-label {
+.map-info {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
-  background: rgba(12, 20, 24, 0.85);
-  padding: 0.3rem 0.6rem;
-  border-radius: 4px;
+  max-width: calc(100% - 1.2rem);
+  display: grid;
+  gap: 0.2rem;
+  background: rgba(12, 20, 24, 0.88);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
   font-size: 0.85rem;
   pointer-events: none;
+}
+.map-info-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.map-info-label {
+  width: 4.6rem;
+  flex-shrink: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+}
+.map-info-row.hover .map-info-label {
+  color: var(--text-dim);
+}
+.map-info-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-info-row.selected .map-info-value,
+.map-info-row:first-child .map-info-value {
+  font-weight: 600;
+}
+.map-info-row.hover .map-info-value {
+  font-weight: 400;
 }
 
 .side-panel {
