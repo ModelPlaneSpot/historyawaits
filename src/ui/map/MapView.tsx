@@ -6,14 +6,10 @@ import 'd3-transition'
 import { feature } from 'topojson-client'
 import type { Topology, GeometryCollection } from 'topojson-specification'
 import RBush, { type BBox } from 'rbush'
-import geoIndex from '@/data/generated/geoIndex.json'
 import type { WorldState } from '@/domain/schemas'
 import { MapLegend } from './MapLegend'
+import { resolveEntityIdForAdmin0, type Admin0Feature } from './geoLookup'
 
-interface Admin0Feature extends GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> {
-  id?: string | number
-  properties: { name: string }
-}
 interface Admin1Feature extends GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> {
   properties: { id: string; name: string; countryIso3: string; countryIso2: string; regionType: string }
 }
@@ -37,14 +33,7 @@ const ADMIN1_COUNTRY_ALIASES: Record<string, string> = { KOS: 'XKX', SDS: 'SSD' 
  *  them, so they are dropped. */
 const DROPPED_ADMIN1_COUNTRIES = new Set(['PSX'])
 
-const CCN3_TO_ENTITY: Record<string, string> = geoIndex.byCcn3
-const NAME_TO_ENTITY: Record<string, string> = geoIndex.byName
 
-function resolveEntityIdForAdmin0(f: Admin0Feature): string | null {
-  if (f.id !== undefined && CCN3_TO_ENTITY[String(f.id)]) return CCN3_TO_ENTITY[String(f.id)]
-  if (NAME_TO_ENTITY[f.properties.name]) return NAME_TO_ENTITY[f.properties.name]
-  return null
-}
 
 /** Must use the same projected path generator as rendering -- bounds computed
  *  in unprojected lon/lat space would be incomparable with the pixel-space

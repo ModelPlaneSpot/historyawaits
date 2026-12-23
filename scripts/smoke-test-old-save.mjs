@@ -11,8 +11,8 @@ page.on('pageerror', (e) => errors.push(String(e)))
 
 await page.goto(baseUrl)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-await page.click('text=United States')
-await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
+await page.dblclick('.entity-picker-row:has-text("United States")')
+await page.waitForSelector('.top-bar', { timeout: 20000 })
 
 // Rewrite the world into the old format (generated names, no titles) and save it.
 await page.evaluate(async () => {
@@ -29,8 +29,8 @@ await page.evaluate(async () => {
 })
 await page.reload()
 await page.waitForSelector('text=Old-format save', { timeout: 20000 })
-await page.click('text=Old-format save')
-await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
+await page.click('.save-card:has-text("Old-format save") button:has-text("Load game")')
+await page.waitForSelector('.top-bar', { timeout: 20000 })
 await page.evaluate(() => window.__gameStore.getState().selectEntity('DEU'))
 await page.waitForTimeout(1500)
 const text = (await page.textContent('.side-panel')) ?? ''

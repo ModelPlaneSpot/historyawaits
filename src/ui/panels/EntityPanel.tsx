@@ -5,45 +5,17 @@ import { FACT_SOURCES, useLocalFacts, type CountryFacts } from '@/data/localFact
 import { UNIT_COST_USD } from '@/simulation/modules/military'
 import { formatGameDate, GAME_START_DATE, turnToDate } from '@/simulation/gameDate'
 import { FactRow } from './FactRow'
+import { fmtCompact, fmtUsd, GOVERNMENT_LABELS, ROLE_LABELS } from '../labels'
 import { parseBranches, partySupport } from './countryPanelData'
 
-function fmtUsd(n: number): string {
-  const sign = n < 0 ? '-' : ''
-  const a = Math.abs(n)
-  if (a >= 1e12) return `${sign}$${(a / 1e12).toFixed(2)}T`
-  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(1)}B`
-  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`
-  return `${sign}$${Math.round(a).toLocaleString()}`
-}
 function fmtNum(n: number): string {
   return Math.round(n).toLocaleString()
-}
-function fmtCompact(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`
-  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`
-  return String(Math.round(n))
 }
 function pct(n: number, digits = 1): string {
   return `${n.toFixed(digits)}%`
 }
 
-const GOVERNMENT_LABELS: Record<WorldEntity['government']['type'], string> = {
-  democracy: 'Democracy',
-  authoritarian: 'Authoritarian',
-  monarchy: 'Monarchy',
-  theocracy: 'Theocracy',
-  military_junta: 'Military junta',
-  communist_state: 'Communist state',
-  failed_state: 'Failed state',
-}
 
-const ROLE_LABELS: Record<PowerRole, string> = {
-  power: 'Holds power',
-  shared: 'Shares power',
-  mostly_ceremonial: 'Mostly ceremonial',
-  ceremonial: 'Ceremonial',
-}
 
 /** The country profile: headline figures, then leadership, economy,
  *  military, and population & society. Live numbers come from the

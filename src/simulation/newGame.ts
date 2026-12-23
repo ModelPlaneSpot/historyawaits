@@ -48,9 +48,29 @@ export function createNewGame(playerEntityId: string): WorldState {
   return WorldState.parse(state)
 }
 
-export function listPlayableEntities(): { id: string; name: string; kind: WorldEntity['kind']; flagCode: string; mapColor: string }[] {
+export const CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'] as const
+export type Continent = (typeof CONTINENTS)[number]
+
+/** Entities whose source data has no UN region (partially recognized states). */
+const CONTINENT_OVERRIDES: Record<string, Continent> = { TWN: 'Asia', XKX: 'Europe', CYN: 'Europe', SOL: 'Africa' }
+
+/** Continent from the country database's region/subregion; the Americas
+ *  split into South America and North America (incl. Central America and
+ *  the Caribbean). */
+export function continentOf(e: { id: string; region?: string; subregion?: string }): Continent | null {
+  if (CONTINENT_OVERRIDES[e.id]) return CONTINENT_OVERRIDES[e.id]
+  if (e.region === 'Americas') return e.subregion === 'South America' ? 'South America' : 'North America'
+  return (CONTINENTS as readonly string[]).includes(e.region ?? '') ? (e.region as Continent) : null
+}
+
+export function listPlayableEntities(): { id: string; name: string; kind: WorldEntity['kind']; flagCode: string; mapColor: string; continent: Continent | null }[] {
   const entities = entitiesData as unknown as Record<string, WorldEntity>
   return Object.values(entities)
-    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, flagCode: e.flagCode, mapColor: e.mapColor }))
+    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, flagCode: e.flagCode, mapColor: e.mapColor, continent: continentOf(e) }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** A country exactly as it starts a new game (from the country database). */
+export function getStartingEntity(id: string): WorldEntity | null {
+  return (entitiesData as unknown as Record<string, WorldEntity>)[id] ?? null
 }

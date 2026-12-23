@@ -16,8 +16,8 @@ for (const name of ['Palestinian Authority', 'Western Sahara']) {
   await page.fill('input[placeholder*="Search countries"]', name)
   await page.waitForTimeout(200)
   const row = (await page.textContent(`.entity-picker-row:has-text("${name}")`)) ?? ''
-  await page.click(`.entity-picker-row:has-text("${name}")`)
-  await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
+  await page.dblclick(`.entity-picker-row:has-text("${name}")`)
+  await page.waitForSelector('.top-bar', { timeout: 20000 })
   const title = (await page.textContent('.entity-title')) ?? ''
   await page.click('.top-bar button:has-text("IGPT")')
   await page.waitForSelector('.igpt-panel', { timeout: 10000 })

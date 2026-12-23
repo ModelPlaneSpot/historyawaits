@@ -13,7 +13,7 @@ page.on('pageerror', (e) => errors.push(String(e)))
 fs.mkdirSync('.smoke-screens', { recursive: true })
 await page.goto(baseUrl)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-await page.click('text=United States')
+await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })
 await page.waitForTimeout(2500) // map geometry
 

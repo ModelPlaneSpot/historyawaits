@@ -19,8 +19,8 @@ async function run(cmd) {
 
 await page.goto(baseUrl, { waitUntil: 'networkidle' })
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-await page.click('text=United States')
-await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
+await page.dblclick('.entity-picker-row:has-text("United States")')
+await page.waitForSelector('.top-bar', { timeout: 20000 })
 
 console.log('--- individual stress-test commands ---')
 await run('declare war on Iran')
@@ -44,8 +44,8 @@ await run('mobilize 200000 troops, move them to the northern border, increase mi
 console.log('--- region-targeted commands (Israel / Gaza-West Bank) ---')
 await page.click('button:has-text("Menu")')
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-await page.click('text=Israel')
-await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
+await page.dblclick('.entity-picker-row:has-text("Israel")')
+await page.waitForSelector('.top-bar', { timeout: 20000 })
 await run('annex Gaza')
 await run('withdraw troops from Gaza')
 

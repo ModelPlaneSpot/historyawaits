@@ -13,8 +13,8 @@ fs.mkdirSync('.smoke-screens', { recursive: true })
 
 await page.goto(baseUrl)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-await page.click('text=United States')
-await page.waitForSelector('text=January 1, 2026', { timeout: 20000 })
+await page.dblclick('.entity-picker-row:has-text("United States")')
+await page.waitForSelector('.top-bar', { timeout: 20000 })
 
 let failed = false
 // [label, region name, owner, text that must appear]

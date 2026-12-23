@@ -12,7 +12,7 @@ for (const width of WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
   await page.goto(baseUrl)
   await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-  await page.click('text=United States')
+  await page.dblclick('.entity-picker-row:has-text("United States")')
   await page.waitForSelector('.top-bar', { timeout: 20000 })
   await page.waitForTimeout(500)
   const controls = await page.$$eval('.top-bar button, .top-bar select', (els) =>
@@ -36,7 +36,7 @@ for (const width of WIDTHS) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 900 } })
   await page.goto(baseUrl)
   await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
-  await page.click('text=United States')
+  await page.dblclick('.entity-picker-row:has-text("United States")')
   await page.waitForSelector('.top-bar', { timeout: 20000 })
   await page.click('.topbar-more > button')
   await page.waitForSelector('.topbar-menu', { timeout: 5000 })
