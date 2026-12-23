@@ -56,7 +56,30 @@ export interface MapViewProps {
   onSelectRegion: (id: string, entityId: string) => void
   focusTarget?: FocusTarget | null
   focusNonce?: number
+  /** Automatic camera tour over the countries involved in an order. */
+  cameraTour?: CameraTour | null
+  cameraTourNonce?: number
+  /** Called when the player drags/zooms the map themselves (cancels a tour). */
+  onUserCamera?: () => void
 }
+
+export type HighlightRole = 'player' | 'target' | 'ally' | 'hostile' | 'event'
+export interface CameraTour {
+  ids: string[]
+  roles: Record<string, HighlightRole>
+}
+
+const ROLE_COLORS: Record<HighlightRole, string> = {
+  player: '#e2b23c',
+  target: '#5aa9e6',
+  ally: '#3f9e6d',
+  hostile: '#e05a4a',
+  event: '#b48ead',
+}
+/** Camera tour pacing: fly to each country, pause, then frame them all. */
+const TOUR_FLIGHT_MS = 850
+const TOUR_PAUSE_MS = 450
+const TOUR_HIGHLIGHT_LINGER_MS = 2500
 
 const UNKNOWN_COLOR = '#1c262b'
 const PLAYER_OUTLINE = '#e2b23c'
@@ -139,6 +162,9 @@ export function MapView({
   onSelectRegion,
   focusTarget = null,
   focusNonce = 0,
+  cameraTour = null,
+  cameraTourNonce = 0,
+  onUserCamera,
 }: MapViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -146,6 +172,13 @@ export function MapView({
   const [admin0, setAdmin0] = useState<Admin0Feature[] | null>(null)
   const [admin1, setAdmin1] = useState<Admin1Feature[] | null>(null)
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity)
+  /** Countries outlined by role during (and briefly after) a camera tour. */
+  const [tourHighlights, setTourHighlights] = useState<Record<string, HighlightRole> | null>(null)
+  const tourTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const onUserCameraRef = useRef(onUserCamera)
+  useEffect(() => {
+    onUserCameraRef.current = onUserCamera
+  }, [onUserCamera])
   const [size, setSize] = useState({ width: 960, height: 540 })
   /** What's under the cursor: a province/region (with its controller) or a whole country. */
   const [hover, setHover] = useState<{ region: string | null; entityId: string | null } | null>(null)
@@ -319,6 +352,17 @@ export function MapView({
         ctx.stroke()
       }
 
+      const role = tourHighlights?.[controllerId]
+      if (role) {
+        ctx.save()
+        ctx.lineWidth = 2.4 / k
+        ctx.strokeStyle = ROLE_COLORS[role]
+        ctx.shadowColor = ROLE_COLORS[role]
+        ctx.shadowBlur = 8 / k
+        ctx.stroke()
+        ctx.restore()
+      }
+
       if (region?.id === selectedRegionId) {
         ctx.lineWidth = 2.2 / k
         ctx.strokeStyle = SELECTED_REGION_OUTLINE
@@ -364,13 +408,21 @@ export function MapView({
     }
 
     ctx.restore()
-  }, [admin0, admin1ById, admin0FallbackIds, path, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId])
+  }, [admin0, admin1ById, admin0FallbackIds, path, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const zoomBehavior = d3zoom<HTMLCanvasElement, unknown>()
       .scaleExtent([1, 60])
+      .on('start', (event) => {
+        // A real drag/wheel/pinch (not our own animated transform) takes over the camera.
+        if (event.sourceEvent) {
+          for (const t of tourTimers.current) clearTimeout(t)
+          tourTimers.current = []
+          onUserCameraRef.current?.()
+        }
+      })
       .on('zoom', (event) => setTransform(event.transform))
     zoomBehaviorRef.current = zoomBehavior
     select(canvas).call(zoomBehavior)
@@ -379,59 +431,115 @@ export function MapView({
     }
   }, [])
 
+  /** Projected bounds of a whole country: all its regions (or its admin-0
+   *  outline). Pieces more than ~a third of the map away from the country's
+   *  own centre (e.g. Russia's Chukotka across the date line) are left out so
+   *  the camera frames the country rather than the whole planet. */
+  function entityBounds(entityId: string): [[number, number], [number, number]] | null {
+    const entity = worldState.entities[entityId]
+    if (!entity || !admin0) return null
+    const features: GeoJSON.Feature[] = []
+    for (const rid of entity.territoryRegionIds) {
+      const f = admin1ById.get(rid)
+      if (f) features.push(f)
+    }
+    if (features.length === 0) {
+      const f = admin0.find((x) => resolveEntityIdForAdmin0(x) === entityId)
+      if (f) features.push(f)
+    }
+    if (features.length === 0) return null
+    const home = projection([entity.latlng[1], entity.latlng[0]])
+    const maxDx = size.width * 0.33
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const f of features) {
+      const [[fx0, fy0], [fx1, fy1]] = path.bounds(f as never)
+      if (!Number.isFinite(fx0)) continue
+      if (home && Math.abs((fx0 + fx1) / 2 - home[0]) > maxDx && features.length > 1) continue
+      x0 = Math.min(x0, fx0)
+      y0 = Math.min(y0, fy0)
+      x1 = Math.max(x1, fx1)
+      y1 = Math.max(y1, fy1)
+    }
+    return Number.isFinite(x0) ? [[x0, y0], [x1, y1]] : null
+  }
+
+  function fitTransform([[x0, y0], [x1, y1]]: [[number, number], [number, number]], fill = 0.5, maxScale = 24): ZoomTransform {
+    const w = Math.max(1, x1 - x0)
+    const h = Math.max(1, y1 - y0)
+    const scale = Math.min(maxScale, Math.max(1.2, fill * Math.min(size.width / w, size.height / h)))
+    return zoomIdentity.translate(size.width / 2 - (scale * (x0 + x1)) / 2, size.height / 2 - (scale * (y0 + y1)) / 2).scale(scale)
+  }
+
+  function flyTo(t: ZoomTransform, ms: number) {
+    const canvas = canvasRef.current
+    const zoomBehavior = zoomBehaviorRef.current
+    if (!canvas || !zoomBehavior) return
+    select(canvas).interrupt().transition().duration(ms).call(zoomBehavior.transform, t)
+  }
+
+  function clearTour() {
+    for (const t of tourTimers.current) clearTimeout(t)
+    tourTimers.current = []
+  }
+
   // Camera focus: pan/zoom smoothly to an entity or region and briefly
   // highlight it. Keyed on focusNonce (not the target object) so re-focusing
   // the same location twice in a row still re-triggers the animation.
   useEffect(() => {
     if (!focusTarget || (!focusTarget.entityId && !focusTarget.regionId) || !admin1 || !admin0) return
-    const canvas = canvasRef.current
-    const zoomBehavior = zoomBehaviorRef.current
-    if (!canvas || !zoomBehavior) return
-
-    let targetFeature: GeoJSON.Feature | null = null
+    clearTour()
+    let bounds: [[number, number], [number, number]] | null = null
     let targetRegionId: string | null = null
-
     if (focusTarget.regionId) {
       const f = admin1ById.get(focusTarget.regionId)
       if (f) {
-        targetFeature = f
+        bounds = path.bounds(f as never) as [[number, number], [number, number]]
         targetRegionId = focusTarget.regionId
       }
     }
-    if (!targetFeature && focusTarget.entityId) {
-      const entity = worldState.entities[focusTarget.entityId]
-      const firstRegionId = entity?.territoryRegionIds[0]
-      const regionFeature = firstRegionId ? admin1ById.get(firstRegionId) : undefined
-      if (regionFeature) {
-        targetFeature = regionFeature
-        targetRegionId = firstRegionId ?? null
-      } else {
-        targetFeature = admin0.find((f) => resolveEntityIdForAdmin0(f) === focusTarget.entityId) ?? null
-      }
-    }
-    if (!targetFeature) return
-
-    const bounds = path.bounds(targetFeature as never)
-    const [[x0, y0], [x1, y1]] = bounds
-    const w = Math.max(1, x1 - x0)
-    const h = Math.max(1, y1 - y0)
-    const cx = (x0 + x1) / 2
-    const cy = (y0 + y1) / 2
-    const fitScale = 0.5 * Math.min(size.width / w, size.height / h)
-    const scale = Math.min(24, Math.max(3, fitScale))
-    const tx = size.width / 2 - scale * cx
-    const ty = size.height / 2 - scale * cy
-    const nextTransform = zoomIdentity.translate(tx, ty).scale(scale)
-
-    select(canvas).transition().duration(750).call(zoomBehavior.transform, nextTransform)
-
+    if (!bounds && focusTarget.entityId) bounds = entityBounds(focusTarget.entityId)
+    if (!bounds) return
+    flyTo(fitTransform(bounds), 750)
     if (targetRegionId) {
-      setHighlightRegionId(targetRegionId)
-      const timeout = setTimeout(() => setHighlightRegionId(null), HIGHLIGHT_FLASH_MS)
-      return () => clearTimeout(timeout)
+      const regionId = targetRegionId
+      const on = setTimeout(() => setHighlightRegionId(regionId), 0)
+      const off = setTimeout(() => setHighlightRegionId(null), HIGHLIGHT_FLASH_MS)
+      return () => {
+        clearTimeout(on)
+        clearTimeout(off)
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusNonce])
+
+  // Camera tour after an order: fly to each country involved in turn
+  // (initiator first), outline each in its role colour, then pull back to
+  // frame them all. Countries that can't be located are skipped; a new tour,
+  // a focus request or the player's own drag/zoom cancels it.
+  useEffect(() => {
+    if (!cameraTour || !admin1 || !admin0) return
+    clearTour()
+    const stops = cameraTour.ids.map((id) => ({ id, bounds: entityBounds(id) })).filter((x): x is { id: string; bounds: [[number, number], [number, number]] } => !!x.bounds)
+    if (stops.length === 0) return
+    const roles = cameraTour.roles
+    tourTimers.current.push(setTimeout(() => setTourHighlights(roles), 0))
+    let at = 0
+    for (const stop of stops) {
+      tourTimers.current.push(setTimeout(() => flyTo(fitTransform(stop.bounds, 0.55, 12), TOUR_FLIGHT_MS), at))
+      at += TOUR_FLIGHT_MS + TOUR_PAUSE_MS
+    }
+    if (stops.length > 1) {
+      const all: [[number, number], [number, number]] = [
+        [Math.min(...stops.map((s) => s.bounds[0][0])), Math.min(...stops.map((s) => s.bounds[0][1]))],
+        [Math.max(...stops.map((s) => s.bounds[1][0])), Math.max(...stops.map((s) => s.bounds[1][1]))],
+      ]
+      tourTimers.current.push(setTimeout(() => flyTo(fitTransform(all, 0.75, 8), TOUR_FLIGHT_MS), at))
+      at += TOUR_FLIGHT_MS
+    }
+    tourTimers.current.push(setTimeout(() => setTourHighlights(null), at + TOUR_HIGHLIGHT_LINGER_MS))
+    return () => clearTour()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraTourNonce, admin0 === null])
 
   function regionControllerId(regionId: string, fallbackHomeId: string): string {
     const region = worldState.regions[regionId]

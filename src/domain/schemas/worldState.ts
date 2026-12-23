@@ -28,6 +28,10 @@ export type StatChange = z.infer<typeof StatChange>
 
 /** The structured record of one action step: what was asked, by whom, of
  *  whom, whether the simulation carried it out, and what it changed. */
+/** Another government's response to an action, already applied to the world. */
+export const Reaction = z.object({ entityId: z.string(), text: z.string() })
+export type Reaction = z.infer<typeof Reaction>
+
 export const ExecutedAction = z.object({
   id: z.string(),
   action: z.string(),
@@ -47,6 +51,7 @@ export const ExecutedAction = z.object({
   changes: z.array(StatChange),
   /** Non-numeric outcomes: a war begun, sanctions in force, a treaty signed... */
   facts: z.array(z.string()).optional(),
+  reactions: z.array(Reaction).optional(),
 })
 export type ExecutedAction = z.infer<typeof ExecutedAction>
 
@@ -81,5 +86,7 @@ export const WorldState = z.object({
   sanctions: z.record(z.string(), Sanction),
   igpt: IgptState,
   actionHistory: z.array(ActionRecord).optional(),
+  /** Player turns taken (End Turn, or time passing after an order). */
+  turnsPlayed: z.number().int().min(0).optional(),
 })
 export type WorldState = z.infer<typeof WorldState>

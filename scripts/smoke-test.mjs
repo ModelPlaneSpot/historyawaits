@@ -31,6 +31,8 @@ console.log('[ok] Main menu loaded')
 
 await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })
+// Order-by-order tests: no automatic time passing (smoke-test-turn-camera covers that).
+await page.evaluate(() => window.__gameStore.getState().setAutoAdvanceDays(0))
 await shot('new-game')
 console.log('[ok] New game started as United States')
 

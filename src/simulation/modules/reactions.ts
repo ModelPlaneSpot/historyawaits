@@ -1,0 +1,209 @@
+import type { ExecutedAction, NewsCategory, NewsImportance, Reaction, WorldEntity, WorldState } from '@/domain/schemas'
+import { adjustOpinion, applySanction, isSanctioning } from './diplomacy'
+import { pushNews } from './news'
+import { PROJECTS, projectLabel } from './projects'
+import { POLICIES } from './policies'
+
+/** How the world answers the player's actions, and the news those actions
+ *  make. Reactions are decided by the simulation (relations, relative power,
+ *  existing ties), applied to the world state, and returned so the player's
+ *  report can say exactly who did what. Nothing here is random: the same
+ *  situation always draws the same response. */
+
+const name = (s: WorldState, id: string | null) => (id ? (s.entities[id]?.name ?? id) : '')
+const opinionOf = (s: WorldState, of: string, about: string) => s.entities[of]?.relations.find((r) => r.otherEntityId === about)?.opinion ?? 0
+const isAllied = (s: WorldState, a: string, b: string) =>
+  !!s.entities[a]?.allianceIds.some((t) => s.treaties[t]?.active && s.treaties[t].memberIds.includes(b))
+
+/** Countries in an active alliance with `id`, largest economy first. */
+function alliesOf(s: WorldState, id: string): WorldEntity[] {
+  const e = s.entities[id]
+  if (!e) return []
+  const ids = new Set<string>()
+  for (const t of e.allianceIds) for (const m of s.treaties[t]?.active ? s.treaties[t].memberIds : []) if (m !== id) ids.add(m)
+  return [...ids].map((x) => s.entities[x]).filter((x): x is WorldEntity => !!x && x.territoryRegionIds.length > 0).sort((a, b) => b.economy.gdpUsd - a.economy.gdpUsd)
+}
+
+/** Countries hostile to `id` (or at war with it), largest first. */
+function rivalsOf(s: WorldState, id: string): WorldEntity[] {
+  const e = s.entities[id]
+  if (!e) return []
+  return e.relations
+    .filter((r) => r.status === 'hostile' || r.status === 'war' || r.opinion <= -50)
+    .map((r) => s.entities[r.otherEntityId])
+    .filter((x): x is WorldEntity => !!x && x.territoryRegionIds.length > 0)
+    .sort((a, b) => b.economy.gdpUsd - a.economy.gdpUsd)
+}
+
+function statement(s: WorldState, turn: number, out: Reaction[], from: string, about: string, headline: string, body: string, category: NewsCategory = 'diplomacy', importance: NewsImportance = 'medium') {
+  pushNews(s, turn, headline, body, [from, about], { category, importance, locationEntityId: from })
+  out.push({ entityId: from, text: body })
+}
+
+/** Applies the responses to one executed player action. */
+export function reactToAction(s: WorldState, a: ExecutedAction, turn: number): Reaction[] {
+  const out: Reaction[] = []
+  const actor = a.actorId
+  const target = a.targetId && s.entities[a.targetId] ? a.targetId : null
+  const A = name(s, actor)
+  const T = name(s, target)
+
+  if (a.status === 'refused' && target) {
+    statement(s, turn, out, target, actor, `${T} Turns Down ${A}`, `${T} declined ${A}'s proposal, saying the conditions were not right.`, 'diplomacy', 'minor')
+    return out
+  }
+  if (a.status !== 'executed') return out
+
+  switch (a.action) {
+    case 'sanction': {
+      if (!target) break
+      const t = s.entities[target]
+      const share = t.economy.gdpUsd / Math.max(1, s.entities[actor].economy.gdpUsd)
+      // Retaliation needs either real economic weight or real anger.
+      const retaliate = !isSanctioning(s, target, actor) && (share >= 0.02 || opinionOf(s, target, actor) <= -40)
+      if (retaliate) {
+        applySanction(s, target, actor)
+        statement(s, turn, out, target, actor, `${T} Retaliates With Sanctions on ${A}`, `${T} condemned the sanctions as economic aggression and imposed retaliatory sanctions on ${A}.`, 'diplomacy', 'major')
+      } else {
+        statement(s, turn, out, target, actor, `${T} Condemns ${A}'s Sanctions`, `${T} called the sanctions unjustified and said it would seek to have them lifted through negotiation; it lacks the economic weight to retaliate.`)
+      }
+      for (const ally of alliesOf(s, target).filter((x) => x.id !== actor).slice(0, 2)) {
+        adjustOpinion(s, ally.id, actor, -5)
+        statement(s, turn, out, ally.id, actor, `${ally.name} Criticises Sanctions on Its Ally ${T}`, `${ally.name}, an ally of ${T}, criticised the sanctions; its opinion of ${A} has worsened.`, 'diplomacy', 'minor')
+      }
+      break
+    }
+    case 'lift_sanction':
+      if (target) {
+        adjustOpinion(s, target, actor, 5)
+        statement(s, turn, out, target, actor, `${T} Welcomes End of Sanctions`, `${T} welcomed ${A}'s decision to lift sanctions and said it hoped relations would now improve.`, 'diplomacy', 'minor')
+      }
+      break
+    case 'downgrade_relations':
+      if (target) {
+        const expel = (a.params.percent ?? 15) >= 25
+        adjustOpinion(s, target, actor, expel ? -10 : -5)
+        statement(
+          s,
+          turn,
+          out,
+          target,
+          actor,
+          expel ? `${T} Expels ${A}'s Diplomats in Response` : `${T} Recalls Its Ambassador From ${A}`,
+          expel ? `${T} answered in kind, ordering ${A}'s diplomats to leave the country.` : `${T} responded by recalling its own ambassador from ${A}.`,
+        )
+      }
+      break
+    case 'declare_war':
+      if (target) {
+        statement(s, turn, out, target, actor, `${T} Vows to Defend Itself Against ${A}`, `The government of ${T} denounced ${A}'s declaration of war and ordered its armed forces to defend the country.`, 'war', 'critical')
+        for (const ally of alliesOf(s, target).filter((x) => x.id !== actor).slice(0, 3)) {
+          adjustOpinion(s, ally.id, actor, -15)
+          statement(s, turn, out, ally.id, actor, `${ally.name} Condemns ${A}'s Attack on ${T}`, `${ally.name}, bound to ${T} by alliance, condemned the attack; its opinion of ${A} has fallen sharply.`, 'war', 'major')
+        }
+      }
+      break
+    case 'form_alliance':
+    case 'sign_treaty':
+      if (target) {
+        const what = a.action === 'form_alliance' ? 'alliance' : (a.params.treatyType ?? 'agreement').replace(/_/g, ' ').replace('defense pact', 'defence pact')
+        statement(s, turn, out, target, actor, `${T} and ${A} Agree a ${what[0].toUpperCase()}${what.slice(1)}`, `${T} welcomed the new ${what} with ${A}, calling it a step toward closer cooperation.`, 'diplomacy', a.action === 'form_alliance' ? 'major' : 'medium')
+        if (a.action === 'form_alliance' || a.params.treatyType === 'defense_pact') {
+          const rival = rivalsOf(s, target).find((r) => r.id !== actor && !isAllied(s, r.id, actor))
+          if (rival) {
+            adjustOpinion(s, rival.id, actor, -8)
+            statement(s, turn, out, rival.id, actor, `${rival.name} Warns Against New ${A}-${T} Pact`, `${rival.name}, a rival of ${T}, called the new military ties with ${A} a threat; its opinion of ${A} has worsened.`, 'diplomacy', 'minor')
+          }
+        }
+      }
+      break
+    case 'propose_peace':
+      if (target) statement(s, turn, out, target, actor, `${T} Accepts Peace With ${A}`, `${T} accepted ${A}'s peace proposal; the fighting has ended.`, 'war', 'major')
+      break
+    case 'invest_abroad':
+    case 'send_aid':
+    case 'provide_loan':
+    case 'transfer_equipment':
+      if (target) statement(s, turn, out, target, actor, `${T} Thanks ${A} for Its Support`, `The government of ${T} thanked ${A} publicly for its ${a.action === 'transfer_equipment' ? 'military aid' : a.action === 'provide_loan' ? 'loan' : a.action === 'send_aid' ? 'aid' : 'investment'}.`, 'diplomacy', 'minor')
+      break
+    case 'request_assistance':
+      if (target) statement(s, turn, out, target, actor, `${T} Sends Military Help to ${A}`, `${T} agreed to ${A}'s request and is shipping equipment from its own stocks.`, 'military', 'medium')
+      break
+    case 'military_exercise':
+    case 'mobilize': {
+      const rival = rivalsOf(s, actor)[0]
+      if (rival && (a.action === 'military_exercise' || (a.params.quantity ?? 0) >= s.entities[actor].military.personnelActive * 0.05)) {
+        adjustOpinion(s, rival.id, actor, -3)
+        statement(s, turn, out, rival.id, actor, `${rival.name} Calls ${A}'s Military Moves a Provocation`, `${rival.name} described ${A}'s ${a.action === 'military_exercise' ? 'military exercise' : 'mobilization'} as a provocation and said it was watching closely.`, 'military', 'minor')
+      }
+      break
+    }
+    case 'martial_law': {
+      const critic = Object.values(s.entities)
+        .filter((e) => e.government.type === 'democracy' && e.id !== actor && e.territoryRegionIds.length > 0)
+        .sort((x, y) => y.economy.gdpUsd - x.economy.gdpUsd)[0]
+      if (critic) statement(s, turn, out, critic.id, actor, `${critic.name} Voices Concern Over Martial Law in ${A}`, `${critic.name} urged ${A} to restore civilian rule and respect civil liberties.`, 'politics', 'minor')
+      break
+    }
+  }
+  return out
+}
+
+/** A world-news item for an executed player action (the "action event"). */
+export function newsForAction(s: WorldState, a: ExecutedAction, turn: number): void {
+  if (a.status !== 'executed') return
+  const A = name(s, a.actorId)
+  const T = name(s, a.targetId)
+  const n = (x: number | null) => (x ?? 0).toLocaleString()
+  const b = (x: number | null) => `$${((x ?? 0) / 1e9).toFixed(1)} billion`
+  let headline: string | null = null
+  let category: NewsCategory = 'politics'
+  let importance: NewsImportance = 'medium'
+  switch (a.action) {
+    case 'declare_war': headline = `${A} Declares War on ${T}`; category = 'war'; importance = 'critical'; break
+    case 'propose_peace': headline = `${A} and ${T} End Their War`; category = 'war'; importance = 'major'; break
+    case 'sanction': headline = `${A} Announces Economic Sanctions Against ${T}`; category = 'diplomacy'; importance = 'major'; break
+    case 'lift_sanction': headline = `${A} Lifts Sanctions on ${T}`; category = 'diplomacy'; break
+    case 'form_alliance': headline = `${A} Forms a Military Alliance With ${T}`; category = 'diplomacy'; importance = 'major'; break
+    case 'sign_treaty': headline = `${A} Signs ${(a.params.treatyType ?? 'treaty').replace(/_/g, ' ')} With ${T}`; category = 'diplomacy'; break
+    case 'downgrade_relations': headline = (a.params.percent ?? 15) >= 25 ? `${A} Expels ${T}'s Diplomats` : `${A} Recalls Its Ambassador From ${T}`; category = 'diplomacy'; break
+    case 'mobilize': headline = `${A} Mobilizes ${n(a.params.quantity)} Troops`; category = 'military'; break
+    case 'set_military_spending': headline = `${A} Sets Defence Spending at ${a.params.percent}% of GDP`; category = 'military'; break
+    case 'set_readiness': headline = `${A} Raises Military Readiness to ${a.params.percent}%`; category = 'military'; importance = 'minor'; break
+    case 'military_exercise': headline = `${A} Holds National Military Exercise`; category = 'military'; importance = 'minor'; break
+    case 'build_units': headline = `${A} Expands Its Armed Forces With ${n(a.params.quantity)} New ${a.params.unit ?? 'units'}`; category = 'military'; importance = 'minor'; break
+    case 'transfer_equipment': headline = `${A} Sends ${n(a.params.quantity)} ${a.params.unit} to ${T}`; category = 'military'; break
+    case 'invest_abroad': headline = `${A} Invests ${b(a.params.quantity)} in ${T}`; category = 'economy'; break
+    case 'send_aid': headline = `${A} Sends Aid to ${T}`; category = 'international'; importance = 'minor'; break
+    case 'provide_loan': headline = `${A} Lends ${b(a.params.quantity)} to ${T}`; category = 'economy'; break
+    case 'request_loan': headline = `${A} Secures ${b(a.params.quantity)} International Loan`; category = 'economy'; break
+    case 'reform_program': headline = `${A} Launches ${a.params.note ?? 'a Reform Program'} Worth ${b(a.params.quantity)}`; category = 'economy'; break
+    case 'start_project': {
+      const def = a.params.note ? PROJECTS[a.params.note as keyof typeof PROJECTS] : undefined
+      if (def) headline = `${A} Begins Construction of ${projectLabel(def, a.params.quantity ?? 1)}`
+      category = def?.category === 'military' ? 'military' : 'economy'
+      break
+    }
+    case 'enact_policy': headline = `${A} Introduces ${POLICIES[a.params.note as keyof typeof POLICIES]?.name ?? 'New Policy'}`; break
+    case 'repeal_policy': headline = `${A} Repeals ${POLICIES[a.params.note as keyof typeof POLICIES]?.name ?? 'Policy'}`; break
+    case 'declare_emergency': headline = `${A} Declares a National Emergency`; importance = 'major'; break
+    case 'martial_law': headline = `${A} Imposes Martial Law`; importance = 'major'; break
+    case 'revoke_emergency': headline = `${A} Lifts Emergency Rule`; break
+    case 'reshuffle_cabinet': headline = `${A} Reshuffles Its Government`; importance = 'minor'; break
+    case 'call_election': headline = `${A} Holds Snap Election`; importance = 'major'; break
+    case 'set_tax_rate': headline = `${A} Sets Tax Rate at ${a.params.percent}%`; category = 'economy'; importance = 'minor'; break
+    case 'nationalize': headline = `${A} Nationalizes Strategic Industries`; category = 'economy'; importance = 'major'; break
+    case 'privatize': headline = `${A} Privatizes State-Owned Industries`; category = 'economy'; break
+    case 'annex': headline = `${A} Annexes ${name(s, a.targetId) || (a.targetId ? (s.regions[a.targetId]?.name ?? a.targetId) : '')}`; category = 'territorial'; importance = 'critical'; break
+    case 'research_tech': headline = `${A} Funds Military Research`; category = 'technology'; importance = 'minor'; break
+    case 'recognize': headline = `${A} Establishes Diplomatic Relations With ${T}`; category = 'diplomacy'; importance = 'minor'; break
+    case 'improve_relations': headline = `${A} Reaches Out to ${T}`; category = 'diplomacy'; importance = 'minor'; break
+  }
+  if (!headline) return
+  const facts = a.facts?.length ? ` ${a.facts.join('. ')}.` : ''
+  pushNews(s, turn, headline, `${a.message}${facts}`, [a.actorId, ...(a.targetId && s.entities[a.targetId] ? [a.targetId] : [])], {
+    category,
+    importance,
+    locationEntityId: a.targetId && s.entities[a.targetId] && a.action !== 'start_project' ? a.targetId : a.actorId,
+  })
+}

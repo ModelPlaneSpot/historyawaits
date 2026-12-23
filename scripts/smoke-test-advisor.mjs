@@ -11,6 +11,8 @@ await page.goto(baseUrl, { waitUntil: 'networkidle' })
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })
+// Order-by-order tests: no automatic time passing (smoke-test-turn-camera covers that).
+await page.evaluate(() => window.__gameStore.getState().setAutoAdvanceDays(0))
 
 // Opening the advisor should immediately auto-start the local model download --
 // no separate "Enable" button click required as the primary flow.

@@ -101,6 +101,7 @@ node scripts/smoke-test-disputed-click.mjs [baseUrl] # clicking Gaza, West Bank,
 node scripts/smoke-test-new-nations.mjs [baseUrl]  # starting a game as the Palestinian Authority / Western Sahara
 node scripts/smoke-test-local-detail.mjs [baseUrl] # region Local detail and Country profile show real data
 node scripts/smoke-test-old-save.mjs [baseUrl]     # a save from before real leaders loads with the real leaders
+node scripts/smoke-test-turn-camera.mjs [baseUrl]   # order -> report, world event, reactions, one event round, camera tour; persistence
 node scripts/smoke-test-command-pipeline.mjs [baseUrl] # typed commands change the world; chat shows measured results; records persist
 node scripts/smoke-test-rolling-calendar.mjs [baseUrl] # rolling 100-year window: Dec 1 rollover (controlled clock), persistence, old saves keep dates
 node scripts/smoke-test-action-library.mjs [baseUrl] # /starter library: open, browse, targets, real effects, edited text, history, phone

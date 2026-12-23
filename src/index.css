@@ -2611,3 +2611,123 @@ button.target-row.selected .entity-picker-name {
 .ar-delta.down {
   color: #e0857a;
 }
+
+/* --- Detailed reports, turns and processing state in the chat --- */
+.command-console {
+  position: relative;
+  transition: height 0.2s ease;
+}
+.command-console.expanded {
+  height: min(60vh, 560px);
+}
+.console-expand {
+  position: absolute;
+  right: 1rem;
+  top: 0.25rem;
+  font-size: 0.72rem;
+  z-index: 2;
+}
+.ar-title {
+  color: var(--text);
+}
+.ar-status-word {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+.ar-text {
+  display: block;
+  color: var(--text-dim);
+}
+.ar-section {
+  margin: 0.35rem 0 0 1.45rem;
+}
+.ar-section-title {
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  font-weight: 600;
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.ar-section-icon {
+  color: var(--accent);
+  width: 0.9rem;
+  text-align: center;
+}
+.ar-paragraph {
+  margin: 0.15rem 0 0;
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.ar-section .ar-facts {
+  padding-left: 1rem;
+}
+.ar-toggle {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  margin-left: 1.45rem;
+}
+.command-log-entry.turn {
+  margin: 0.35rem 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+}
+.turn-line {
+  color: var(--accent);
+  font-size: 0.78rem;
+}
+.turn-events {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+button.turn-event {
+  background: none;
+  border: none;
+  padding: 0.05rem 0;
+  font-size: 0.78rem;
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+button.turn-event:hover:not(:disabled) {
+  background: none;
+  color: var(--accent);
+}
+button.turn-event.major,
+button.turn-event.critical {
+  font-weight: 600;
+}
+.processing-row {
+  padding: 0.3rem 1rem;
+  font-size: 0.78rem;
+  color: var(--accent);
+  border-top: 1px solid var(--border);
+  animation: processing-pulse 1.2s ease-in-out infinite;
+}
+@keyframes processing-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .processing-row {
+    animation: none;
+  }
+}
+select.auto-advance {
+  font-size: 0.78rem;
+  padding: 0.4rem 0.5rem;
+}
+@media (max-width: 720px) {
+  select.auto-advance {
+    display: none;
+  }
+}

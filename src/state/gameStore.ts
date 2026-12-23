@@ -30,6 +30,17 @@ function startLocalAiIfSupported(): void {
 }
 
 const TURN_LENGTH_KEY = 'historyawaits.turnLengthDays'
+const AUTO_ADVANCE_KEY = 'historyawaits.autoAdvanceDays'
+const IMPORTANCE_RANK: Record<string, number> = { minor: 0, medium: 1, major: 2, critical: 3 }
+const AUTO_ADVANCE_OPTIONS = [0, 3, 30]
+function loadAutoAdvance(): number {
+  try {
+    const v = Number(localStorage.getItem(AUTO_ADVANCE_KEY))
+    return AUTO_ADVANCE_OPTIONS.includes(v) && localStorage.getItem(AUTO_ADVANCE_KEY) !== null ? v : 3
+  } catch {
+    return 3
+  }
+}
 
 function loadTurnLength(): number {
   try {
@@ -53,11 +64,13 @@ export interface FocusTarget {
 export interface LogEntry {
   id: string
   turn: number
-  kind: 'player' | 'result' | 'error' | 'system'
+  kind: 'player' | 'result' | 'error' | 'system' | 'turn'
   text: string
   source?: CommandSource
   /** Structured per-step results (status, measured changes) for command results. */
   executed?: ExecutedAction[]
+  /** For 'turn' entries: the world events of the time that just passed. */
+  events?: { id: string; headline: string; entityIds: string[]; importance: string }[]
 }
 
 export interface PendingCommand {
@@ -113,6 +126,13 @@ interface GameStore {
   storyDetailId: string | null
   /** How many in-game days "End Turn" advances (3, 30, 60, 90 or 180). */
   turnLengthDays: number
+  /** Days that pass automatically after each executed order (0 = off). */
+  autoAdvanceDays: number
+  setAutoAdvanceDays: (days: number) => void
+  /** The current automatic camera tour (actor -> target -> both), if any. */
+  cameraTour: { ids: string[]; roles: Record<string, 'player' | 'target' | 'ally' | 'hostile' | 'event'> } | null
+  cameraTourNonce: number
+  cancelCameraTour: () => void
   standingsOpen: boolean
   igptOpen: boolean
 
@@ -193,6 +213,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
   newsOpen: false,
   storyDetailId: null,
   turnLengthDays: loadTurnLength(),
+  autoAdvanceDays: loadAutoAdvance(),
+  setAutoAdvanceDays: (days) => {
+    try {
+      localStorage.setItem(AUTO_ADVANCE_KEY, String(days))
+    } catch {
+      /* not persisted */
+    }
+    set({ autoAdvanceDays: days })
+  },
+  cameraTour: null,
+  cameraTourNonce: 0,
+  cancelCameraTour: () => set({ cameraTour: null }),
   standingsOpen: false,
   igptOpen: false,
 
@@ -257,10 +289,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   submitCommand: async (text: string) => {
     const { worldState, selectedRegionId, lastEntityId, lastRegionId } = get()
-    if (!worldState) return
-    set((s) => ({ log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text })], pendingCommand: null }))
+    if (!worldState || get().busy) return
+    // Locked from the moment the order is sent, so it can't be sent twice.
+    set((s) => ({ log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text })], pendingCommand: null, busy: true }))
 
-    const parsed = await interpretCommand(text, { worldState, playerEntityId: worldState.playerEntityId, selectedRegionId, lastEntityId, lastRegionId })
+    let parsed: Awaited<ReturnType<typeof interpretCommand>>
+    try {
+      parsed = await interpretCommand(text, { worldState, playerEntityId: worldState.playerEntityId, selectedRegionId, lastEntityId, lastRegionId })
+    } finally {
+      set({ busy: false })
+    }
     if (!parsed.ok || !parsed.plan) {
       set((s) => ({
         log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'error', text: parsed.clarificationQuestion ?? parsed.error ?? 'Could not understand that command.', source: parsed.source })],
@@ -284,8 +322,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   executePlan: async (plan: StructuredPlan, source: CommandSource, label?: string) => {
     const { worldState } = get()
     if (!worldState) return
-    const res = await workerClient.submitAction(plan, label)
-    if (res.type === 'ACTION_RESULT') {
+    set({ busy: true })
+    try {
+      const res = await workerClient.submitAction(plan, label)
+      if (res.type !== 'ACTION_RESULT') return
       const lastStep = plan.steps[plan.steps.length - 1]
       const { entityId, regionId } = lastStep ? lastTargetsFrom(lastStep, worldState) : { entityId: null, regionId: null }
       set((s) => ({
@@ -295,6 +335,48 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lastRegionId: regionId ?? s.lastRegionId,
         pendingCommand: null,
       }))
+
+      const done = res.executed.filter((e) => e.status === 'executed')
+      if (done.length === 0) return // a refused or invalid order never costs a turn
+
+      // Fly the camera over the countries involved: actor, then target(s).
+      const player = worldState.playerEntityId
+      const roles: Record<string, 'player' | 'target' | 'ally' | 'hostile' | 'event'> = { [player]: 'player' }
+      for (const e of done) {
+        if (!e.targetId || !worldState.entities[e.targetId] || e.targetId === player) continue
+        roles[e.targetId] = ['declare_war', 'sanction', 'downgrade_relations'].includes(e.action) ? 'hostile' : ['form_alliance', 'sign_treaty'].includes(e.action) ? 'ally' : 'target'
+      }
+      for (const r of done.flatMap((e) => e.reactions ?? [])) roles[r.entityId] ??= 'event'
+      const ids = Object.keys(roles).filter((id) => id === player || roles[id] !== 'event').slice(0, 4)
+      set((s) => ({ cameraTour: { ids, roles }, cameraTourNonce: s.cameraTourNonce + 1 }))
+
+      // Then the world moves on (one event round by default).
+      const days = get().autoAdvanceDays
+      const current = get().worldState
+      if (!days || !current || isGameOver(current.turn)) return
+      const fromTurn = current.turn
+      const adv = await workerClient.endTurn(days)
+      if (adv.type !== 'STATE') return
+      const events = adv.state.news
+        .filter((n) => n.turn > fromTurn)
+        .sort((a, b) => IMPORTANCE_RANK[b.importance] - IMPORTANCE_RANK[a.importance])
+        .slice(0, 3)
+        .map((n) => ({ id: n.id, headline: n.headline, entityIds: n.entityIds, importance: n.importance }))
+      const count = adv.state.news.filter((n) => n.turn > fromTurn).length
+      set((s) => ({
+        worldState: adv.state,
+        log: [
+          ...s.log,
+          makeLogEntry({
+            turn: adv.state.turn,
+            kind: 'turn',
+            text: `Turn ${adv.state.turnsPlayed ?? 0} · ${days} days passed (${formatGameDate(fromTurn)} → ${formatGameDate(adv.state.turn)}) · ${count} new world event${count === 1 ? '' : 's'}`,
+            events,
+          }),
+        ],
+      }))
+    } finally {
+      set({ busy: false })
     }
   },
 

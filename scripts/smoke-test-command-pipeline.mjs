@@ -21,6 +21,8 @@ await page.goto(baseUrl)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })
+// Order-by-order tests: no automatic time passing (smoke-test-turn-camera covers that).
+await page.evaluate(() => window.__gameStore.getState().setAutoAdvanceDays(0))
 const chat = page.locator('.command-input-row input')
 
 /** Sends a command (confirming if the game asks) and waits for its result. */

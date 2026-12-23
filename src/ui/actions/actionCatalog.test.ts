@@ -23,7 +23,7 @@ function prepare(def: ActionDef): { state: WorldState; ctx: FormContext } {
   } else if (def.id === 'lift-sanctions') {
     state = validateAndApply(state, { actor: PLAYER, action: 'sanction', target: 'VEN', organization: null, treatyType: null, quantity: null, unit: null, percent: null, note: null }, state.turn).state!
     targetIds = ['VEN']
-  } else if (def.target === 'multi') targetIds = def.id === 'impose-sanctions' ? ['VEN', 'IRN'] : ['POL', 'EST']
+  } else if (def.target === 'multi') targetIds = def.id === 'impose-sanctions' ? ['VEN', 'IRN'] : ['AUS', 'JPN']
   else if (def.target === 'single') targetIds = def.id === 'declare-war' ? ['CUB'] : ['KEN']
   const values = initialValues(def, state, state.entities[PLAYER] ?? player)
   for (const f of def.fields) if (f.kind === 'text' && !f.optional) values[f.key] = 'cut red tape'

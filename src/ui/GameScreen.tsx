@@ -24,6 +24,9 @@ export function GameScreen() {
   const selectRegionAndEntity = useGameStore((s) => s.selectRegionAndEntity)
   const focusTarget = useGameStore((s) => s.focusTarget)
   const focusNonce = useGameStore((s) => s.focusNonce)
+  const cameraTour = useGameStore((s) => s.cameraTour)
+  const cameraTourNonce = useGameStore((s) => s.cameraTourNonce)
+  const cancelCameraTour = useGameStore((s) => s.cancelCameraTour)
   const endTurn = useGameStore((s) => s.endTurn)
   const saveNow = useGameStore((s) => s.saveNow)
   const returnToMenu = useGameStore((s) => s.returnToMenu)
@@ -67,7 +70,7 @@ export function GameScreen() {
           <strong className="topbar-country">{player.name}</strong>
           <span className="turn-label">
             {formatGameDate(worldState.turn)}
-            <span className="turn-year"> &middot; {gameOver ? 'Game over' : `Year ${year} of 100`}</span>
+            <span className="turn-year"> &middot; {gameOver ? 'Game over' : `Year ${year} of 100`} &middot; Turn {(worldState.turnsPlayed ?? 0) + 1}</span>
           </span>
         </div>
         <div className="spacer" />
@@ -106,6 +109,9 @@ export function GameScreen() {
           onSelectRegion={selectRegionAndEntity}
           focusTarget={focusTarget}
           focusNonce={focusNonce}
+          cameraTour={cameraTour}
+          cameraTourNonce={cameraTourNonce}
+          onUserCamera={cancelCameraTour}
         />
         <div className="side-panel" ref={sidePanelRef}>
           {selectedRegion && <RegionPanel region={selectedRegion} worldState={worldState} />}

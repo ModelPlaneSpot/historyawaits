@@ -697,7 +697,8 @@ const ALLIANCE_SEEDS: { id: string; type: Treaty['type']; memberIds: string[] }[
   {
     id: 'TREATY-NATO',
     type: 'defense_pact',
-    memberIds: ['USA', 'CAN', 'GBR', 'FRA', 'DEU', 'ITA', 'ESP', 'POL', 'NOR', 'NLD', 'TUR'],
+    // All 32 members (Finland joined in 2023, Sweden in 2024).
+    memberIds: ['USA', 'CAN', 'GBR', 'FRA', 'DEU', 'ITA', 'ESP', 'POL', 'NOR', 'NLD', 'TUR', 'BEL', 'DNK', 'ISL', 'LUX', 'PRT', 'GRC', 'CZE', 'HUN', 'SVK', 'SVN', 'EST', 'LVA', 'LTU', 'ROU', 'BGR', 'HRV', 'ALB', 'MNE', 'MKD', 'FIN', 'SWE'],
   },
 ]
 

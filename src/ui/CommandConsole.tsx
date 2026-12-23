@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/state/gameStore'
 import { ActionIcon } from './actions/ActionIcon'
 import { ActionResult } from './ActionResult'
@@ -13,6 +13,17 @@ export function CommandConsole() {
   const logRef = useRef<HTMLDivElement>(null)
   const setLibraryOpen = useGameStore((s) => s.setLibraryOpen)
   const worldState = useGameStore((s) => s.worldState)
+  const busy = useGameStore((s) => s.busy)
+  const autoAdvanceDays = useGameStore((s) => s.autoAdvanceDays)
+  const setAutoAdvanceDays = useGameStore((s) => s.setAutoAdvanceDays)
+  const focusOn = useGameStore((s) => s.focusOn)
+  const [expanded, setExpanded] = useState(false)
+  const lastResultId = [...log].reverse().find((e) => e.executed?.length)?.id
+
+  // Keep the newest entry in view.
+  useEffect(() => {
+    requestAnimationFrame(() => logRef.current?.scrollTo({ top: logRef.current.scrollHeight }))
+  }, [log.length])
 
   /** Typing a lone '/' (or sending /starter) opens the action library. */
   function handleChange(value: string) {
@@ -47,18 +58,44 @@ export function CommandConsole() {
   }
 
   return (
-    <div className="command-console">
+    <div className={`command-console${expanded ? ' expanded' : ''}`}>
+      <button type="button" className="console-expand link-button" onClick={() => setExpanded(!expanded)} aria-pressed={expanded}>
+        {expanded ? 'Shrink reports ▾' : 'Enlarge reports ▴'}
+      </button>
       <div className="command-log" ref={logRef}>
         {log.map((entry) => (
           <div key={entry.id} className={`command-log-entry ${entry.kind}`}>
             {entry.kind === 'player' ? '> ' : ''}
-            {entry.executed && entry.executed.length > 0 ? <ActionResult executed={entry.executed} state={worldState} /> : entry.text}
+            {entry.executed && entry.executed.length > 0 ? (
+              <ActionResult executed={entry.executed} state={worldState} defaultOpen={entry.id === lastResultId} />
+            ) : entry.kind === 'turn' ? (
+              <div className="turn-entry">
+                <div className="turn-line">⏱ {entry.text}</div>
+                {entry.events && entry.events.length > 0 && (
+                  <ul className="turn-events">
+                    {entry.events.map((ev) => {
+                      const first = worldState?.entities[ev.entityIds[0]]
+                      return (
+                        <li key={ev.id}>
+                          <button className={`turn-event ${ev.importance}`} onClick={() => first && focusOn({ entityId: first.id, regionId: null })} title="Show on the map">
+                            {first && <span className={`fi fi-${first.flagCode}`} />} {ev.headline}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              entry.text
+            )}
             {entry.source === 'ai' && <span style={{ color: 'var(--text-dim)' }}> (AI)</span>}
             {entry.source === 'igpt' && <span style={{ color: 'var(--text-dim)' }}> (IGPT)</span>}
             {entry.source === 'library' && entry.kind === 'player' && <span style={{ color: 'var(--text-dim)' }}> (action library)</span>}
           </div>
         ))}
       </div>
+      {busy && <div className="processing-row" role="status">Processing: carrying out the order, then advancing the world...</div>}
       {pendingCommand && (
         <div className="pending-command-row">
           <span>
@@ -79,11 +116,17 @@ export function CommandConsole() {
         </button>
         <input
           value={input}
+          disabled={busy}
           onChange={(e) => handleChange(e.target.value)}
-          placeholder='Talk to your government, or type / for the action library'
+          placeholder={busy ? 'Processing order and advancing the world...' : 'Talk to your government, or type / for the action library'}
         />
-        <button type="submit" className="primary">
-          Send
+        <select className="auto-advance" value={autoAdvanceDays} onChange={(e) => setAutoAdvanceDays(Number(e.target.value))} title="How much time passes automatically after each order that is carried out" aria-label="Time after each order">
+          <option value={0}>No time passes</option>
+          <option value={3}>+3 days / order</option>
+          <option value={30}>+30 days / order</option>
+        </select>
+        <button type="submit" className="primary" disabled={busy}>
+          {busy ? 'Working...' : 'Send'}
         </button>
       </form>
     </div>
