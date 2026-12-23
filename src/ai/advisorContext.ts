@@ -35,7 +35,7 @@ function foreignEconomySummary(entity: WorldEntity): string {
 }
 
 const KEYWORDS = {
-  military: /\b(military|army|troops|soldiers?|tanks?|aircraft|navy|ships?|war|invade|invasion|attack|combat|strength|forces|weapons|arsenal)\b/i,
+  military: /\b(military|army|troops|soldiers?|tanks?|aircraft|navy|ships?|war|invade|invasion|attack|combat|strength|forces|weapons|arsenal|threats?|danger\w*|rivals?|defen[cs]e)\b/i,
   economy: /\b(econom|gdp|inflation|debt|trade|tax|budget|treasury|unemploy|growth|recession|industr|production)\b/i,
   diplomacy: /\b(ally|allies|alliance|relation|treaty|treaties|diplomat|friend|enem|sanction)\b/i,
   broad: /\b(suggest|strategy|strategies|what should|options|advice|overview|situation)\b/i,

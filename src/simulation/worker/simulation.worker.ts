@@ -42,10 +42,11 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
             targetIds: [...new Set(msg.plan.steps.map((s) => s.target).filter((t): t is string => !!t))],
             ok: result.ok,
             message: result.message,
+            steps: result.executed,
           })
           if (history.length > 300) history.splice(0, history.length - 300)
         })
-        post({ type: 'ACTION_RESULT', ok: result.ok, message: result.message, state, requestId: msg.requestId })
+        post({ type: 'ACTION_RESULT', ok: result.ok, message: result.message, executed: result.executed, state, requestId: msg.requestId })
         break
       }
       case 'END_TURN': {

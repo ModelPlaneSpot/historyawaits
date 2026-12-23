@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
+import type { StructuredAction, StructuredPlan, WorldState, ExecutedAction } from '@/domain/schemas'
 import { workerClient } from './workerClient'
 import { interpretCommand } from '@/command/commandOrchestrator'
 import { confidenceTier } from '@/command/types'
@@ -56,6 +56,8 @@ export interface LogEntry {
   kind: 'player' | 'result' | 'error' | 'system'
   text: string
   source?: CommandSource
+  /** Structured per-step results (status, measured changes) for command results. */
+  executed?: ExecutedAction[]
 }
 
 export interface PendingCommand {
@@ -287,7 +289,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const lastStep = plan.steps[plan.steps.length - 1]
       const { entityId, regionId } = lastStep ? lastTargetsFrom(lastStep, worldState) : { entityId: null, regionId: null }
       set((s) => ({
-        log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: res.ok ? 'result' : 'error', text: res.message, source })],
+        log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: res.ok ? 'result' : 'error', text: res.message, source, executed: res.executed })],
         worldState: res.state ?? s.worldState,
         lastEntityId: entityId ?? s.lastEntityId,
         lastRegionId: regionId ?? s.lastRegionId,

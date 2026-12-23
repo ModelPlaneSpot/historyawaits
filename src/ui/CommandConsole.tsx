@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useGameStore } from '@/state/gameStore'
 import { ActionIcon } from './actions/ActionIcon'
+import { ActionResult } from './ActionResult'
 
 export function CommandConsole() {
   const [input, setInput] = useState('')
@@ -11,6 +12,7 @@ export function CommandConsole() {
   const cancelPendingCommand = useGameStore((s) => s.cancelPendingCommand)
   const logRef = useRef<HTMLDivElement>(null)
   const setLibraryOpen = useGameStore((s) => s.setLibraryOpen)
+  const worldState = useGameStore((s) => s.worldState)
 
   /** Typing a lone '/' (or sending /starter) opens the action library. */
   function handleChange(value: string) {
@@ -50,7 +52,7 @@ export function CommandConsole() {
         {log.map((entry) => (
           <div key={entry.id} className={`command-log-entry ${entry.kind}`}>
             {entry.kind === 'player' ? '> ' : ''}
-            {entry.text}
+            {entry.executed && entry.executed.length > 0 ? <ActionResult executed={entry.executed} state={worldState} /> : entry.text}
             {entry.source === 'ai' && <span style={{ color: 'var(--text-dim)' }}> (AI)</span>}
             {entry.source === 'igpt' && <span style={{ color: 'var(--text-dim)' }}> (IGPT)</span>}
             {entry.source === 'library' && entry.kind === 'player' && <span style={{ color: 'var(--text-dim)' }}> (action library)</span>}

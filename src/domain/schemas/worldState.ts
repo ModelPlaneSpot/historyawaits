@@ -13,6 +13,43 @@ export const SAVE_FORMAT_VERSION = 1
 /** One decision the player submitted (chat, action library or IGPT), kept
  *  so it can be reviewed later and so one-shot actions aren't repeated the
  *  same day. Optional: older saves simply start with an empty history. */
+/** One measured change caused by an executed step (before/after read from
+ *  the world state on either side of it). */
+export const StatChange = z.object({
+  entityId: z.string(),
+  stat: z.string(),
+  label: z.string(),
+  group: z.enum(['economy', 'military', 'political', 'diplomatic']),
+  unit: z.enum(['usd', 'pct', 'pct_gdp', 'count', 'score']),
+  before: z.number(),
+  after: z.number(),
+})
+export type StatChange = z.infer<typeof StatChange>
+
+/** The structured record of one action step: what was asked, by whom, of
+ *  whom, whether the simulation carried it out, and what it changed. */
+export const ExecutedAction = z.object({
+  id: z.string(),
+  action: z.string(),
+  category: z.enum(['military', 'diplomacy', 'economy', 'government', 'territory', 'meta']),
+  actorId: z.string(),
+  targetId: z.string().nullable(),
+  params: z.object({
+    quantity: z.number().nullable(),
+    unit: z.string().nullable(),
+    percent: z.number().nullable(),
+    treatyType: z.string().nullable(),
+    note: z.string().nullable(),
+  }),
+  status: z.enum(['executed', 'refused', 'invalid', 'unsupported']),
+  message: z.string(),
+  costUsd: z.number(),
+  changes: z.array(StatChange),
+  /** Non-numeric outcomes: a war begun, sanctions in force, a treaty signed... */
+  facts: z.array(z.string()).optional(),
+})
+export type ExecutedAction = z.infer<typeof ExecutedAction>
+
 export const ActionRecord = z.object({
   turn: z.number().int().min(0),
   actorId: z.string(),
@@ -21,6 +58,8 @@ export const ActionRecord = z.object({
   targetIds: z.array(z.string()),
   ok: z.boolean(),
   message: z.string(),
+  /** Per-step records (absent in history written before they existed). */
+  steps: z.array(ExecutedAction).optional(),
 })
 export type ActionRecord = z.infer<typeof ActionRecord>
 

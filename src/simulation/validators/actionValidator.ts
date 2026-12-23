@@ -1,5 +1,6 @@
 import { produce } from 'immer'
-import type { StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
+import type { ExecutedAction, StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
+import { recordExecutedAction } from '../executedAction'
 import { applySetMilitarySpending, applySetTaxRate, applyResearchTech, applySendAid } from '../modules/economy'
 import { applyBuildUnits, applyMobilize, applyDemobilize, applySetReadiness } from '../modules/military'
 import {
@@ -27,6 +28,7 @@ import {
   applyProvideLoan,
   applyRequestLoan,
   applyNationalize,
+  applyRevokeEmergency,
   applyPrivatize,
   evaluateProposal,
   evaluateLoanRequest,
@@ -34,6 +36,9 @@ import {
   type ProposalKind,
   type ProposalOutcome,
 } from '../modules/nationalActions'
+import { POLICIES, applyEnactPolicy, applyRepealPolicy } from '../modules/policies'
+import { daysToTicks, formatGameDate } from '../gameDate'
+import { PolicyId } from '@/domain/schemas'
 
 export interface ValidationResult {
   ok: boolean
@@ -46,6 +51,7 @@ export interface PlanResult {
   state: WorldState
   message: string
   stepResults: ValidationResult[]
+  executed: ExecutedAction[]
 }
 
 /**
@@ -58,14 +64,17 @@ export interface PlanResult {
 export function validateAndApplyPlan(state: WorldState, plan: StructuredPlan, turn: number): PlanResult {
   let current = state
   const stepResults: ValidationResult[] = []
+  const executed: ExecutedAction[] = []
   for (const step of plan.steps) {
     const result = validateAndApply(current, step, turn)
     stepResults.push(result)
-    if (result.ok && result.state) current = result.state
+    const after = result.ok && result.state ? result.state : current
+    executed.push(recordExecutedAction(current, after, step, result, turn))
+    current = after
   }
   const message = stepResults.map((r) => r.message).join(' ')
   const ok = stepResults.some((r) => r.ok)
-  return { ok, state: current, message, stepResults }
+  return { ok, state: current, message, stepResults, executed }
 }
 
 /**
@@ -135,9 +144,15 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
     case 'downgrade_relations':
       return validateDowngradeRelations(state, actorId, action.target, action.percent)
     case 'declare_emergency':
-      return validateOncePerDay(state, actorId, action, turn, 'A national emergency', (draft) => applyDeclareEmergency(draft, draft.entities[actorId]), 'A state of national emergency has been declared.')
+      return validateEmergency(state, actorId, 'emergency', action.quantity, turn)
     case 'martial_law':
-      return validateOncePerDay(state, actorId, action, turn, 'Martial law', (draft) => applyMartialLaw(draft, draft.entities[actorId]), 'Martial law is in force: the army is on the streets.')
+      return validateEmergency(state, actorId, 'martial_law', action.quantity, turn)
+    case 'revoke_emergency':
+      return validateRevokeEmergency(state, actorId)
+    case 'enact_policy':
+      return validateEnactPolicy(state, actorId, action.note, turn)
+    case 'repeal_policy':
+      return validateRepealPolicy(state, actorId, action.note)
     case 'reshuffle_cabinet':
       return validateOncePerDay(
         state,
@@ -656,4 +671,64 @@ function validateRequestLoan(state: WorldState, actorId: string, amountUsd: numb
   }
   const next = produce(state, (draft) => applyRequestLoan(draft.entities[actorId], amountUsd))
   return { ok: true, state: next, message: `Loan approved: $${(amountUsd / 1e9).toFixed(1)}B added to your treasury -- and to your national debt.` }
+}
+
+// --- Emergency rule and national policies ------------------------------------
+
+function validateEmergency(state: WorldState, actorId: string, kind: 'emergency' | 'martial_law', durationDays: number | null, turn: number): ValidationResult {
+  const actor = state.entities[actorId]
+  const current = actor.emergency
+  if (current && (current.kind === kind || current.kind === 'martial_law')) {
+    const label = current.kind === 'martial_law' ? 'Martial law' : 'A state of emergency'
+    return { ok: false, message: `${label} is already in force (since ${formatGameDate(current.sinceTurn)}${current.untilTurn !== null ? `, until ${formatGameDate(current.untilTurn)}` : ''}). Revoke it first or wait for it to expire.` }
+  }
+  const untilTurn = durationDays && durationDays > 0 ? turn + daysToTicks(durationDays) : null
+  const next = produce(state, (draft) => {
+    if (kind === 'emergency') applyDeclareEmergency(draft, draft.entities[actorId], untilTurn)
+    else applyMartialLaw(draft, draft.entities[actorId], untilTurn)
+  })
+  const until = untilTurn !== null ? ` until ${formatGameDate(untilTurn)}` : ' until revoked'
+  return {
+    ok: true,
+    state: next,
+    message: kind === 'emergency' ? `A state of national emergency has been declared${until}.` : `Martial law is in force${until}: the army is on the streets.`,
+  }
+}
+
+function validateRevokeEmergency(state: WorldState, actorId: string): ValidationResult {
+  const current = state.entities[actorId].emergency
+  if (!current) return { ok: false, message: 'There is no state of emergency or martial law to revoke.' }
+  const next = produce(state, (draft) => applyRevokeEmergency(draft, draft.entities[actorId]))
+  return { ok: true, state: next, message: current.kind === 'martial_law' ? 'Martial law has been lifted.' : 'The state of emergency has been lifted.' }
+}
+
+function policyFrom(note: string | null): PolicyId | null {
+  const parsed = PolicyId.safeParse(note)
+  return parsed.success ? parsed.data : null
+}
+
+function validateEnactPolicy(state: WorldState, actorId: string, note: string | null, turn: number): ValidationResult {
+  const id = policyFrom(note)
+  if (!id) return { ok: false, message: 'Which policy? I could not identify it.' }
+  const actor = state.entities[actorId]
+  const def = POLICIES[id]
+  if (actor.policies?.some((p) => p.id === id)) return { ok: false, message: `${def.name} is already in place.` }
+  const next = produce(state, (draft) => applyEnactPolicy(draft.entities[actorId], id, turn))
+  const cost = (Math.abs(def.costPctOfGdp) / 100) * actor.economy.gdpUsd
+  return {
+    ok: true,
+    state: next,
+    message: def.costPctOfGdp >= 0
+      ? `${def.name} enacted: about $${(cost / 1e9).toFixed(1)}B a year (${def.costPctOfGdp}% of GDP) is now part of the budget.`
+      : `${def.name} enacted: public spending falls by about $${(cost / 1e9).toFixed(1)}B a year (${-def.costPctOfGdp}% of GDP).`,
+  }
+}
+
+function validateRepealPolicy(state: WorldState, actorId: string, note: string | null): ValidationResult {
+  const id = policyFrom(note)
+  if (!id) return { ok: false, message: 'Repeal which policy? I could not identify it.' }
+  const def = POLICIES[id]
+  if (!state.entities[actorId].policies?.some((p) => p.id === id)) return { ok: false, message: `${def.name} is not in place, so there is nothing to repeal.` }
+  const next = produce(state, (draft) => applyRepealPolicy(draft.entities[actorId], id))
+  return { ok: true, state: next, message: `${def.name} repealed: its ${Math.abs(def.costPctOfGdp)}% of GDP ${def.costPctOfGdp >= 0 ? 'cost leaves' : 'saving leaves'} the budget.` }
 }

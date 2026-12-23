@@ -4,6 +4,8 @@ import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
 import { advanceMilitary } from '../modules/military'
 import { advanceDiplomacy } from '../modules/diplomacy'
 import { advanceGovernment } from '../modules/government'
+import { applyRevokeEmergency } from '../modules/nationalActions'
+import { pushNews } from '../modules/news'
 import { advanceWars } from '../modules/war'
 import { runIgpt } from '@/igpt/igpt'
 import { considerCivilWar } from '../modules/civilWar'
@@ -40,6 +42,11 @@ export function advanceTurn(state: WorldState, rng: () => number = Math.random):
       advanceDiplomacy(draft, entity)
       advanceGovernment(draft, entity, nextTurn, rng)
       considerCivilWar(draft, entity, nextTurn, rng)
+      if (entity.emergency?.untilTurn != null && entity.emergency.untilTurn <= nextTurn) {
+        const kind = entity.emergency.kind
+        applyRevokeEmergency(draft, entity)
+        pushNews(draft, nextTurn, `${entity.name} Ends ${kind === 'martial_law' ? 'Martial Law' : 'State of Emergency'}`, `The ${kind === 'martial_law' ? 'period of martial law' : 'state of emergency'} declared by the government of ${entity.name} has expired and normal rule has resumed.`, [entity.id], { category: 'politics', importance: 'minor' })
+      }
     }
 
     advanceWars(draft, nextTurn, rng)

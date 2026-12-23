@@ -1,5 +1,6 @@
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { TICKS_PER_YEAR, WEEK_FRACTION } from '../gameDate'
+import { policyCostPctOfGdp } from './policies'
 
 /** One tick = 3 days (see gameDate.ts). Annual figures are divided by
  *  TICKS_PER_YEAR; drift rates were tuned per week and scale by WEEK_FRACTION. */
@@ -21,7 +22,7 @@ export function budgetBalancePct(entity: WorldEntity): number {
   const econ = entity.economy
   const civilian = econ.taxRatePct * CIVILIAN_SHARE_OF_TAX + CIVILIAN_BASELINE_PCT
   const interest = (econ.debtToGdpPct * DEBT_INTEREST_PCT) / 100
-  return econ.taxRatePct - civilian - econ.militarySpendingPctOfGdp - interest
+  return econ.taxRatePct - civilian - econ.militarySpendingPctOfGdp - interest - policyCostPctOfGdp(entity)
 }
 
 /** The (nominal) growth rate a country's economy returns to between shocks:

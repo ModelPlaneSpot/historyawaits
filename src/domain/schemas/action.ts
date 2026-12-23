@@ -39,6 +39,9 @@ export const ActionType = z.enum([
   'provide_loan',
   'request_loan',
   'nationalize',
+  'enact_policy',
+  'repeal_policy',
+  'revoke_emergency',
   'privatize',
   // Research
   'research_tech',

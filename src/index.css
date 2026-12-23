@@ -2529,3 +2529,85 @@ button.target-row.selected .entity-picker-name {
     display: none;
   }
 }
+
+/* --- Measured command results in the chat --- */
+.action-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.15rem 0 0.25rem;
+}
+.ar-step {
+  border-left: 2px solid var(--border);
+  padding: 0.1rem 0 0.1rem 0.55rem;
+}
+.ar-step.executed {
+  border-left-color: var(--success);
+}
+.ar-step.refused,
+.ar-step.invalid {
+  border-left-color: var(--danger);
+}
+.ar-head {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+}
+.ar-status {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  line-height: 1rem;
+  text-align: center;
+  font-weight: 700;
+  color: #0c1418;
+  background: var(--text-dim);
+}
+.ar-status.executed {
+  background: var(--success);
+}
+.ar-status.refused,
+.ar-status.invalid {
+  background: var(--danger);
+  color: #fff;
+}
+.ar-step.executed .ar-message {
+  color: var(--text);
+}
+.ar-facts {
+  margin: 0.2rem 0 0;
+  padding-left: 1.45rem;
+  color: var(--accent);
+  font-size: 0.78rem;
+}
+.ar-changes {
+  margin-top: 0.2rem;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.ar-changes td {
+  padding: 0.05rem 0.5rem 0.05rem 0;
+  white-space: nowrap;
+}
+.ar-label {
+  color: var(--text-dim);
+}
+.ar-who {
+  color: var(--text);
+}
+.ar-after {
+  color: var(--text);
+}
+.ar-arrow {
+  color: #4a5d66;
+}
+.ar-delta.up {
+  color: #7fc8a0;
+}
+.ar-delta.down {
+  color: #e0857a;
+}

@@ -111,13 +111,28 @@ function findLongestMatch(text: string, index: Map<string, string>): string | nu
   let best: string | null = null
   let bestLen = 0
   for (const [name, id] of index) {
-    if (name.length < 3) continue
-    if (normalized.includes(name) && name.length > bestLen) {
+    if (name.length < 3 || name.length <= bestLen) continue
+    if (containsName(normalized, name)) {
       best = id
       bestLen = name.length
     }
   }
   return best
+}
+
+/** `name` occurs in `text` starting at a word boundary ("iranian" still
+ *  finds Iran). Short names -- mostly 3-letter country codes -- must also end
+ *  at one, so "expanding" doesn't find Andorra ("and") and "domestic"
+ *  doesn't find the Dominican Republic ("dom"). */
+function containsName(text: string, name: string): boolean {
+  const needsEnd = name.length < 4
+  for (let i = text.indexOf(name); i !== -1; i = text.indexOf(name, i + 1)) {
+    const startOk = i === 0 || !/[a-z0-9]/.test(text[i - 1])
+    const end = i + name.length
+    const endOk = !needsEnd || end === text.length || !/[a-z0-9]/.test(text[end])
+    if (startOk && endOk) return true
+  }
+  return false
 }
 
 const FUZZY_SIMILARITY_THRESHOLD = 0.72

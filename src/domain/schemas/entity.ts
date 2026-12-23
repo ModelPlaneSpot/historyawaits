@@ -11,6 +11,20 @@ import { DataConfidence } from './common'
  * country, or a non-UN disputed territory (Taiwan, Kosovo, Palestine, etc.)
  * that is selectable and simulated the same way but carries extra claim state.
  */
+export const PolicyId = z.enum(['universal_healthcare', 'free_education', 'welfare_expansion', 'pension_increase', 'universal_basic_income', 'austerity'])
+export type PolicyId = z.infer<typeof PolicyId>
+
+/** A social/fiscal policy in force (see simulation/modules/policies.ts). */
+export const NationalPolicy = z.object({ id: PolicyId, enactedTurn: z.number().int().min(0) })
+
+/** Emergency rule in force: since when, and until when (null = until revoked). */
+export const EmergencyStatus = z.object({
+  kind: z.enum(['emergency', 'martial_law']),
+  sinceTurn: z.number().int().min(0),
+  untilTurn: z.number().int().nullable(),
+})
+export type EmergencyStatus = z.infer<typeof EmergencyStatus>
+
 const WorldEntityBase = z.object({
   id: z.string(),
   name: z.string(),
@@ -32,6 +46,9 @@ const WorldEntityBase = z.object({
   territoryRegionIds: z.array(z.string()),
   isPlayerControlled: z.boolean(),
   dataConfidence: DataConfidence,
+  /** Optional so older saves load unchanged. */
+  policies: z.array(NationalPolicy).optional(),
+  emergency: EmergencyStatus.nullable().optional(),
 })
 
 export const Country = WorldEntityBase.extend({

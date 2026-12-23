@@ -30,7 +30,8 @@ function democraciesDisapprove(state: WorldState, entity: WorldEntity, delta: nu
 
 /** A state of emergency: the government gains latitude to act, the public
  *  rallies a little, but civil liberties suffer. */
-export function applyDeclareEmergency(state: WorldState, entity: WorldEntity): void {
+export function applyDeclareEmergency(state: WorldState, entity: WorldEntity, untilTurn: number | null = null): void {
+  entity.emergency = { kind: 'emergency', sinceTurn: state.turn, untilTurn }
   entity.economy.treasuryUsd -= entity.economy.gdpUsd * 0.001
   entity.government.stability = clamp(entity.government.stability + 4, 0, 100)
   entity.population.unrest = clamp(entity.population.unrest - 6, 0, 100)
@@ -41,7 +42,8 @@ export function applyDeclareEmergency(state: WorldState, entity: WorldEntity): v
 
 /** Martial law: unrest is suppressed hard and the army takes to the streets,
  *  at a real political and diplomatic cost. */
-export function applyMartialLaw(state: WorldState, entity: WorldEntity): void {
+export function applyMartialLaw(state: WorldState, entity: WorldEntity, untilTurn: number | null = null): void {
+  entity.emergency = { kind: 'martial_law', sinceTurn: state.turn, untilTurn }
   entity.government.stability = clamp(entity.government.stability + 6, 0, 100)
   entity.population.unrest = clamp(entity.population.unrest - 15, 0, 100)
   entity.military.mobilizationLevel = clamp(entity.military.mobilizationLevel + 10, 0, 100)
@@ -249,4 +251,15 @@ export function evaluateLoanRequest(state: WorldState, entity: WorldEntity, amou
   if (size > 5) reasons.push('a large loan relative to your economy')
   if (entity.government.stability < 30) reasons.push('political instability')
   return { accepted: proposalRoll(state.turn, entity.id, 'IMF', 'loan_offer') < chance, chance, reasons }
+}
+
+/** Lifting emergency rule (by order, or when its term runs out). Martial law
+ *  ending brings some relief from abroad. */
+export function applyRevokeEmergency(state: WorldState, entity: WorldEntity): void {
+  const was = entity.emergency
+  entity.emergency = null
+  if (was?.kind === 'martial_law') {
+    democraciesDisapprove(state, entity, 3)
+    entity.military.mobilizationLevel = clamp(entity.military.mobilizationLevel - 10, 0, 100)
+  }
 }

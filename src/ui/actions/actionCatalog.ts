@@ -96,6 +96,13 @@ function needsTreasury(c: FormContext, amountUsd: number | null, what: string): 
 const notAtWarWithTargets = (c: FormContext) => c.targets.filter((t) => atWar(c.state, c.player.id, t.id)).map((t) => `You are at war with ${t.name}.`)
 const phrase = (parts: unknown[]) => parts.filter((p): p is string => typeof p === 'string' && p.length > 0).join('')
 
+/** '90 days' / '6 months' / '1 year' -> days; 'indefinite' or empty -> until revoked. */
+function durationDays(v: string | null): number | null {
+  const m = v?.match(/^(\d+)\s+(day|month|year)s?$/)
+  if (!m) return null
+  return Number(m[1]) * (m[2] === 'year' ? 365 : m[2] === 'month' ? 30 : 1)
+}
+
 const DURATION = [
   { value: '30 days', label: '30 days' },
   { value: '90 days', label: '90 days' },
@@ -140,11 +147,11 @@ export const ACTIONS: ActionDef[] = [
       { kind: 'select', key: 'measures', label: 'Emergency measures', options: ['curfews', 'border controls', 'emergency spending', 'requisition of resources'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })), optional: true },
     ],
     support: 'partial',
-    supportNote: 'Simulated as one immediate package of effects; duration, scope and measures are recorded in the order but not modelled separately.',
+    supportNote: 'The emergency lasts for the chosen duration and then ends on its own; scope and measures are recorded in the order but not modelled separately.',
     consequential: true,
     build: (c) => ({
       text: phrase(['Declare a national emergency', txt(c, 'scope') === 'regional' ? ' in the affected regions' : '', txt(c, 'reason') && ` due to ${txt(c, 'reason')}`, txt(c, 'duration') && ` for ${txt(c, 'duration')}`, txt(c, 'measures') && `, with ${txt(c, 'measures')}`, '.']),
-      steps: [step({ action: 'declare_emergency', note: txt(c, 'reason') })],
+      steps: [step({ action: 'declare_emergency', note: txt(c, 'reason'), quantity: durationDays(txt(c, 'duration')) })],
     }),
   },
   {
@@ -195,11 +202,11 @@ export const ACTIONS: ActionDef[] = [
       { kind: 'select', key: 'duration', label: 'Duration', options: DURATION, optional: true },
     ],
     support: 'partial',
-    supportNote: 'Simulated as one immediate package of effects; the duration is recorded only.',
+    supportNote: 'Martial law lasts for the chosen duration and then ends on its own; its effects are applied when it begins.',
     consequential: true,
     build: (c) => ({
       text: phrase(['Introduce martial law', txt(c, 'reason') && ` because of ${txt(c, 'reason')}`, txt(c, 'duration') && ` for ${txt(c, 'duration')}`, '.']),
-      steps: [step({ action: 'martial_law', note: txt(c, 'reason') })],
+      steps: [step({ action: 'martial_law', note: txt(c, 'reason'), quantity: durationDays(txt(c, 'duration')) })],
     }),
   },
   {

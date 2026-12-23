@@ -1,4 +1,4 @@
-import type { WorldState, StructuredPlan } from '@/domain/schemas'
+import type { WorldState, StructuredPlan, ExecutedAction } from '@/domain/schemas'
 
 export type WorkerRequest =
   | { type: 'NEW_GAME'; playerEntityId: string; calendarStartYear: number; requestId: string }
@@ -11,5 +11,5 @@ export type WorkerRequest =
 
 export type WorkerResponse =
   | { type: 'STATE'; state: WorldState; requestId: string }
-  | { type: 'ACTION_RESULT'; ok: boolean; message: string; state: WorldState | null; requestId: string }
+  | { type: 'ACTION_RESULT'; ok: boolean; message: string; executed: ExecutedAction[]; state: WorldState | null; requestId: string }
   | { type: 'ERROR'; message: string; requestId: string }
