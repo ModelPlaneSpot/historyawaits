@@ -14,10 +14,13 @@ export function MainMenu() {
   const refreshSaves = useGameStore((s) => s.refreshSaves)
   const saves = useGameStore((s) => s.saves)
   const busy = useGameStore((s) => s.busy)
+  const calendar = useGameStore((s) => s.calendar)
+  const refreshCalendar = useGameStore((s) => s.refreshCalendar)
 
   useEffect(() => {
     refreshSaves()
-  }, [refreshSaves])
+    refreshCalendar()
+  }, [refreshSaves, refreshCalendar])
 
   const entities = useMemo(() => listPlayableEntities(), [])
   const filtered = useMemo(() => {
@@ -42,8 +45,11 @@ export function MainMenu() {
 
         <div className="main-menu-layout">
           <section className="menu-section menu-new-game" aria-labelledby="new-game-heading">
-            <h3 id="new-game-heading" className="menu-section-title">
-              New Game
+            <h3 id="new-game-heading" className="menu-section-title menu-title-row">
+              <span>New Game</span>
+              <span className="campaign-window" title="New campaigns start on January 1 of the current window and run for 100 years. The window moves forward every December 1. Saved campaigns keep their own dates.">
+                Campaign {calendar.startYear}–{calendar.endYear}
+              </span>
             </h3>
             <div className="new-game-body">
               <div className="country-select">
@@ -79,7 +85,7 @@ export function MainMenu() {
                   {filtered.length} of {entities.length} countries
                 </div>
               </div>
-              <CountryPreview entity={selected} busy={busy} onStart={() => selectedId && start(selectedId)} />
+              <CountryPreview entity={selected} busy={busy} startYear={calendar.startYear} onStart={() => selectedId && start(selectedId)} />
             </div>
           </section>
 

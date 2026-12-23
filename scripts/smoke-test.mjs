@@ -86,9 +86,9 @@ await shot('commands')
 // Turn progression + autosave.
 // Default turn length is 30 days = 10 event rounds.
 await page.click('button:has-text("End Turn")')
-await page.waitForSelector('text=January 31, 2026', { timeout: 20000 })
+await page.waitForSelector('text=January 31, 2027', { timeout: 20000 })
 const eventsHeader = await page.textContent('.turn-summary-modal')
-console.log(`[${/World Events \((\d{2,})\)/.test(eventsHeader) ? 'ok' : 'FAIL'}] 30-day turn advanced to January 31, 2026 with 10+ world events`)
+console.log(`[${/World Events \((\d{2,})\)/.test(eventsHeader) ? 'ok' : 'FAIL'}] 30-day turn advanced to January 31, 2027 with 10+ world events`)
 await shot('turn-1')
 
 // The turn summary modal blocks the rest of the UI until acknowledged.
@@ -101,8 +101,8 @@ if (await continueBtn.count() > 0) {
 // A 6-month turn = 60 event rounds.
 await page.selectOption('.top-bar select', '180')
 await page.click('button:has-text("End Turn")')
-await page.waitForSelector('.top-bar:has-text("July 30, 2026")', { timeout: 60000 })
-console.log('[ok] 6-month turn advanced to July 30, 2026')
+await page.waitForSelector('.top-bar:has-text("July 30, 2027")', { timeout: 60000 })
+console.log('[ok] 6-month turn advanced to July 30, 2027')
 await shot('six-months')
 await page.locator('button:has-text("Continue")').click()
 
@@ -117,8 +117,8 @@ await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.waitForSelector('text=Autosave', { timeout: 20000 })
 console.log('[ok] Returned to menu, autosave entry visible')
 await page.click('.save-card:has-text("Autosave") button:has-text("Load game")')
-await page.waitForSelector('.top-bar:has-text("July 30, 2026")', { timeout: 20000 })
-console.log('[ok] Loaded autosave, date persisted (July 30, 2026)')
+await page.waitForSelector('.top-bar:has-text("July 30, 2027")', { timeout: 20000 })
+console.log('[ok] Loaded autosave, date persisted (July 30, 2027)')
 await shot('reloaded')
 
 console.log('CONSOLE ERRORS:', errors.length === 0 ? 'none' : JSON.stringify(errors, null, 2))

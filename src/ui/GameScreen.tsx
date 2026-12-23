@@ -14,7 +14,7 @@ import { EventDetailPanel } from './EventDetailPanel'
 import { StandingsModal } from './StandingsModal'
 import { IgptPanel } from './IgptPanel'
 import { TopBarMore, type TopBarAction } from './TopBarMore'
-import { formatGameDate, isGameOver, turnToDate, GAME_START_DATE, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
+import { formatGameDate, isGameOver, campaignYear, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
 
 export function GameScreen() {
   const worldState = useGameStore((s) => s.worldState)
@@ -46,7 +46,7 @@ export function GameScreen() {
   const selectedEntity = selectedEntityId ? worldState.entities[selectedEntityId] : null
   const selectedRegion = selectedRegionId ? worldState.regions[selectedRegionId] : null
   const gameOver = isGameOver(worldState.turn)
-  const year = turnToDate(worldState.turn).getUTCFullYear() - GAME_START_DATE.getUTCFullYear() + 1
+  const year = campaignYear(worldState.turn)
 
   // Secondary actions: inline on wide windows, under "More" on narrow ones.
   const actions: TopBarAction[] = [

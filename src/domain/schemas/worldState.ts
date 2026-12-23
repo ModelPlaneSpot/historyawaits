@@ -28,6 +28,10 @@ export const WorldState = z.object({
   saveVersion: z.literal(SAVE_FORMAT_VERSION),
   turn: z.number().int().min(0),
   playerEntityId: z.string(),
+  /** January 1 of this year is turn 0; the campaign runs 100 years from it.
+   *  Fixed for the life of the campaign. Absent in saves from before the
+   *  rolling calendar, which began in 2026. */
+  calendarStartYear: z.number().int().optional(),
   entities: z.record(z.string(), WorldEntity),
   regions: z.record(z.string(), Region),
   organizations: z.record(z.string(), Organization),

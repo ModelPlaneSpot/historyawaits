@@ -29,7 +29,7 @@ function send(request: DistributiveOmit<WorkerRequest, 'requestId'>): Promise<Wo
 }
 
 export const workerClient = {
-  newGame: (playerEntityId: string) => send({ type: 'NEW_GAME', playerEntityId }),
+  newGame: (playerEntityId: string, calendarStartYear: number) => send({ type: 'NEW_GAME', playerEntityId, calendarStartYear }),
   loadState: (state: import('@/domain/schemas').WorldState) => send({ type: 'LOAD_STATE', state }),
   submitAction: (plan: import('@/domain/schemas').StructuredPlan, label?: string) => send({ type: 'SUBMIT_ACTION', plan, label }),
   endTurn: (days: number) => send({ type: 'END_TURN', days }),

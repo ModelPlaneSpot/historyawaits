@@ -75,7 +75,7 @@ await page.waitForSelector('.save-card', { timeout: 10000 })
 const cards = await page.locator('.save-card').count()
 const named = page.locator('.save-card:has-text("My Israel campaign")')
 const cardText = await named.textContent()
-check(cards >= 2 && /Israel/.test(cardText) && /January 1, 2026/.test(cardText) && /Year 1 of 100/.test(cardText) && /Saved /.test(cardText), `save card shows country, name, date, year, saved time: ${cardText}`)
+check(cards >= 2 && /Israel/.test(cardText) && /January 1, 2027/.test(cardText) && /Year 1 of 100/.test(cardText) && /Saved /.test(cardText), `save card shows country, name, date, year, saved time: ${cardText}`)
 check((await page.textContent('.save-card:has-text("Autosave")')).includes('Autosave'), 'autosave still created and listed')
 await page.screenshot({ path: '.smoke-screens/menu-1440-saves.png' })
 

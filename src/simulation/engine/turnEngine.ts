@@ -8,7 +8,7 @@ import { advanceWars } from '../modules/war'
 import { runIgpt } from '@/igpt/igpt'
 import { considerCivilWar } from '../modules/civilWar'
 import { generateWorldEvents, forceWorldEvent } from '../modules/worldEvents'
-import { FINAL_TICK } from '../gameDate'
+import { finalTick } from '../gameDate'
 
 /** Advance the world by exactly one tick (3 in-game days). Pure function: takes a
  *  state, returns a new state, never mutates its input (callers -- the save
@@ -55,10 +55,10 @@ export function advanceTurn(state: WorldState, rng: () => number = Math.random):
 }
 
 /** Advances `count` ticks (a multi-day player turn), stopping at the end of
- *  the game (January 1, 2126). Every AI country acts on every tick, after
+ *  the campaign (100 years after its start; see gameDate.ts). Every AI country acts on every tick, after
  *  the player's commands for the turn have already been applied. */
 export function advanceTurns(state: WorldState, count: number, rng: () => number = Math.random): WorldState {
   let next = state
-  for (let i = 0; i < count && next.turn < FINAL_TICK; i++) next = advanceTurn(next, rng)
+  for (let i = 0; i < count && next.turn < finalTick(); i++) next = advanceTurn(next, rng)
   return next
 }

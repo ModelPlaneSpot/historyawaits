@@ -3,7 +3,7 @@ import type { PowerRole, UnitType, WorldEntity } from '@/domain/schemas'
 import { useGameStore } from '@/state/gameStore'
 import { FACT_SOURCES, useLocalFacts, type CountryFacts } from '@/data/localFacts'
 import { UNIT_COST_USD } from '@/simulation/modules/military'
-import { formatGameDate, GAME_START_DATE, turnToDate } from '@/simulation/gameDate'
+import { formatGameDate, campaignYear } from '@/simulation/gameDate'
 import { FactRow } from './FactRow'
 import { fmtCompact, fmtUsd, GOVERNMENT_LABELS, ROLE_LABELS } from '../labels'
 import { parseBranches, partySupport } from './countryPanelData'
@@ -25,7 +25,7 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
   const facts = useLocalFacts()
   const f = facts?.countries[entity.id] ?? null
   const turn = useGameStore((s) => s.worldState?.turn ?? 0)
-  const year = turnToDate(turn).getUTCFullYear() - GAME_START_DATE.getUTCFullYear() + 1
+  const year = campaignYear(turn)
 
   return (
     <div className="country-profile">

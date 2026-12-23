@@ -4,6 +4,7 @@ import { continentOf } from '@/simulation/newGame'
 import dataSources from '@/data/generated/startingDataSources.json'
 import { fmtCompact, fmtUsd, GOVERNMENT_LABELS, ROLE_LABELS } from '../labels'
 import { CountryMiniMap } from './CountryMiniMap'
+import { campaignCalendar, formatDate } from '@/simulation/gameDate'
 
 type Source = 'factbook' | 'researched' | 'estimate'
 type Field = 'population' | 'gdp' | 'gdpGrowth' | 'urbanization' | 'personnel' | 'defenceSpending'
@@ -12,7 +13,7 @@ const SOURCES = dataSources as Record<string, Partial<Record<Field, Source>>>
 /** Right-hand side of New Game: the selected country as it starts the game.
  *  Every figure comes from the country database; figures that are only
  *  estimates there are labelled as such (or hidden where a guess would mislead). */
-export function CountryPreview({ entity, busy, onStart }: { entity: WorldEntity | null; busy: boolean; onStart: () => void }) {
+export function CountryPreview({ entity, busy, onStart, startYear }: { entity: WorldEntity | null; busy: boolean; onStart: () => void; startYear: number }) {
   if (!entity) {
     return (
       <div className="country-preview empty">
@@ -76,6 +77,9 @@ export function CountryPreview({ entity, busy, onStart }: { entity: WorldEntity 
       <button className="primary country-preview-start" onClick={onStart} disabled={busy}>
         {busy ? 'Starting...' : `Start as ${entity.name}`}
       </button>
+      <div className="country-preview-start-note">
+        Campaign runs {formatDate(campaignCalendar(startYear).startDate)} – {formatDate(campaignCalendar(startYear).endDate)}
+      </div>
     </div>
   )
 }

@@ -3,9 +3,9 @@ import { setRelationStatus, adjustOpinion, getOrCreateRelation } from './modules
 import { transferRegion } from './modules/territory'
 import { createStory } from './modules/story'
 import { buildWarNarrative, buildDiplomaticCrisisNarrative } from './modules/storyTemplates'
-import { yearsToTicks } from './gameDate'
+import { LEGACY_START_YEAR, yearsToTicks } from './gameDate'
 
-/** Conflicts already underway on January 1, 2026, so the world starts out
+/** Conflicts already underway when the campaign starts (January 1 of its start year), so the world starts out
  *  moving instead of from a blank peace. Each one runs through the normal
  *  simulation from here: AI countries can win, lose, sue for peace, or
  *  escalate them, whatever country the player is. */
@@ -50,7 +50,7 @@ function seedRussiaUkraineWar(state: WorldState): void {
   rus.military.mobilizationLevel = Math.max(rus.military.mobilizationLevel, 60)
   ukr.military.mobilizationLevel = Math.max(ukr.military.mobilizationLevel, 90)
 
-  const title = 'THE RUSSIA-UKRAINE WAR ENTERS 2026'
+  const title = `THE RUSSIA-UKRAINE WAR ENTERS ${state.calendarStartYear ?? LEGACY_START_YEAR}`
   const storyId = createStory(state, 0, {
     ...buildWarNarrative(rus, ukr, -90),
     type: 'war',

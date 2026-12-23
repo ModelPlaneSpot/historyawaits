@@ -7,7 +7,8 @@ import { localAiEngine, type AiEngineStatus } from '@/ai/localAiEngine'
 import type { InitProgressReport } from '@mlc-ai/web-llm'
 import { sendAdvisorMessage, emptyAdvisorState, type AdvisorState } from '@/ai/advisorChat'
 import { buildTurnSummary, type TurnSummary } from './turnSummary'
-import { DEFAULT_TURN_LENGTH_DAYS, TURN_LENGTH_OPTIONS, formatGameDate, isGameOver } from '@/simulation/gameDate'
+import { DEFAULT_TURN_LENGTH_DAYS, LEGACY_START_YEAR, TURN_LENGTH_OPTIONS, formatGameDate, isGameOver, setActiveCalendarStartYear } from '@/simulation/gameDate'
+import { syncRollingCalendar, type RollingCalendar } from '@/simulation/rollingCalendar'
 import {
   saveGame,
   loadGame,
@@ -88,6 +89,11 @@ interface GameStore {
   aiStatus: AiEngineStatus
   aiProgress: InitProgressReport | null
   saves: SaveRecord[]
+  /** The rolling 100-year window new campaigns start in (rollingCalendar.ts). */
+  calendar: RollingCalendar
+  /** Re-derives the window from the real date; called on start, every
+   *  minute and whenever the tab regains focus. */
+  refreshCalendar: () => void
   busy: boolean
   advisorState: AdvisorState
   advisorOpen: boolean
@@ -165,6 +171,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
   aiStatus: localAiEngine.getStatus(),
   aiProgress: localAiEngine.getProgress(),
   saves: [],
+  calendar: syncRollingCalendar(),
+  refreshCalendar: () => {
+    const next = syncRollingCalendar()
+    if (next.startYear !== get().calendar.startYear || next.lastProcessedDecember1 !== get().calendar.lastProcessedDecember1) set({ calendar: next })
+  },
   busy: false,
   advisorState: emptyAdvisorState(),
   advisorOpen: false,
@@ -189,7 +200,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   startNewGame: async (playerEntityId: string) => {
     set({ busy: true })
-    const res = await workerClient.newGame(playerEntityId)
+    // A new campaign starts on January 1 of the current rolling window.
+    get().refreshCalendar()
+    const res = await workerClient.newGame(playerEntityId, get().calendar.startYear)
     if (res.type === 'STATE') {
       set({
         worldState: res.state,
@@ -428,6 +441,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }))
   },
 }))
+
+// Every date on screen is formatted against the campaign being played: keep
+// the shared calendar in step with whichever world state is loaded. (This
+// listener was registered first, so it runs before components re-render.)
+useGameStore.subscribe((s, prev) => {
+  if (s.worldState !== prev.worldState && s.worldState) setActiveCalendarStartYear(s.worldState.calendarStartYear ?? LEGACY_START_YEAR)
+})
+
+// The window moves on December 1 (UTC); notice it while the game is open.
+if (typeof window !== 'undefined') {
+  window.setInterval(() => useGameStore.getState().refreshCalendar(), 60_000)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && useGameStore.getState().refreshCalendar())
+}
 
 // Dev-only handle for the Playwright smoke tests (scripts/smoke-test-*.mjs).
 if (import.meta.env.DEV) (window as unknown as { __gameStore: typeof useGameStore }).__gameStore = useGameStore

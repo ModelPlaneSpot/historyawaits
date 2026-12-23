@@ -1,3 +1,4 @@
+import { getActiveCalendarStartYear, setActiveCalendarStartYear } from './gameDate'
 import { WorldState, SAVE_FORMAT_VERSION, emptyIgptState, type WorldEntity, type Region, type Organization, type Treaty } from '@/domain/schemas'
 import entitiesData from '@/data/generated/entities.json'
 import regionsData from '@/data/generated/regions.json'
@@ -5,7 +6,8 @@ import organizationsData from '@/data/generated/organizations.json'
 import treatiesData from '@/data/generated/treaties.json'
 import { applyOpeningScenario } from './openingScenario'
 
-export function createNewGame(playerEntityId: string): WorldState {
+export function createNewGame(playerEntityId: string, calendarStartYear: number = getActiveCalendarStartYear()): WorldState {
+  setActiveCalendarStartYear(calendarStartYear)
   const entities = structuredClone(entitiesData) as unknown as Record<string, WorldEntity>
   const regions = structuredClone(regionsData) as unknown as Record<string, Region>
   const organizations = structuredClone(organizationsData) as unknown as Record<string, Organization>
@@ -20,6 +22,7 @@ export function createNewGame(playerEntityId: string): WorldState {
     saveVersion: SAVE_FORMAT_VERSION,
     turn: 0,
     playerEntityId,
+    calendarStartYear,
     entities,
     regions,
     organizations,

@@ -1,3 +1,4 @@
+import { LEGACY_START_YEAR } from './gameDate'
 import { produce } from 'immer'
 import { emptyIgptState, type WorldEntity, type WorldState } from '@/domain/schemas'
 import entitiesData from '@/data/generated/entities.json'
@@ -27,6 +28,8 @@ export function migrateSave(saved: WorldState): WorldState {
   const base: WorldState = {
     ...saved,
     sanctions: saved.sanctions ?? {},
+    // Campaigns from before the rolling calendar began on January 1, 2026.
+    calendarStartYear: saved.calendarStartYear ?? LEGACY_START_YEAR,
     igpt: { ...emptyIgptState(), ...saved.igpt },
   }
   return produce(base, (draft) => {

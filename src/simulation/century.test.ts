@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { produce } from 'immer'
 import { createNewGame } from './newGame'
 import { advanceTurn, advanceTurns } from './engine/turnEngine'
-import { FINAL_TICK, daysToTicks, formatGameDate, isGameOver, TURN_LENGTH_OPTIONS } from './gameDate'
+import { finalTick, daysToTicks, formatGameDate, isGameOver, TURN_LENGTH_OPTIONS } from './gameDate'
 import { computeStandings } from './victory'
 
 function fixedRng(seedValue: number) {
@@ -17,10 +17,10 @@ describe('game calendar', () => {
   it('runs in 3-day ticks from January 1, 2026 to January 1, 2126', () => {
     expect(formatGameDate(0)).toBe('January 1, 2026')
     expect(formatGameDate(1)).toBe('January 4, 2026')
-    expect(formatGameDate(FINAL_TICK)).toBe('January 1, 2126')
-    expect(formatGameDate(FINAL_TICK - 1)).toBe('December 30, 2125')
-    expect(isGameOver(FINAL_TICK - 1)).toBe(false)
-    expect(isGameOver(FINAL_TICK)).toBe(true)
+    expect(formatGameDate(finalTick())).toBe('January 1, 2126')
+    expect(formatGameDate(finalTick() - 1)).toBe('December 30, 2125')
+    expect(isGameOver(finalTick() - 1)).toBe(false)
+    expect(isGameOver(finalTick())).toBe(true)
   })
 
   it('turn lengths map to 1, 10, 20, 30 and 60 event rounds', () => {
@@ -29,9 +29,9 @@ describe('game calendar', () => {
 
   it('never advances past the end of the game', () => {
     const state = produce(createNewGame('USA'), (d) => {
-      d.turn = FINAL_TICK - 2
+      d.turn = finalTick() - 2
     })
-    expect(advanceTurns(state, 60, fixedRng(1)).turn).toBe(FINAL_TICK)
+    expect(advanceTurns(state, 60, fixedRng(1)).turn).toBe(finalTick())
   })
 })
 

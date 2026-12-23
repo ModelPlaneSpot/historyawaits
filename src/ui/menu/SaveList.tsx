@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SaveRecord } from '@/persistence/db'
-import { formatGameDate, GAME_START_DATE, turnToDate } from '@/simulation/gameDate'
+import { formatGameDate, campaignYear, LEGACY_START_YEAR } from '@/simulation/gameDate'
 
 const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -18,7 +18,9 @@ export function SaveList({ saves, busy, onLoad, onDelete }: { saves: SaveRecord[
           const state = save.state
           const player = state?.entities?.[state.playerEntityId]
           const turn = state?.turn ?? 0
-          const year = turnToDate(turn).getUTCFullYear() - GAME_START_DATE.getUTCFullYear() + 1
+          // Each save is dated by its own campaign calendar.
+          const startYear = state?.calendarStartYear ?? LEGACY_START_YEAR
+          const year = campaignYear(turn, startYear)
           return (
             <li key={save.id} className="save-card">
               <div className="save-card-head">
@@ -33,7 +35,7 @@ export function SaveList({ saves, busy, onLoad, onDelete }: { saves: SaveRecord[
               </div>
               <div className="save-card-meta">
                 <span>
-                  {formatGameDate(turn)} · Year {year} of 100
+                  {formatGameDate(turn, startYear)} · Year {year} of 100
                 </span>
                 <span className="save-card-saved">Saved {SAVED_AT.format(save.savedAt)}</span>
               </div>

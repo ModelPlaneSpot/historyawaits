@@ -1,7 +1,7 @@
 import type { WorldState, StructuredPlan } from '@/domain/schemas'
 
 export type WorkerRequest =
-  | { type: 'NEW_GAME'; playerEntityId: string; requestId: string }
+  | { type: 'NEW_GAME'; playerEntityId: string; calendarStartYear: number; requestId: string }
   | { type: 'LOAD_STATE'; state: WorldState; requestId: string }
   | { type: 'SUBMIT_ACTION'; plan: StructuredPlan; label?: string; requestId: string }
   /** Advances the world by `days` (rounded to whole 3-day ticks). */

@@ -4,7 +4,7 @@ import type { WorldState } from '@/domain/schemas'
 import { migrateSave } from '../migrateSave'
 import { createNewGame } from '../newGame'
 import { advanceTurns } from '../engine/turnEngine'
-import { daysToTicks, isGameOver } from '../gameDate'
+import { daysToTicks, isGameOver, LEGACY_START_YEAR, setActiveCalendarStartYear } from '../gameDate'
 import { validateAndApplyPlan } from '../validators/actionValidator'
 import { toggleFollowStory } from '../modules/story'
 import type { WorkerRequest, WorkerResponse } from './protocol'
@@ -16,12 +16,13 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   try {
     switch (msg.type) {
       case 'NEW_GAME': {
-        state = createNewGame(msg.playerEntityId)
+        state = createNewGame(msg.playerEntityId, msg.calendarStartYear)
         post({ type: 'STATE', state, requestId: msg.requestId })
         break
       }
       case 'LOAD_STATE': {
         state = migrateSave(msg.state)
+        setActiveCalendarStartYear(state.calendarStartYear ?? LEGACY_START_YEAR)
         post({ type: 'STATE', state, requestId: msg.requestId })
         break
       }

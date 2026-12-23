@@ -4,7 +4,7 @@ import { militaryStrength } from './modules/military'
 
 const REGION_AREAS = regionAreasData as Record<string, number>
 
-/** The three ways to win when the game ends on January 1, 2126. A country
+/** The three ways to win when the campaign ends, 100 years after it began. A country
  *  that tops more categories than anyone else is the overall winner. */
 export type VictoryCategory = 'territory' | 'economy' | 'military'
 

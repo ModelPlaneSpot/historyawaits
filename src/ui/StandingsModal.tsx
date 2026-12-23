@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGameStore } from '@/state/gameStore'
 import { computeStandings, VICTORY_CATEGORIES, type CountryStanding, type VictoryCategory } from '@/simulation/victory'
-import { formatGameDate, isGameOver } from '@/simulation/gameDate'
+import { campaignCalendar, formatDate, formatGameDate, isGameOver } from '@/simulation/gameDate'
 
 const TOP_N = 5
 
@@ -12,7 +12,7 @@ function formatValue(category: VictoryCategory, s: CountryStanding): string {
 }
 
 /** Live standings in the three victory categories, and the final results
- *  screen once the game reaches January 1, 2126. */
+ *  screen once the campaign reaches its end date (100 years after its start). */
 export function StandingsModal() {
   const open = useGameStore((s) => s.standingsOpen)
   const toggle = useGameStore((s) => s.toggleStandings)
@@ -32,7 +32,7 @@ export function StandingsModal() {
     <div className="modal-overlay" onClick={toggle}>
       <div className="turn-summary-modal standings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="advisor-header">
-          <strong>{final ? 'Final Results · January 1, 2126' : `Standings · ${formatGameDate(worldState.turn)}`}</strong>
+          <strong>{final ? `Final Results · ${formatDate(campaignCalendar().endDate)}` : `Standings · ${formatGameDate(worldState.turn)}`}</strong>
           <button onClick={toggle} className="advisor-close">
             ✕
           </button>
@@ -52,7 +52,7 @@ export function StandingsModal() {
 
         {!final && (
           <section className="turn-summary-section standings-note">
-            The game ends on January 1, 2126. Whoever leads the most categories then wins.
+            The game ends on {formatDate(campaignCalendar().endDate)}. Whoever leads the most categories then wins.
           </section>
         )}
 

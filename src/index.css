@@ -130,6 +130,18 @@ h3 {
   margin-bottom: 0.85rem;
   border-bottom: 1px solid var(--border);
 }
+.menu-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.campaign-window {
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  cursor: help;
+}
 .menu-continue {
   padding-left: 1.75rem;
   border-left: 1px solid var(--border);
@@ -456,6 +468,12 @@ button.entity-picker-row.selected .entity-picker-name {
   padding: 0 0.25rem;
   vertical-align: middle;
   cursor: help;
+}
+.country-preview-start-note {
+  margin-top: -0.25rem;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--text-dim);
 }
 .country-preview-start {
   margin-top: auto;
