@@ -14,6 +14,8 @@ interface Props {
   formatY: (y: number) => string
   height?: number
   title: string
+  /** Start the y-axis at zero (default). Prices read better zoomed to their range. */
+  zeroBased?: boolean
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * with a tooltip listing every series at that point, a legend, labels at
  * the line ends, and a table view for exact values.
  */
-export function LineChart({ series, formatX, formatY, height = 200, title }: Props) {
+export function LineChart({ series, formatX, formatY, height = 200, title, zeroBased = true }: Props) {
   const [hoverX, setHoverX] = useState<number | null>(null)
   const [showTable, setShowTable] = useState(false)
   const width = 640
@@ -31,8 +33,14 @@ export function LineChart({ series, formatX, formatY, height = 200, title }: Pro
     const all = series.flatMap((s) => s.points)
     const xs = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b)
     const ys = all.map((p) => p.y)
+    if (!zeroBased && ys.length) {
+      const lo = Math.min(...ys)
+      const hi = Math.max(...ys)
+      const padY = Math.max((hi - lo) * 0.15, Math.abs(hi) * 0.02)
+      return { xs, minX: xs[0] ?? 0, maxX: xs[xs.length - 1] ?? 1, maxY: hi + padY, minY: lo - padY }
+    }
     return { xs, minX: xs[0] ?? 0, maxX: xs[xs.length - 1] ?? 1, maxY: Math.max(0, ...ys), minY: Math.min(0, ...ys) }
-  }, [series])
+  }, [series, zeroBased])
 
   if (xs.length < 2) return <div className="hub-empty">Not enough history yet: snapshots are taken every month.</div>
 

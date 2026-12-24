@@ -1098,6 +1098,61 @@ const RULES: Rule[] = [
       return ok({ action: 'improve_relations', target: r.target }, r.fuzzy)
     },
   },
+  // --- Trade: tariffs, embargoes, strategic reserves (sim/markets.ts) ---
+  {
+    pattern: /(?:remove|scrap|drop|lift|end|cancel|abolish)\s+(?:all\s+)?(?:the\s+)?tariffs?\s+(?:on|against)\s+(?:goods\s+from\s+|imports\s+from\s+)?(.+)/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'set_tariff', target: r.target, percent: 0 }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:impose|put|place|slap|set|levy|introduce|raise|apply)\s+(?:an?\s+)?(?:new\s+)?(?:([\d.]+)\s*percent\s+)?(?:import\s+)?(?:tariffs?|duties|duty|customs duties)\s+(?:of\s+([\d.]+)\s*percent\s+)?(?:on|against)\s+(?:all\s+)?(?:goods\s+from\s+|imports\s+from\s+|products\s+from\s+)?(.+?)(?:\s+(?:of|at)\s+([\d.]+)\s*percent)?$/i,
+    build: (m, idx, ctx) => {
+      const raw = m[3].trim()
+      if (/^(all\s+)?imports$/i.test(raw)) {
+        const p = Number(m[1] ?? m[2] ?? m[4] ?? NaN)
+        return Number.isFinite(p) ? ok({ action: 'set_tariff', percent: p }) : null
+      }
+      const r = targetOutcome(resolveEntityLike(raw, ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      const p = Number(m[1] ?? m[2] ?? m[4] ?? 25)
+      return ok({ action: 'set_tariff', target: r.target, percent: p }, r.fuzzy || (m[1] ?? m[2] ?? m[4]) === undefined)
+    },
+  },
+  {
+    pattern: /(?:set|raise|increase|lower|reduce|cut)\s+(?:the\s+|our\s+)?(?:general\s+|national\s+)?(?:import\s+)?tariffs?(?:\s+rate)?\s+(?:to|at)\s+([\d.]+)\s*percent/i,
+    build: (m) => ok({ action: 'set_tariff', percent: Number(m[1]) }),
+  },
+  {
+    pattern: /(?:lift|end|remove|cancel)\s+(?:the\s+)?(?:trade\s+)?embargo\s+(?:on|against)\s+(.+)/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'lift_embargo', target: r.target }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:impose|declare|place|put|enforce)\s+(?:a\s+|an\s+)?(?:full\s+|total\s+|complete\s+)?(?:trade\s+)?embargo\s+(?:on|against)\s+(.+)|^embargo\s+(.+)|(?:ban|stop|halt|end)\s+all\s+trade\s+with\s+(.+)/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1] ?? m[2] ?? m[3], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'impose_embargo', target: r.target }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /(?:release|tap|open|draw\s+(?:down|on))\s+(?:our\s+|the\s+)?(?:strategic\s+)?(?:(\w+(?:\s+\w+)?)\s+)?(?:reserves?|stockpiles?)/i,
+    build: (m) => ok({ action: 'release_reserves', note: m[1] && !/strategic|national|emergency/i.test(m[1]) ? m[1].toLowerCase() : 'oil' }),
+  },
+  {
+    pattern: /(?:stockpile|stock\s+up\s+on|buy\s+up|hoard)\s+(?:(\$\s*[\d.,]+\s*\w*)\s+(?:of|in|worth\s+of)\s+)?(.+?)(?:\s+(?:for|in)\s+(?:the\s+|our\s+)?(?:strategic\s+)?reserves?)?$|(?:build|fill|expand|increase)\s+(?:up\s+)?(?:our\s+|the\s+)?(?:strategic\s+)?(\w+)\s+reserves?(?:\s+(?:with|by)\s+(\$\s*[\d.,]+\s*\w*))?/i,
+    build: (m) => ok({ action: 'stockpile_reserves', note: (m[2] ?? m[3] ?? 'oil').toLowerCase(), quantity: parseMoney(m[1] ?? m[4]) }),
+  },
   {
     pattern: /lift\s+sanctions?\s+(?:on\s+)?(.+)/i,
     build: (m, idx, ctx) => {
@@ -1255,7 +1310,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +

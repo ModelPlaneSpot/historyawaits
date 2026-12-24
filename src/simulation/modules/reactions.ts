@@ -3,6 +3,7 @@ import { adjustOpinion, applySanction, isSanctioning } from './diplomacy'
 import { pushNews, withArticles } from './news'
 import { PROJECTS, projectLabel } from './projects'
 import { POLICIES } from './policies'
+import { titleCase } from './dispatch'
 
 /** How the world answers the player's actions, and the news those actions
  *  make. Reactions are decided by the simulation (relations, relative power,
@@ -197,6 +198,11 @@ export function headlineForAction(s: WorldState, a: ExecutedAction): { headline:
     case 'set_tax_rate': headline = `${A} Sets Tax Rate at ${a.params.percent}%`; category = 'economy'; importance = 'minor'; break
     case 'nationalize': headline = `${A} Nationalizes Strategic Industries`; category = 'economy'; importance = 'major'; break
     case 'privatize': headline = `${A} Privatizes State-Owned Industries`; category = 'economy'; break
+    case 'set_tariff': headline = a.targetId ? (a.params.percent ? `${A} Imposes ${a.params.percent}% Tariffs on ${T}` : `${A} Scraps Tariffs on ${T}`) : `${A} Sets Import Tariffs at ${a.params.percent}%`; category = 'economy'; importance = a.targetId && (a.params.percent ?? 0) >= 20 ? 'major' : 'medium'; break
+    case 'impose_embargo': headline = `${A} Imposes Trade Embargo on ${T}`; category = 'economy'; importance = 'major'; break
+    case 'lift_embargo': headline = `${A} Lifts Trade Embargo on ${T}`; category = 'economy'; break
+    case 'release_reserves': headline = `${A} Releases Strategic ${titleCase(a.params.note ?? 'oil')} Reserves`; category = 'economy'; break
+    case 'stockpile_reserves': headline = `${A} Builds Up Strategic ${titleCase(a.params.note ?? 'oil')} Reserves`; category = 'economy'; importance = 'minor'; break
     case 'research_tech': headline = `${A} Funds Military Research`; category = 'technology'; importance = 'minor'; break
     case 'recognize': headline = `${A} Establishes Diplomatic Relations With ${T}`; category = 'diplomacy'; importance = 'minor'; break
     case 'improve_relations': headline = `${A} Reaches Out to ${T}`; category = 'diplomacy'; importance = 'minor'; break

@@ -15,6 +15,8 @@ import { finalTick } from '../gameDate'
 import { ensureSim, nationOf, MONTH_TICKS } from '../sim'
 import { advanceDemography } from '../sim/demographics'
 import { takeSnapshot } from '../sim/rankings'
+import { advanceMarkets } from '../sim/markets'
+import { updatePrograms } from '../sim/budget'
 
 /**
  * The turn processor. One tick is 3 in-game days; every tick processes the
@@ -55,6 +57,8 @@ export const STAGES: Stage[] = [
     applySanctionsAndTrade(s)
     for (const e of c.active) advanceEconomy(e, s.sim?.nations[e.id])
   } },
+  { id: 'programs', label: 'Program budgets (research, space, intelligence, upkeep, dues)', cadence: 'month', run: (s) => updatePrograms(s) },
+  { id: 'markets', label: 'Production, global markets and international trade', cadence: 'month', run: (s, c) => advanceMarkets(s, c.turn, c.atWarIds) },
   { id: 'population', label: 'Population and demographics', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) {
       const n = nationOf(s, e.id)

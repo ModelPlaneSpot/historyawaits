@@ -74,7 +74,7 @@ describe('living world: state, history, rankings (phase 1)', () => {
 
   it('processes the turn in the specified order of stages', () => {
     const ids = STAGES.map((s) => s.id)
-    const order = ['budgets', 'population', 'construction', 'domestic', 'diplomacy', 'ai', 'military', 'events', 'rankings']
+    const order = ['budgets', 'programs', 'markets', 'population', 'construction', 'domestic', 'diplomacy', 'ai', 'military', 'events', 'rankings']
     const positions = order.map((id) => ids.indexOf(id))
     expect(positions.every((p) => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)

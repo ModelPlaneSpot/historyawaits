@@ -8,6 +8,8 @@ import { PROJECTS, projectLabel, projectProgress } from '@/simulation/modules/pr
 import { FactRow } from './FactRow'
 import { fmtCompact, fmtUsd, GOVERNMENT_LABELS, ROLE_LABELS } from '../labels'
 import { parseBranches, partySupport } from './countryPanelData'
+import { GOODS } from '@/domain/schemas'
+import { GOOD_INFO, GOOD_INDEX } from '@/simulation/sim/goods'
 
 function fmtNum(n: number): string {
   return Math.round(n).toLocaleString()
@@ -52,6 +54,7 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
         <CountryLinks entity={entity} />
       </header>
 
+      <TradeSummary entity={entity} />
       <RecentHistory entity={entity} />
 
       <LeadershipSection entity={entity} />
@@ -373,7 +376,40 @@ function CountryLinks({ entity }: { entity: WorldEntity }) {
     <div className="cp-links">
       <button onClick={() => openHub('timeline', entity.id)}>History</button>
       <button onClick={() => openHub('rankings', entity.id)}>Rankings</button>
+      <button onClick={() => openHub('markets', entity.id)}>Trade</button>
     </div>
+  )
+}
+
+/** Exports, imports, main goods and any shortages, from the trade model. */
+function TradeSummary({ entity }: { entity: WorldEntity }) {
+  const sim = useGameStore((s) => s.worldState?.sim)
+  const openHub = useGameStore((s) => s.openHub)
+  const n = sim?.nations[entity.id]
+  if (!sim || !n || n.trade.exportsUsd + n.trade.importsUsd <= 0) return null
+  const t = n.trade
+  const top = (arr: number[]) =>
+    GOODS.map((g) => ({ g, v: arr[GOOD_INDEX[g]] * (sim.markets[g]?.price ?? 1) }))
+      .filter((x) => x.v > 0.5)
+      .sort((a, b) => b.v - a.v)
+      .slice(0, 3)
+      .map((x) => GOOD_INFO[x.g].label.toLowerCase())
+      .join(', ')
+  const short = GOODS.filter((g) => t.cons[GOOD_INDEX[g]] > 0 && t.shortage[GOOD_INDEX[g]] / t.cons[GOOD_INDEX[g]] > 0.03).map((g) => GOOD_INFO[g].label.toLowerCase())
+  const bal = t.exportsUsd - t.importsUsd
+  return (
+    <Collapsible title="Trade">
+      <div className="cp-trade">
+        <div><span>Exports</span><strong>{fmtUsd(t.exportsUsd)}</strong></div>
+        <div><span>Imports</span><strong>{fmtUsd(t.importsUsd)}</strong></div>
+        <div><span>Balance</span><strong>{bal >= 0 ? '+' : '−'}{fmtUsd(Math.abs(bal))}</strong></div>
+        <div><span>Tariff</span><strong>{t.tariffPct}%</strong></div>
+        <p>Sells mostly {top(t.exports) || '—'}; buys mostly {top(t.imports) || '—'}.</p>
+        {short.length > 0 && <p className="cp-trade-short">Shortages: {short.join(', ')}</p>}
+        {t.embargoes.length > 0 && <p>Embargo on {t.embargoes.length} countr{t.embargoes.length === 1 ? 'y' : 'ies'}</p>}
+        <button className="cp-trade-more" onClick={() => openHub('markets', entity.id)}>Full trade report</button>
+      </div>
+    </Collapsible>
   )
 }
 

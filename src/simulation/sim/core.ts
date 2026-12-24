@@ -122,6 +122,7 @@ export function emptyTrade(): NationTrade {
     importPartners: [],
     tariffPct: 0,
     embargoes: [],
+    tariffsOn: {},
     exportsUsd: 0,
     importsUsd: 0,
     tariffRevenueUsd: 0,

@@ -41,6 +41,7 @@ import { PROJECTS, applyCancelProject, applyStartProject, completionEffects, pro
 import { ProjectType } from '@/domain/schemas'
 import { daysToTicks, formatGameDate } from '../gameDate'
 import { PolicyId } from '@/domain/schemas'
+import { validateSimAction } from './simActions'
 
 export interface ValidationResult {
   ok: boolean
@@ -191,7 +192,7 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
     case 'unsupported':
       return { ok: false, message: action.note ?? "I understood what you're asking, but this simulation doesn't model that yet." }
     default:
-      return { ok: false, message: "I couldn't understand what you wanted to do." }
+      return validateSimAction(state, actorId, action, turn) ?? { ok: false, message: "I couldn't understand what you wanted to do." }
   }
 }
 

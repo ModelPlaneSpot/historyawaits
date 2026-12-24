@@ -3,10 +3,12 @@ import { useGameStore, type HubTab } from '@/state/gameStore'
 import { formatGameDate } from '@/simulation/gameDate'
 import { TimelineTab } from './TimelineTab'
 import { RankingsTab } from './RankingsTab'
+import { MarketsTab } from './MarketsTab'
 
 const HUB_TABS: { id: HubTab; label: string; hint: string }[] = [
   { id: 'timeline', label: 'Timeline', hint: 'Everything that has happened, searchable' },
   { id: 'rankings', label: 'Rankings', hint: 'Global statistics and comparisons' },
+  { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },
 ]
 
 /** The command center: one window over the map for every world system.
@@ -50,6 +52,7 @@ export function WorldHub() {
           </div>
           {tab === 'timeline' && <TimelineTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'rankings' && <RankingsTab state={state} />}
+          {tab === 'markets' && <MarketsTab state={state} entityId={entityId} setEntityId={setEntity} />}
         </div>
       </div>
     </div>

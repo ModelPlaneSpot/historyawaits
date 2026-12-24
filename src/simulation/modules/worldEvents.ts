@@ -4,6 +4,8 @@ import { adjustOpinion, getOrCreateRelation } from './diplomacy'
 import { createStory, appendStoryStage, findOpenStory } from './story'
 import { buildEconomicCrisisNarrative, buildDiplomaticCrisisNarrative } from './storyTemplates'
 import { applyDeclareWar } from './war'
+import { changeProduction } from '../sim/markets'
+import { RESOURCE_TO_GOOD } from '../sim/goods'
 
 /** Emergent, condition-driven world events -- everything here is gated on
  *  actual simulation state (unemployment, stability, opinion, debt, etc.)
@@ -137,19 +139,34 @@ export function considerResourceEvent(state: WorldState, entity: WorldEntity, tu
   const isDiscovery = rng() < 0.6
 
   if (isDiscovery) {
-    entity.economy.resources[resource as keyof typeof entity.economy.resources] = current * (1.2 + rng() * 0.3)
+    const factor = 1.2 + rng() * 0.3
+    entity.economy.resources[resource as keyof typeof entity.economy.resources] = current * factor
     entity.economy.gdpUsd *= 1 + 0.002 + rng() * 0.003
-    pushNews(state, turn, `${label} discovery in ${entity.name}`, `New ${label.toLowerCase()} reserves have been discovered in ${entity.name}, boosting economic prospects.`, [entity.id], {
+    // The new fields come on stream: more output for the world market.
+    const good = RESOURCE_TO_GOOD[resource]
+    if (good) changeProduction(state, entity.id, good, factor)
+    pushNews(state, turn, `${label} discovery in ${entity.name}`, `New ${label.toLowerCase()} reserves have been discovered in ${entity.name}, boosting economic prospects${good ? ` and raising its ${label.toLowerCase()} output by about ${Math.round((factor - 1) * 100)}%` : ''}.`, [entity.id], {
       category: 'resources',
       importance: 'medium',
       locationEntityId: entity.id,
+      historyCategory: 'economic_achievement',
+      causes: ['Exploration and surveying'],
+      consequences: good ? [`Higher ${label.toLowerCase()} production and exports`] : ['Improved economic prospects'],
     })
   } else {
-    entity.economy.resources[resource as keyof typeof entity.economy.resources] = Math.max(0, current * (0.6 - rng() * 0.2))
-    pushNews(state, turn, `${label} shortage in ${entity.name}`, `A shortage of ${label.toLowerCase()} is affecting ${entity.name}'s economy.`, [entity.id], {
+    const factor = 0.6 - rng() * 0.2
+    entity.economy.resources[resource as keyof typeof entity.economy.resources] = Math.max(0, current * factor)
+    // Depleting fields and failed harvests cut output (less sharply than the
+    // reserve estimate).
+    const good = RESOURCE_TO_GOOD[resource]
+    if (good) changeProduction(state, entity.id, good, 0.5 + factor / 2)
+    pushNews(state, turn, `${label} shortage in ${entity.name}`, `A shortage of ${label.toLowerCase()} is affecting ${entity.name}'s economy${good ? `, cutting its output by about ${Math.round((0.5 - factor / 2) * 100)}%` : ''}.`, [entity.id], {
       category: 'resources',
       importance: 'medium',
       locationEntityId: entity.id,
+      historyCategory: 'trade',
+      causes: ['Depleting reserves and falling yields'],
+      consequences: good ? [`Lower ${label.toLowerCase()} production`, 'More imports needed'] : ['Economic strain'],
     })
   }
 }

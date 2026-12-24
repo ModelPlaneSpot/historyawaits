@@ -124,6 +124,8 @@ export const NationTrade = z.object({
   tariffPct: z.number(),
   /** Countries this one refuses to trade with at all. */
   embargoes: z.array(z.string()),
+  /** Extra tariffs on one country's goods, % (on top of tariffPct). */
+  tariffsOn: z.record(z.string(), z.number()),
   /** Annual trade values at current prices, USD. */
   exportsUsd: z.number(),
   importsUsd: z.number(),
@@ -559,7 +561,8 @@ export const SimState = z.object({
   version: z.number().int(),
   nextId: z.number().int(),
   nations: z.record(z.string(), NationSim),
-  markets: z.record(Good, MarketGood),
+  /** By good id (GOODS). */
+  markets: z.record(z.string(), MarketGood),
   history: z.array(HistoryRecord),
   snapshots: z.array(StatSnapshot),
   people: z.record(z.string(), Person),

@@ -3152,6 +3152,7 @@ h4.dispatch-headline {
 .hub-table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .hub-table tr.is-player td {
   background: rgba(226, 178, 60, 0.08);
@@ -3272,4 +3273,206 @@ h4.dispatch-headline {
   .hub-record-body {
     padding-left: 0;
   }
+}
+
+/* ---- World hub: shared system-tab layout (markets, politics, research...) */
+.hub-sys {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hub-markets {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+}
+.hub-markets > .hub-card:last-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .hub-markets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.hub-card {
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.hub-card-title {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.hub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hub-muted {
+  color: var(--text-dim);
+  font-weight: 400;
+  font-size: 12px;
+}
+.hub-hint {
+  margin-top: 10px;
+}
+.hub-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+.hub-subtitle {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin: 10px 0 4px;
+}
+.hub-subtitle:first-child {
+  margin-top: 0;
+}
+.hub-pair {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hub-pair > span:last-child {
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.hub-alert {
+  border-left: 3px solid var(--danger);
+  background: var(--bg);
+  border-radius: 0 6px 6px 0;
+  padding: 6px 10px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.hub-goods tbody tr {
+  cursor: pointer;
+}
+.hub-goods tbody tr:hover td,
+.hub-goods tbody tr.on td {
+  background: var(--bg);
+}
+.hub-goods tbody tr.on td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.hub-group-row td {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  padding-top: 8px !important;
+  cursor: default;
+}
+.hub-spark {
+  color: var(--text-dim);
+  display: block;
+}
+.hub-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.hub-tile {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+.hub-tile-label {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.hub-tile-value {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hub-tile-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.hub-bar {
+  height: 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.hub-bar > div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+}
+.hub-btn {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.hub-btn:hover {
+  border-color: var(--accent);
+}
+.hub-btn.primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.hub-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cp-trade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.cp-trade > div {
+  display: flex;
+  justify-content: space-between;
+}
+.cp-trade > div span {
+  color: var(--text-dim);
+}
+.cp-trade p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+.cp-trade-short {
+  color: var(--danger);
+}
+.cp-trade-more {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 6px;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 3px 10px;
+  cursor: pointer;
 }

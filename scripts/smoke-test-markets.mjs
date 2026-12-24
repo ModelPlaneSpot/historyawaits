@@ -1,0 +1,52 @@
+// Browser check of the Markets & Trade tab and trade orders from the chat.
+//   node scripts/smoke-test-markets.mjs [baseUrl]
+import { chromium } from 'playwright'
+const BASE = process.argv[2] ?? 'http://localhost:5173'
+let failures = 0
+const check = (ok, msg) => { console.log(`${ok ? '[ok]' : '[FAIL]'} ${msg}`); if (!ok) failures++ }
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(String(e)))
+await page.goto(BASE)
+await page.waitForSelector('text=HISTORY AWAITS')
+await page.dblclick('.entity-picker-row:has-text("United States")')
+await page.waitForSelector('.top-bar')
+const chat = page.locator('.command-input-row input')
+const send = async (text) => {
+  await page.waitForFunction(() => !window.__gameStore.getState().busy)
+  const n = await page.locator('.dispatch').count()
+  await chat.fill(text)
+  await chat.press('Enter')
+  const confirm = page.locator('.pending-command-row button:has-text("Confirm")')
+  await Promise.race([page.waitForFunction((k) => document.querySelectorAll('.dispatch').length > k, n, { timeout: 15000 }), confirm.waitFor({ timeout: 15000 }).then(() => confirm.click())]).catch(() => {})
+  await page.waitForFunction((k) => document.querySelectorAll('.dispatch').length > k, n, { timeout: 15000 })
+  await page.waitForFunction(() => !window.__gameStore.getState().busy, null, { timeout: 30000 })
+}
+await send('impose a 25% tariff on China')
+let trade = await page.evaluate(() => window.__gameStore.getState().worldState.sim.nations.USA.trade)
+check(trade.tariffsOn.CHN === 25, `tariff on China recorded (${JSON.stringify(trade.tariffsOn)})`)
+await send('impose a trade embargo on Venezuela')
+trade = await page.evaluate(() => window.__gameStore.getState().worldState.sim.nations.USA.trade)
+check(trade.embargoes.includes('VEN'), `embargo on Venezuela recorded (${trade.embargoes})`)
+const news = await page.evaluate(() => window.__gameStore.getState().worldState.news.slice(-40).map((n) => n.headline))
+check(news.some((h) => /Tariff/.test(h)) && news.some((h) => /Embargo/.test(h)), `both orders made the news: ${news.join(' | ').slice(0, 160)}`)
+await page.evaluate(() => window.__gameStore.getState().setTurnLengthDays(30))
+await page.click('button.primary:has-text("End Turn")')
+await page.waitForFunction(() => !window.__gameStore.getState().busy && window.__gameStore.getState().worldState.turn >= 10, null, { timeout: 120000 })
+await page.evaluate(() => window.__gameStore.getState().dismissTurnSummary?.())
+await page.evaluate(() => window.__gameStore.getState().openHub('markets'))
+await page.waitForSelector('.hub-goods')
+const goods = await page.locator('.hub-goods tbody tr:not(.hub-group-row)').count()
+check(goods === 20, `20 goods listed (${goods})`)
+await page.click('.hub-goods tbody tr:has-text("Copper")')
+const title = await page.locator('.hub-markets .hub-card').nth(1).locator('.hub-card-title').textContent()
+check(/Copper/.test(title), `copper selected: "${title.slice(0, 60)}"`)
+const exp = await page.locator('.hub-markets .hub-card').nth(1).textContent()
+check(/Chile/.test(exp), 'Chile among the largest copper exporters')
+const own = await page.locator('.hub-trade').textContent()
+check(/Venezuela/.test(own) && /\+25% tariff/.test(own), 'own trade measures listed')
+await page.screenshot({ path: '.smoke-screens/markets.png' })
+check(errors.length === 0, `no page errors ${errors.join(' | ').slice(0, 200)}`)
+await browser.close()
+process.exit(failures ? 1 : 0)
