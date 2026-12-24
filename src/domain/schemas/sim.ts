@@ -1,0 +1,577 @@
+import { z } from 'zod'
+import { NewsImportance } from './news'
+
+/**
+ * The "living world" layer: everything the geopolitical overhaul added on top
+ * of the original country/region/war model. One optional `sim` object on the
+ * world state, so saves from before it still load (migrateSave / ensureSim
+ * fill it in from the country data the first time they're opened).
+ *
+ * Per-country state lives in `nations[entityId]`; world-level systems
+ * (markets, history, crises, conferences, organizations, people, the
+ * newspaper, ranking snapshots) sit beside it. Numbers are stored compactly
+ * (arrays in a fixed order, rounded) because the whole world state crosses
+ * the worker boundary and is saved every turn.
+ */
+
+// ---------------------------------------------------------------- goods
+export const GOODS = [
+  'oil',
+  'gas',
+  'coal',
+  'electricity',
+  'uranium',
+  'iron_ore',
+  'steel',
+  'aluminum',
+  'copper',
+  'lithium',
+  'rare_earths',
+  'semiconductors',
+  'grain',
+  'food',
+  'timber',
+  'pharmaceuticals',
+  'vehicles',
+  'machinery',
+  'consumer_goods',
+  'high_tech',
+] as const
+export const Good = z.enum(GOODS)
+export type Good = z.infer<typeof Good>
+
+export const MarketGood = z.object({
+  /** Price index: 1 = the starting (2027) world price. */
+  price: z.number(),
+  /** World production and consumption, $B a year at starting prices. */
+  supply: z.number(),
+  demand: z.number(),
+  /** Monthly price index history, oldest first (last 60 months). */
+  history: z.array(z.number()),
+})
+export type MarketGood = z.infer<typeof MarketGood>
+
+// ---------------------------------------------------------------- history
+export const HistoryCategory = z.enum([
+  'war',
+  'battle',
+  'peace',
+  'election',
+  'leadership',
+  'government',
+  'economic_crisis',
+  'economic_achievement',
+  'technology',
+  'infrastructure',
+  'diplomacy',
+  'organization',
+  'territorial',
+  'military',
+  'space',
+  'disaster',
+  'protest',
+  'scandal',
+  'crisis',
+  'trade',
+  'intelligence',
+  'conference',
+])
+export type HistoryCategory = z.infer<typeof HistoryCategory>
+
+export const HistoryRecord = z.object({
+  id: z.string(),
+  turn: z.number().int().min(0),
+  category: HistoryCategory,
+  importance: NewsImportance,
+  entityIds: z.array(z.string()),
+  regionId: z.string().nullable(),
+  title: z.string(),
+  description: z.string(),
+  causes: z.array(z.string()),
+  consequences: z.array(z.string()),
+  /** Other history records this one follows from or belongs with. */
+  relatedIds: z.array(z.string()),
+  /** The news item it was reported as, if any. */
+  newsId: z.string().nullable(),
+  /** Crisis / conference / war / story this record is part of. */
+  threadId: z.string().nullable(),
+})
+export type HistoryRecord = z.infer<typeof HistoryRecord>
+
+// ---------------------------------------------------------------- snapshots
+/** One row of numbers per country, in SNAPSHOT_FIELDS order (rankings.ts). */
+export const StatSnapshot = z.object({
+  turn: z.number().int().min(0),
+  rows: z.record(z.string(), z.array(z.number())),
+})
+export type StatSnapshot = z.infer<typeof StatSnapshot>
+
+// ---------------------------------------------------------------- nation sub-states
+export const NationTrade = z.object({
+  /** $B a year at starting prices, in GOODS order. */
+  prod: z.array(z.number()),
+  cons: z.array(z.number()),
+  /** Strategic reserves, $B at starting prices. */
+  reserves: z.array(z.number()),
+  imports: z.array(z.number()),
+  exports: z.array(z.number()),
+  /** Demand that could not be met (blocked or scarce supply), $B a year. */
+  shortage: z.array(z.number()),
+  /** Largest partners by trade value (entity ids, biggest first). */
+  exportPartners: z.array(z.string()),
+  importPartners: z.array(z.string()),
+  /** General import tariff, %. */
+  tariffPct: z.number(),
+  /** Countries this one refuses to trade with at all. */
+  embargoes: z.array(z.string()),
+  /** Annual trade values at current prices, USD. */
+  exportsUsd: z.number(),
+  importsUsd: z.number(),
+  tariffRevenueUsd: z.number(),
+  /** Hard-currency reserves, USD. */
+  foreignReservesUsd: z.number(),
+  /** Two-way (intra-industry) trade as a share of the smaller of production
+   *  and consumption: calibrated so starting trade matches the real figures. */
+  openness: z.number(),
+})
+export type NationTrade = z.infer<typeof NationTrade>
+
+export const NationTech = z.object({
+  done: z.array(z.string()),
+  current: z.object({ id: z.string(), progress: z.number(), startTurn: z.number().int() }).nullable(),
+  queue: z.array(z.string()),
+  /** Public research budget, % of GDP. */
+  budgetPctGdp: z.number(),
+  /** Cumulative patents granted (derived from research and industry). */
+  patents: z.number(),
+})
+export type NationTech = z.infer<typeof NationTech>
+
+export const NationInfra = z.object({
+  highwayKm: z.number(),
+  roadKm: z.number(),
+  railKm: z.number(),
+  hsrKm: z.number(),
+  commercialPorts: z.number(),
+  navalPorts: z.number(),
+  intlAirports: z.number(),
+  regionalAirports: z.number(),
+  /** Generating capacity, GW, by source. */
+  fossilGw: z.number(),
+  nuclearGw: z.number(),
+  hydroGw: z.number(),
+  solarGw: z.number(),
+  windGw: z.number(),
+  industrialZones: z.number(),
+  researchCenters: z.number(),
+  universities: z.number(),
+  hospitals: z.number(),
+  logisticsHubs: z.number(),
+  /** 0-100: broadband / mobile / backbone coverage. */
+  telecom: z.number(),
+  launchSites: z.number(),
+})
+export type NationInfra = z.infer<typeof NationInfra>
+
+export const NationDemography = z.object({
+  /** Per 1,000 people per year. */
+  birthRate: z.number(),
+  deathRate: z.number(),
+  /** Net migration per 1,000 per year. */
+  migrationRate: z.number(),
+  lifeExpectancy: z.number(),
+  /** Share of the population of working age (15-64), 0-1. */
+  workingAgeShare: z.number(),
+  /** Labour-force participation among the working-age population, 0-1. */
+  participation: z.number(),
+})
+export type NationDemography = z.infer<typeof NationDemography>
+
+export const ApprovalFactors = z.object({
+  economy: z.number(),
+  employment: z.number(),
+  inflation: z.number(),
+  services: z.number(),
+  security: z.number(),
+  corruption: z.number(),
+  stability: z.number(),
+  decisions: z.number(),
+})
+export type ApprovalFactors = z.infer<typeof ApprovalFactors>
+
+export const NationPolitics = z.object({
+  /** Public approval of the government, 0-100. */
+  approval: z.number(),
+  factors: ApprovalFactors,
+  /** Short-lived approval effect of recent government decisions. */
+  decisionMood: z.number(),
+  corruption: z.number(),
+  /** What the public expects (rises with good times, makes approval harder). */
+  expectations: z.number(),
+  separatism: z.number(),
+  strikes: z.number(),
+  lastElectionTurn: z.number().int().nullable(),
+  /** Seats per party id, when a legislature exists. */
+  seats: z.record(z.string(), z.number()),
+  coalition: z.array(z.string()),
+  /** Constitutional term limit for the head of government, terms. */
+  termLimit: z.number().int().nullable(),
+  /** Terms served by the current head of government. */
+  termsServed: z.number().int(),
+})
+export type NationPolitics = z.infer<typeof NationPolitics>
+
+export const NationSpace = z.object({
+  agency: z.string().nullable(),
+  budgetPctGdp: z.number(),
+  satellites: z.object({ comm: z.number(), nav: z.number(), weather: z.number(), science: z.number(), recon: z.number() }),
+  launches: z.number(),
+  /** Crewed launch capability achieved. */
+  crewed: z.boolean(),
+  stations: z.number(),
+  lunarMissions: z.number(),
+  deepSpaceMissions: z.number(),
+  prestige: z.number(),
+  programs: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      startTurn: z.number().int(),
+      completeTurn: z.number().int(),
+      costUsd: z.number(),
+      partnerIds: z.array(z.string()),
+      status: z.enum(['in_progress', 'success', 'failure']),
+    }),
+  ),
+})
+export type NationSpace = z.infer<typeof NationSpace>
+
+export const IntelBranch = z.enum(['foreign', 'counter', 'analysis', 'cyber', 'diplomatic', 'satellite', 'research'])
+export type IntelBranch = z.infer<typeof IntelBranch>
+
+export const IntelConfidence = z.enum(['confirmed', 'credible', 'unverified', 'speculation'])
+export type IntelConfidence = z.infer<typeof IntelConfidence>
+
+export const IntelReport = z.object({
+  id: z.string(),
+  turn: z.number().int(),
+  targetId: z.string(),
+  topic: z.enum(['military', 'diplomacy', 'economy', 'influence', 'espionage', 'cyber', 'politics']),
+  confidence: IntelConfidence,
+  /** The report as written. When `accurate` is false it is wrong. */
+  text: z.string(),
+  /** Hidden from the UI until confirmed or proven wrong. */
+  accurate: z.boolean(),
+  /** Estimated figure, for reports that estimate one. */
+  estimate: z.number().nullable(),
+  actual: z.number().nullable(),
+})
+export type IntelReport = z.infer<typeof IntelReport>
+
+export const NationIntel = z.object({
+  agency: z.string().nullable(),
+  /** Annual budget, USD. */
+  budgetUsd: z.number(),
+  /** Share of the budget per branch, summing to 1. */
+  alloc: z.record(IntelBranch, z.number()),
+  reports: z.array(IntelReport),
+  /** What this country knows about others: 0 (nothing) to 100 (full picture). */
+  coverage: z.record(z.string(), z.number()),
+  /** Running operations. */
+  ops: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      targetId: z.string(),
+      startTurn: z.number().int(),
+      completeTurn: z.number().int(),
+    }),
+  ),
+})
+export type NationIntel = z.infer<typeof NationIntel>
+
+export const ObjectiveKind = z.enum([
+  'grow_economy',
+  'industrialize',
+  'modernize_military',
+  'secure_border',
+  'regional_hegemony',
+  'counter_rival',
+  'join_bloc',
+  'energy_security',
+  'tech_leadership',
+  'space_prestige',
+  'stabilize_home',
+  'reduce_debt',
+  'reclaim_territory',
+  'expand_trade',
+  'rebuild',
+])
+export type ObjectiveKind = z.infer<typeof ObjectiveKind>
+
+export const Objective = z.object({
+  kind: ObjectiveKind,
+  targetId: z.string().nullable(),
+  horizon: z.enum(['short', 'long']),
+  /** 0-1 weight in decisions. */
+  priority: z.number(),
+  sinceTurn: z.number().int(),
+  /** Why the country holds it, for the UI and the newspaper. */
+  reason: z.string(),
+})
+export type Objective = z.infer<typeof Objective>
+
+export const NationAI = z.object({
+  objectives: z.array(Objective),
+  /** 0 (cautious) to 1 (reckless). */
+  riskTolerance: z.number(),
+  doctrine: z.string(),
+  /** Weighted priorities, 0-1. */
+  priorities: z.object({ military: z.number(), economy: z.number(), diplomacy: z.number(), domestic: z.number() }),
+  lastEvalTurn: z.number().int(),
+  /** Last turn each kind of move was made, to avoid spamming one. */
+  cooldowns: z.record(z.string(), z.number()),
+})
+export type NationAI = z.infer<typeof NationAI>
+
+export const Portfolio = z.enum(['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science'])
+export type Portfolio = z.infer<typeof Portfolio>
+
+export const NationSim = z.object({
+  trade: NationTrade,
+  tech: NationTech,
+  infra: NationInfra,
+  demo: NationDemography,
+  politics: NationPolitics,
+  space: NationSpace,
+  intel: NationIntel,
+  ai: NationAI,
+  /** Portfolio -> person id. */
+  cabinet: z.record(Portfolio, z.string().nullable()),
+  /** Monthly multipliers derived from technology, kept for transparency. */
+  bonuses: z.record(z.string(), z.number()),
+})
+export type NationSim = z.infer<typeof NationSim>
+
+// ---------------------------------------------------------------- people
+export const PersonRole = z.enum([
+  'head_of_state',
+  'head_of_government',
+  'minister',
+  'opposition_leader',
+  'military_commander',
+  'diplomat',
+  'intelligence_director',
+  'scientist',
+  'industrialist',
+  'central_banker',
+])
+export type PersonRole = z.infer<typeof PersonRole>
+
+export const Person = z.object({
+  id: z.string(),
+  name: z.string(),
+  countryId: z.string(),
+  role: PersonRole,
+  portfolio: Portfolio.nullable(),
+  /** Position title as shown. */
+  title: z.string(),
+  birthYear: z.number().int(),
+  ideology: z.string(),
+  partyId: z.string().nullable(),
+  /** 0-100. */
+  competence: z.number(),
+  loyalty: z.number(),
+  popularity: z.number(),
+  ambition: z.number(),
+  personality: z.string(),
+  /** Real public figure (from the leaders data) or generated. */
+  real: z.boolean(),
+  alive: z.boolean(),
+  /** 'active' | 'retired' | 'dismissed' | 'resigned' | 'defeated' | 'deceased' */
+  status: z.string(),
+  allyIds: z.array(z.string()),
+  rivalIds: z.array(z.string()),
+  career: z.array(z.object({ turn: z.number().int(), text: z.string() })),
+  /** Reputation earned from actual events. */
+  reputation: z.array(z.string()),
+})
+export type Person = z.infer<typeof Person>
+
+// ---------------------------------------------------------------- organizations
+export const IntlOrgKind = z.enum(['global', 'defense', 'economic_union', 'trade', 'development_bank', 'regional', 'energy', 'security'])
+export type IntlOrgKind = z.infer<typeof IntlOrgKind>
+
+export const IntlOrg = z.object({
+  id: z.string(),
+  name: z.string(),
+  abbrev: z.string(),
+  kind: IntlOrgKind,
+  hq: z.string(),
+  foundedTurn: z.number().int().nullable(),
+  founderId: z.string().nullable(),
+  memberIds: z.array(z.string()),
+  /** Members with a veto (UN Security Council permanent members). */
+  vetoIds: z.array(z.string()),
+  votingRule: z.enum(['majority', 'two_thirds', 'unanimity', 'weighted']),
+  /** Current chair country. */
+  chairId: z.string().nullable(),
+  secretaryGeneral: z.string().nullable(),
+  /** Annual budget, USD, paid by members in proportion to GDP. */
+  budgetUsd: z.number(),
+  /** Active policies (ids from organizations.ts). */
+  policies: z.array(z.string()),
+  /** Treaty this organization corresponds to, if any (a defense pact). */
+  treatyId: z.string().nullable(),
+  active: z.boolean(),
+})
+export type IntlOrg = z.infer<typeof IntlOrg>
+
+// ---------------------------------------------------------------- conferences
+export const ConferenceKind = z.enum([
+  'peace',
+  'economic',
+  'military',
+  'trade',
+  'regional',
+  'climate',
+  'security',
+  'disarmament',
+  'territorial',
+  'development',
+])
+export type ConferenceKind = z.infer<typeof ConferenceKind>
+
+export const Vote = z.enum(['yes', 'no', 'abstain'])
+export type Vote = z.infer<typeof Vote>
+
+export const Resolution = z.object({
+  id: z.string(),
+  /** Effect id (conferences.ts) and its subject. */
+  effect: z.string(),
+  subjectIds: z.array(z.string()),
+  text: z.string(),
+  votes: z.record(z.string(), Vote),
+  passed: z.boolean().nullable(),
+})
+export type Resolution = z.infer<typeof Resolution>
+
+export const Conference = z.object({
+  id: z.string(),
+  kind: ConferenceKind,
+  title: z.string(),
+  hostId: z.string(),
+  city: z.string(),
+  invitedIds: z.array(z.string()),
+  participantIds: z.array(z.string()),
+  declinedIds: z.array(z.string()),
+  agenda: z.array(z.string()),
+  resolutions: z.array(Resolution),
+  /** Each participant's stated position. */
+  positions: z.record(z.string(), z.string()),
+  status: z.enum(['scheduled', 'concluded', 'failed']),
+  createdTurn: z.number().int(),
+  sessionTurn: z.number().int(),
+  declaration: z.string().nullable(),
+})
+export type Conference = z.infer<typeof Conference>
+
+// ---------------------------------------------------------------- crises
+export const CrisisKind = z.enum([
+  'border_dispute',
+  'maritime_incident',
+  'diplomatic_confrontation',
+  'economic_collapse',
+  'energy_shortage',
+  'financial_crisis',
+  'political_instability',
+  'nuclear_proliferation',
+  'refugee_crisis',
+  'natural_disaster',
+  'terrorism',
+  'cyber_incident',
+  'territorial_dispute',
+  'government_collapse',
+])
+export type CrisisKind = z.infer<typeof CrisisKind>
+
+export const Crisis = z.object({
+  id: z.string(),
+  kind: CrisisKind,
+  title: z.string(),
+  startTurn: z.number().int(),
+  endTurn: z.number().int().nullable(),
+  /** Main parties: [instigator/affected, counterpart]. */
+  partyIds: z.array(z.string()),
+  /** Everyone involved, including those who joined later. */
+  participantIds: z.array(z.string()),
+  regionId: z.string().nullable(),
+  background: z.string(),
+  causes: z.array(z.string()),
+  /** 0-100. */
+  escalation: z.number(),
+  peakEscalation: z.number(),
+  /** Each country's stance: 'backs:<id>' | 'mediates' | 'neutral' | 'condemns:<id>' */
+  stances: z.record(z.string(), z.string()),
+  log: z.array(z.object({ turn: z.number().int(), text: z.string(), escalation: z.number() })),
+  status: z.enum(['active', 'resolved', 'war', 'faded']),
+  outcome: z.string().nullable(),
+  /** Player responses used (option ids), so each is used once per crisis. */
+  playerResponses: z.array(z.string()),
+})
+export type Crisis = z.infer<typeof Crisis>
+
+// ---------------------------------------------------------------- newspaper
+export const Masthead = z.enum(['world', 'markets', 'defense', 'regional', 'science'])
+export type Masthead = z.infer<typeof Masthead>
+
+export const Article = z.object({
+  id: z.string(),
+  masthead: Masthead,
+  /** Publication name (e.g. "The Global Ledger"). */
+  paper: z.string(),
+  headline: z.string(),
+  turn: z.number().int(),
+  entityIds: z.array(z.string()),
+  historyId: z.string().nullable(),
+  category: HistoryCategory,
+  importance: NewsImportance,
+  lede: z.string(),
+  background: z.string(),
+  why: z.string(),
+  reactions: z.string(),
+  economic: z.string().nullable(),
+  political: z.string().nullable(),
+  outlook: z.string(),
+})
+export type Article = z.infer<typeof Article>
+
+export const Edition = z.object({
+  id: z.string(),
+  turn: z.number().int(),
+  fromTurn: z.number().int(),
+  articles: z.array(Article),
+})
+export type Edition = z.infer<typeof Edition>
+
+// ---------------------------------------------------------------- the whole layer
+export const SimState = z.object({
+  version: z.number().int(),
+  nextId: z.number().int(),
+  nations: z.record(z.string(), NationSim),
+  markets: z.record(Good, MarketGood),
+  history: z.array(HistoryRecord),
+  snapshots: z.array(StatSnapshot),
+  people: z.record(z.string(), Person),
+  orgs: z.record(z.string(), IntlOrg),
+  conferences: z.record(z.string(), Conference),
+  crises: z.record(z.string(), Crisis),
+  editions: z.array(Edition),
+  /** Supply disruptions (blockades, shipping incidents, export bans). */
+  disruptions: z.array(
+    z.object({ id: z.string(), goods: z.array(Good), severity: z.number(), sourceId: z.string().nullable(), cause: z.string(), untilTurn: z.number().int() }),
+  ),
+  /** Turn of the last month-end processing. */
+  lastMonthTurn: z.number().int(),
+})
+export type SimState = z.infer<typeof SimState>

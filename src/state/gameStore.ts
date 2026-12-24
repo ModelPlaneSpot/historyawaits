@@ -137,6 +137,14 @@ interface GameStore {
   cancelCameraTour: () => void
   standingsOpen: boolean
   igptOpen: boolean
+  /** The World command-center window: which tab is open (null = closed),
+   *  and the country it is focused on, if any. */
+  hubTab: HubTab | null
+  hubEntityId: string | null
+  openHub: (tab: HubTab, entityId?: string | null) => void
+  closeHub: () => void
+  /** Selects a country and flies the map to it (closing the World window). */
+  goToCountry: (id: string) => void
 
   /** What the player's last resolved command was about, for pronoun
    *  resolution ("send another 20,000 there" / "attack them"). */
@@ -184,6 +192,9 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
   logCounter += 1
   return { id: `log-${logCounter}`, ...partial }
 }
+
+/** Tabs of the World window (ui/hub/WorldHub.tsx). */
+export type HubTab = 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -526,6 +537,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ turnLengthDays: days })
   },
   toggleStandings: () => set((s) => ({ standingsOpen: !s.standingsOpen })),
+  hubTab: null,
+  hubEntityId: null,
+  openHub: (tab, entityId = null) => set({ hubTab: tab, hubEntityId: entityId }),
+  closeHub: () => set({ hubTab: null }),
+  goToCountry: (id) => {
+    set({ hubTab: null })
+    get().selectEntity(id)
+    get().focusOn({ entityId: id, regionId: null })
+  },
   toggleIgpt: () => set((s) => ({ igptOpen: !s.igptOpen })),
   setIgptAutopilot: async (enabled) => {
     const res = await workerClient.setIgptAutopilot(enabled)

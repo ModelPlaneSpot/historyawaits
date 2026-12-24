@@ -1,0 +1,48 @@
+// Browser check of the World window (ui/hub): opens from the top bar,
+// timeline filters by country, rankings show live data and a trend chart.
+//   node scripts/smoke-test-world-hub.mjs [baseUrl]
+import { chromium } from 'playwright'
+const BASE = process.argv[2] ?? 'http://localhost:5173'
+let failures = 0
+const check = (ok, msg) => { console.log(`${ok ? '[ok]' : '[FAIL]'} ${msg}`); if (!ok) failures++ }
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(String(e)))
+await page.goto(BASE)
+await page.waitForSelector('text=HISTORY AWAITS')
+await page.fill('.country-search', 'Germany')
+await page.dblclick('.entity-picker-row:has-text("Germany")')
+await page.waitForSelector('.top-bar')
+await page.evaluate(() => window.__gameStore.getState().setTurnLengthDays(90))
+await page.click('button.primary:has-text("End Turn")')
+await page.waitForFunction(() => !window.__gameStore.getState().busy && window.__gameStore.getState().worldState.turn >= 30, null, { timeout: 120000 })
+await page.evaluate(() => window.__gameStore.getState().dismissTurnSummary?.())
+await page.click('.topbar-inline button:has-text("World")')
+await page.waitForSelector('.world-hub')
+const records = await page.locator('.hub-record').count()
+check(records > 3, `timeline lists recorded events (${records})`)
+await page.locator('.hub-record').first().click()
+check(await page.locator('.hub-record.open .hub-record-body').count() === 1, 'an event opens to show its details')
+await page.click('.hub-picker-btn')
+await page.fill('.hub-picker-pop input', 'Germany')
+await page.click('.hub-picker-list button:has-text("Germany")')
+const count = await page.locator('.hub-count').textContent()
+check(/involving Germany/.test(count), `timeline filters to one country: "${count}"`)
+await page.click('.hub-nav button:has-text("Rankings")')
+await page.waitForSelector('.hub-rank-table')
+const first = await page.locator('.hub-rank-table tbody tr').first().textContent()
+check(/United States/.test(first), `GDP ranking led by the United States: "${first.slice(0, 60)}"`)
+check(await page.locator('.hub-rank-table tr.is-player').count() >= 1, "the player's row is highlighted")
+check(await page.locator('.hub-chart svg path').count() >= 2, 'trend chart drawn from monthly snapshots')
+await page.click('.hub-subtabs button:has-text("Infrastructure")')
+const rail = await page.locator('.hub-rank-table tbody tr').first().textContent()
+check(/United States|China|Russia|India/.test(rail), `railway ranking: "${rail.slice(0, 60)}"`)
+await page.screenshot({ path: '.smoke-screens/world-hub-rankings.png' })
+await page.click('.hub-rank-table tbody tr:first-child .hub-chip')
+check(await page.locator('.world-hub').count() === 0 && (await page.evaluate(() => window.__gameStore.getState().selectedEntityId)) !== null, 'clicking a country closes the window and selects it on the map')
+await page.locator('.cp-links button:has-text("History")').first().click()
+check(await page.locator('.world-hub .hub-count').count() === 1, 'the country profile opens its history')
+check(errors.length === 0, `no page errors ${errors.join(' | ').slice(0, 200)}`)
+await browser.close()
+process.exit(failures ? 1 : 0)

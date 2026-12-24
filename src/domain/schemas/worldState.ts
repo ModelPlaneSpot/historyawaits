@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SimState } from './sim'
 import { WorldEntity } from './entity'
 import { Region } from './region'
 import { Organization } from './organization'
@@ -92,5 +93,8 @@ export const WorldState = z.object({
   actionHistory: z.array(ActionRecord).optional(),
   /** Player turns taken (End Turn, or time passing after an order). */
   turnsPlayed: z.number().int().min(0).optional(),
+  /** The living-world layer (markets, history, people, research...). Absent
+   *  in saves from before it; ensureSim() builds it from the country data. */
+  sim: SimState.optional(),
 })
 export type WorldState = z.infer<typeof WorldState>

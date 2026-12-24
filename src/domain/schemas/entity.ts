@@ -71,6 +71,12 @@ const WorldEntityBase = z.object({
   policies: z.array(NationalPolicy).optional(),
   emergency: EmergencyStatus.nullable().optional(),
   projects: z.array(Project).optional(),
+  /** Ongoing budget lines of the living-world systems (research, space
+   *  agency, intelligence, infrastructure upkeep, organization dues), % of
+   *  GDP a year; set monthly by sim/budget.ts. */
+  programSpendingPctGdp: z.number().optional(),
+  /** Revenue beyond taxes (tariffs), % of GDP a year. */
+  extraRevenuePctGdp: z.number().optional(),
   /** Units completed during the campaign, by project type. */
   built: z.record(z.string(), z.number()).optional(),
 })

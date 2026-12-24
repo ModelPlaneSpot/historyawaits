@@ -5,6 +5,7 @@ import regionsData from '@/data/generated/regions.json'
 import organizationsData from '@/data/generated/organizations.json'
 import treatiesData from '@/data/generated/treaties.json'
 import { applyOpeningScenario } from './openingScenario'
+import { ensureSim } from './sim'
 
 export function createNewGame(playerEntityId: string, calendarStartYear: number = getActiveCalendarStartYear()): WorldState {
   setActiveCalendarStartYear(calendarStartYear)
@@ -47,6 +48,7 @@ export function createNewGame(playerEntityId: string, calendarStartYear: number 
     igpt: emptyIgptState(),
   }
 
+  ensureSim(state)
   applyOpeningScenario(state)
   return WorldState.parse(state)
 }

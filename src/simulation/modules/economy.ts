@@ -1,4 +1,4 @@
-import type { WorldEntity, WorldState } from '@/domain/schemas'
+import type { NationSim, WorldEntity, WorldState } from '@/domain/schemas'
 import { TICKS_PER_YEAR, WEEK_FRACTION } from '../gameDate'
 import { policyCostPctOfGdp } from './policies'
 
@@ -22,7 +22,7 @@ export function budgetBalancePct(entity: WorldEntity): number {
   const econ = entity.economy
   const civilian = econ.taxRatePct * CIVILIAN_SHARE_OF_TAX + CIVILIAN_BASELINE_PCT
   const interest = (econ.debtToGdpPct * DEBT_INTEREST_PCT) / 100
-  return econ.taxRatePct - civilian - econ.militarySpendingPctOfGdp - interest - policyCostPctOfGdp(entity)
+  return econ.taxRatePct - civilian - econ.militarySpendingPctOfGdp - interest - policyCostPctOfGdp(entity) - (entity.programSpendingPctGdp ?? 0) + (entity.extraRevenuePctGdp ?? 0)
 }
 
 /** The (nominal) growth rate a country's economy returns to between shocks:
@@ -39,10 +39,17 @@ export function potentialGrowthPct(entity: WorldEntity): number {
  *  this pulls it back over a few years so shocks don't compound forever. */
 const GROWTH_REVERSION_PER_YEAR = 0.3
 
-export function advanceEconomy(entity: WorldEntity): void {
+/** `nation` carries what the other systems feed into the economy each month
+ *  (see sim/): trade and energy shortages, technology, infrastructure,
+ *  imported inflation. Absent for countries without a sim record. */
+export function advanceEconomy(entity: WorldEntity, nation?: NationSim): void {
   const econ = entity.economy
+  const b = nation?.bonuses
   const debtUsd = (econ.debtToGdpPct / 100) * econ.gdpUsd
-  econ.growthRatePct = drift(econ.growthRatePct, potentialGrowthPct(entity), GROWTH_REVERSION_PER_YEAR / TICKS_PER_YEAR)
+  // Technology and infrastructure raise the growth rate the economy returns
+  // to; shortages and trade shocks pull it below.
+  const potential = potentialGrowthPct(entity) + (b?.growthAdd ?? 0)
+  econ.growthRatePct = drift(econ.growthRatePct, potential, GROWTH_REVERSION_PER_YEAR / TICKS_PER_YEAR)
 
   // Higher taxes are a modest drag on growth (a believable cost for "raise taxes").
   const taxDrag = (econ.taxRatePct - 25) * 0.01
@@ -68,7 +75,7 @@ export function advanceEconomy(entity: WorldEntity): void {
   // Unemployment and inflation drift slowly toward a growth-linked equilibrium.
   const targetUnemployment = clamp(8 - econ.growthRatePct + (econ.taxRatePct - 25) * 0.05, 2, 35)
   econ.unemploymentRatePct = drift(econ.unemploymentRatePct, targetUnemployment, 0.02 * WEEK_FRACTION)
-  const targetInflation = 2 + Math.max(0, econ.growthRatePct - 2) * 0.5
+  const targetInflation = 2 + Math.max(0, econ.growthRatePct - 2) * 0.5 + (b?.inflationAdd ?? 0)
   econ.inflationPct = drift(econ.inflationPct, targetInflation, 0.02 * WEEK_FRACTION)
 
   // High taxes fuel public unrest; low taxes (within reason) ease it.

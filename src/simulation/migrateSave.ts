@@ -2,6 +2,7 @@ import { LEGACY_START_YEAR } from './gameDate'
 import { produce } from 'immer'
 import { emptyIgptState, type WorldEntity, type WorldState } from '@/domain/schemas'
 import entitiesData from '@/data/generated/entities.json'
+import { ensureSim } from './sim'
 
 const BASELINE = entitiesData as unknown as Record<string, WorldEntity>
 
@@ -33,6 +34,9 @@ export function migrateSave(saved: WorldState): WorldState {
     igpt: { ...emptyIgptState(), ...saved.igpt },
   }
   return produce(base, (draft) => {
+    // The living-world layer: built from the country data for saves from
+    // before it, upgraded for saves from before its latest systems.
+    ensureSim(draft)
     for (const entity of Object.values(draft.entities)) {
       const real = BASELINE[entity.id]?.government
       if (!real?.headOfStateTitle || changedInGame(entity)) continue

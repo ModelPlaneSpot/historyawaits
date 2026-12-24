@@ -13,6 +13,7 @@ import { ActionLibrary } from './actions/ActionLibrary'
 import { EventDetailPanel } from './EventDetailPanel'
 import { StandingsModal } from './StandingsModal'
 import { IgptPanel } from './IgptPanel'
+import { WorldHub } from './hub/WorldHub'
 import { TopBarMore, type TopBarAction } from './TopBarMore'
 import { formatGameDate, isGameOver, campaignYear, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
 
@@ -35,6 +36,7 @@ export function GameScreen() {
   const toggleNews = useGameStore((s) => s.toggleNews)
   const toggleStandings = useGameStore((s) => s.toggleStandings)
   const toggleIgpt = useGameStore((s) => s.toggleIgpt)
+  const openHub = useGameStore((s) => s.openHub)
   const turnLengthDays = useGameStore((s) => s.turnLengthDays)
   const setTurnLengthDays = useGameStore((s) => s.setTurnLengthDays)
   const sidePanelRef = useRef<HTMLDivElement>(null)
@@ -54,6 +56,7 @@ export function GameScreen() {
   // Secondary actions: inline on wide windows, under "More" on narrow ones.
   const actions: TopBarAction[] = [
     { label: `IGPT${worldState.igpt.autopilot ? ' (autopilot)' : ''}`, onClick: toggleIgpt, className: worldState.igpt.autopilot ? 'igpt-autopilot-on' : undefined },
+    { label: 'World', onClick: () => openHub('timeline'), className: 'topbar-world' },
     { label: 'Standings', onClick: toggleStandings },
     { label: 'News', onClick: toggleNews },
     { label: 'Advisor', onClick: toggleAdvisor },
@@ -127,6 +130,7 @@ export function GameScreen() {
       <EventDetailPanel />
       <StandingsModal />
       <IgptPanel />
+      <WorldHub />
     </div>
   )
 }

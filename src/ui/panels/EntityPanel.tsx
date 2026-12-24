@@ -49,7 +49,10 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
           <Kpi label="Stability" value={pct(entity.government.stability, 0)} />
           <Kpi label="Treasury" value={fmtUsd(entity.economy.treasuryUsd)} />
         </div>
+        <CountryLinks entity={entity} />
       </header>
+
+      <RecentHistory entity={entity} />
 
       <LeadershipSection entity={entity} />
       <EconomySection entity={entity} facts={f} />
@@ -360,5 +363,45 @@ function SocietySection({ entity, facts: f }: { entity: WorldEntity; facts: Coun
       {education && <Row label="Education" value="" sub={education} />}
       {f?.languages && <FactRow label="Languages">{f.languages}</FactRow>}
     </Section>
+  )
+}
+
+/** Opens this country's pages in the World window. */
+function CountryLinks({ entity }: { entity: WorldEntity }) {
+  const openHub = useGameStore((s) => s.openHub)
+  return (
+    <div className="cp-links">
+      <button onClick={() => openHub('timeline', entity.id)}>History</button>
+      <button onClick={() => openHub('rankings', entity.id)}>Rankings</button>
+    </div>
+  )
+}
+
+/** The latest notable events involving this country, from the campaign's
+ *  historical record. */
+function RecentHistory({ entity }: { entity: WorldEntity }) {
+  const history = useGameStore((s) => s.worldState?.sim?.history)
+  const openHub = useGameStore((s) => s.openHub)
+  const recent: NonNullable<typeof history> = []
+  if (history) {
+    for (let i = history.length - 1; i >= 0 && recent.length < 5; i--) {
+      const h = history[i]
+      if (h.importance !== 'minor' && h.entityIds.includes(entity.id)) recent.push(h)
+    }
+  }
+  if (recent.length === 0) return null
+  return (
+    <Collapsible title="Recent history">
+      <ul className="cp-history">
+        {recent.map((h) => (
+          <li key={h.id}>
+            <span className="cp-history-date">{formatGameDate(h.turn)}</span> {h.title}
+          </li>
+        ))}
+      </ul>
+      <button className="hub-link" onClick={() => openHub('timeline', entity.id)}>
+        Full history of {entity.name} →
+      </button>
+    </Collapsible>
   )
 }

@@ -1,5 +1,5 @@
 import { produce } from 'immer'
-import type { WorldState } from '@/domain/schemas'
+import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
 import { advanceMilitary } from '../modules/military'
 import { advanceDiplomacy } from '../modules/diplomacy'
@@ -12,53 +12,110 @@ import { runIgpt } from '@/igpt/igpt'
 import { considerCivilWar } from '../modules/civilWar'
 import { generateWorldEvents, forceWorldEvent } from '../modules/worldEvents'
 import { finalTick } from '../gameDate'
+import { ensureSim, nationOf, MONTH_TICKS } from '../sim'
+import { advanceDemography } from '../sim/demographics'
+import { takeSnapshot } from '../sim/rankings'
 
-/** Advance the world by exactly one tick (3 in-game days). Pure function: takes a
- *  state, returns a new state, never mutates its input (callers -- the save
- *  system, undo/redo, the worker message boundary -- all depend on that).
+/**
+ * The turn processor. One tick is 3 in-game days; every tick processes the
+ * whole world in the same fixed order of stages (below), so the result of a
+ * turn never depends on which country happens to come first in a list, and
+ * every system reads the others' results from earlier in the same tick.
  *
- *  Every turn is a WORLD turn, not just a player turn: after the player's own
- *  command has already been applied (by the validator, before advanceTurn is
- *  called), this function is what makes the rest of the world move on its
- *  own -- every other country's economy, military, government, and
- *  diplomacy advance, AI countries make their own decisions, wars and civil
- *  wars progress and can start or end, and emergent world events fire,
- *  independent of anything the player did this turn. */
+ * Heavy, slow-moving systems (markets, AI strategy, rankings) run on the
+ * month boundary (every MONTH_TICKS ticks) instead of every tick: they don't
+ * change meaningfully in three days and would only cost time.
+ *
+ * Pure function: takes a state, returns a new state, never mutates its input
+ * (the save system, undo, the worker message boundary depend on that).
+ */
+export interface TickContext {
+  turn: number
+  rng: () => number
+  /** Countries in an active war this tick. */
+  atWarIds: Set<string>
+  /** True on the tick that closes a month. */
+  monthEnd: boolean
+  /** Countries simulated this tick (alive, or the player). */
+  active: WorldEntity[]
+}
+
+export interface Stage {
+  id: string
+  label: string
+  /** 'tick' runs every tick; 'month' only when ctx.monthEnd. */
+  cadence: 'tick' | 'month'
+  run: (state: WorldState, ctx: TickContext) => void
+}
+
+/** Processing order (spec part 16). Systems added by later phases register
+ *  in their place in this list. */
+export const STAGES: Stage[] = [
+  { id: 'budgets', label: 'National budgets and growth', cadence: 'tick', run: (s, c) => {
+    applySanctionsAndTrade(s)
+    for (const e of c.active) advanceEconomy(e, s.sim?.nations[e.id])
+  } },
+  { id: 'population', label: 'Population and demographics', cadence: 'tick', run: (s, c) => {
+    for (const e of c.active) {
+      const n = nationOf(s, e.id)
+      if (n) advanceDemography(e, n, c.atWarIds.has(e.id))
+    }
+  } },
+  { id: 'construction', label: 'Construction projects', cadence: 'tick', run: (s, c) => {
+    for (const e of c.active) advanceProjects(s, e, c.turn)
+  } },
+  { id: 'domestic', label: 'Domestic politics, elections and leadership', cadence: 'tick', run: (s, c) => {
+    for (const e of c.active) {
+      advanceGovernment(s, e, c.turn, c.rng)
+      considerCivilWar(s, e, c.turn, c.rng)
+      if (e.emergency?.untilTurn != null && e.emergency.untilTurn <= c.turn) {
+        const kind = e.emergency.kind
+        applyRevokeEmergency(s, e)
+        pushNews(s, c.turn, `${e.name} Ends ${kind === 'martial_law' ? 'Martial Law' : 'State of Emergency'}`, `The ${kind === 'martial_law' ? 'period of martial law' : 'state of emergency'} declared by the government of ${e.name} has expired and normal rule has resumed.`, [e.id], { category: 'politics', importance: 'minor' })
+      }
+    }
+  } },
+  { id: 'diplomacy', label: 'Diplomatic relationships', cadence: 'tick', run: (s, c) => {
+    for (const e of c.active) advanceDiplomacy(s, e)
+  } },
+  { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
+  { id: 'military', label: 'Military readiness and conflicts', cadence: 'tick', run: (s, c) => {
+    for (const e of c.active) advanceMilitary(e, c.atWarIds.has(e.id), c.turn)
+    advanceWars(s, c.turn, c.rng)
+  } },
+  { id: 'events', label: 'World events', cadence: 'tick', run: (s, c) => {
+    generateWorldEvents(s, c.turn, c.rng)
+    // Every tick is an event round -- guarantee at least one event.
+    if (!s.news.some((n) => n.turn === c.turn)) forceWorldEvent(s, c.turn, c.rng)
+  } },
+  { id: 'rankings', label: 'Global rankings snapshot', cadence: 'month', run: (s) => takeSnapshot(s) },
+]
+
+/** Inserts a stage before another (by id); used by systems added later. */
+export function stageIndex(id: string): number {
+  return STAGES.findIndex((s) => s.id === id)
+}
+
 export function advanceTurn(state: WorldState, rng: () => number = Math.random): WorldState {
   return produce(state, (draft) => {
+    ensureSim(draft)
     const nextTurn = draft.turn + 1
     const atWarIds = new Set(
       Object.values(draft.wars)
         .filter((w) => w.active)
         .flatMap((w) => [...w.attackerIds, ...w.defenderIds]),
     )
-
-    applySanctionsAndTrade(draft)
-    for (const entity of Object.values(draft.entities)) {
-      // A country with no territory left (a defeated rebel state, an annexed
-      // nation) has nothing to govern; keep it for history, skip simulating.
-      if (entity.territoryRegionIds.length === 0 && !entity.isPlayerControlled) continue
-      advanceEconomy(entity)
-      advanceMilitary(entity, atWarIds.has(entity.id), nextTurn)
-      advanceDiplomacy(draft, entity)
-      advanceGovernment(draft, entity, nextTurn, rng)
-      considerCivilWar(draft, entity, nextTurn, rng)
-      advanceProjects(draft, entity, nextTurn)
-      if (entity.emergency?.untilTurn != null && entity.emergency.untilTurn <= nextTurn) {
-        const kind = entity.emergency.kind
-        applyRevokeEmergency(draft, entity)
-        pushNews(draft, nextTurn, `${entity.name} Ends ${kind === 'martial_law' ? 'Martial Law' : 'State of Emergency'}`, `The ${kind === 'martial_law' ? 'period of martial law' : 'state of emergency'} declared by the government of ${entity.name} has expired and normal rule has resumed.`, [entity.id], { category: 'politics', importance: 'minor' })
-      }
+    // A country with no territory left (a defeated rebel state, an annexed
+    // nation) has nothing to govern; keep it for history, skip simulating.
+    const active = Object.values(draft.entities).filter((e) => e.territoryRegionIds.length > 0 || e.isPlayerControlled)
+    const sim = draft.sim!
+    const monthEnd = nextTurn - sim.lastMonthTurn >= MONTH_TICKS
+    const ctx: TickContext = { turn: nextTurn, rng, atWarIds, monthEnd, active }
+    for (const stage of STAGES) {
+      if (stage.cadence === 'month' && !monthEnd) continue
+      stage.run(draft, ctx)
     }
-
-    advanceWars(draft, nextTurn, rng)
-    // IGPT: every AI country (and the player's, on autopilot) decides.
-    runIgpt(draft, nextTurn, rng)
-    generateWorldEvents(draft, nextTurn, rng)
-
-    // Every tick is an event round -- guarantee at least one event.
-    if (!draft.news.some((n) => n.turn === nextTurn)) forceWorldEvent(draft, nextTurn, rng)
-
+    if (monthEnd) sim.lastMonthTurn = nextTurn
     draft.turn = nextTurn
   })
 }
