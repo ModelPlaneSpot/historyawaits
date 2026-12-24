@@ -24,7 +24,7 @@ async function shot(name) {
 }
 
 console.log(`Testing ${baseUrl}`)
-await page.goto(baseUrl, { waitUntil: 'networkidle' })
+await page.goto(`${baseUrl}/play`, { waitUntil: 'networkidle' })
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await shot('menu')
 console.log('[ok] Main menu loaded')

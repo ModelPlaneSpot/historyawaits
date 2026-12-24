@@ -9,7 +9,7 @@ const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e)))
-await page.goto(BASE)
+await page.goto(`${BASE}/play`)
 await page.waitForSelector('text=HISTORY AWAITS')
 await page.fill('.country-search', 'Germany')
 await page.dblclick('.entity-picker-row:has-text("Germany")')

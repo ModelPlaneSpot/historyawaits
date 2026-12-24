@@ -10,7 +10,7 @@ fs.mkdirSync('.smoke-screens', { recursive: true })
 let failed = false
 for (const width of WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
-  await page.goto(baseUrl)
+  await page.goto(`${baseUrl}/play`)
   await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
   await page.dblclick('.entity-picker-row:has-text("United States")')
   await page.waitForSelector('.top-bar', { timeout: 20000 })
@@ -34,7 +34,7 @@ for (const width of WIDTHS) {
 // The More menu must open and its items must work.
 {
   const page = await browser.newPage({ viewport: { width: 1024, height: 900 } })
-  await page.goto(baseUrl)
+  await page.goto(`${baseUrl}/play`)
   await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
   await page.dblclick('.entity-picker-row:has-text("United States")')
   await page.waitForSelector('.top-bar', { timeout: 20000 })

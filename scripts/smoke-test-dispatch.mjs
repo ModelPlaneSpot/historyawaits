@@ -16,7 +16,7 @@ const check = (ok, msg) => {
 const errors = []
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 page.on('pageerror', (e) => errors.push(String(e)))
-await page.goto(baseUrl)
+await page.goto(`${baseUrl}/play`)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.dblclick('.entity-picker-row:has-text("Israel")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })

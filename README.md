@@ -41,6 +41,15 @@ Player command → Local AI (WebGPU, in-browser) → Structured action → Valid
   - The simulation, not the model, is the source of truth for numbers: `src/ai/factCheck.ts` scans the model's reply for the player's own stats and appends a correction if a figure is well outside a reasonable rounding of the live value (e.g. the model repeating a stale number from earlier in the conversation).
 - Everything is client-side: no backend, no database. Saves live in the browser's IndexedDB (via Dexie). This is a static site — Render hosts a few MB of app code; the ~1GB AI model (when enabled) is fetched by the player's own browser from Hugging Face's CDN and cached locally, so hosting cost stays flat regardless of how much the game is played.
 
+## Website
+
+`/` is the website and `/play` is the game: one Vite app on one address, so saves (IndexedDB) carry over. `src/main.tsx` picks the page, and each loads only its own code and styles.
+
+- `src/site/` holds the website. Its maps (`liveMap.ts`) use the game's own geo files and follow the drawing rules of `src/ui/map/MapView.tsx`; a change to the look of one belongs in the other.
+- Country figures, colours and starting borders come from `public/data/site-map.json`, a snapshot of a new game. Run `npm run gen:site` after changing starting data; `siteData.test.ts` fails if it is out of date.
+- The dates come from the rolling calendar, so they always match the game's menu.
+- `/play?country=JPN` opens the menu with that country selected (the "Play as ..." button).
+
 ## Local AI model
 
 [`@mlc-ai/web-llm`](https://github.com/mlc-ai/web-llm) running **Qwen2.5-0.5B-Instruct** (q4f16 quantized, ~1GB) via WebGPU. Requires a WebGPU-capable browser (Chrome/Edge desktop) and a real GPU. If unavailable or it fails to load, the game automatically and silently uses the deterministic fallback parser instead — nothing breaks.
@@ -70,6 +79,7 @@ npm run gen:geo   # downloads Natural Earth shapefiles, rebuilds public/geo/*.to
 npm run gen:data  # rebuilds src/data/generated/*.json
 npm run gen:leaders # rebuilds scripts/data/leaders.json (current heads of state/government: Wikidata plus reviewed corrections in scripts/build-leaders.ts); then run gen:data
 npm run gen:facts # rebuilds public/data/*-facts.json (cities, airports, ports, bases, Factbook figures; downloads sources)
+npm run gen:site  # rebuilds public/data/site-map.json (the website's snapshot of a new game)
 npm run gen:areas # rebuilds src/data/generated/regionAreas.json (region land areas, from the geo topology)
 ```
 
@@ -108,6 +118,7 @@ node scripts/smoke-test-turn-camera.mjs [baseUrl]   # order -> report, world eve
 node scripts/smoke-test-command-pipeline.mjs [baseUrl] # typed commands change the world; chat shows measured results; records persist
 node scripts/smoke-test-rolling-calendar.mjs [baseUrl] # rolling 100-year window: Dec 1 rollover (controlled clock), persistence, old saves keep dates
 node scripts/smoke-test-action-library.mjs [baseUrl] # /starter library: open, browse, targets, real effects, edited text, history, phone
+node scripts/smoke-test-website.mjs [baseUrl]      # website: map click/drag/zoom, page scrolling, phone, Play opens /play
 node scripts/smoke-test-main-menu.mjs [baseUrl]    # menu: continent filters, country preview, start, save cards, delete confirm, mobile
 node scripts/smoke-test-map-info.mjs [baseUrl]     # map box shows Selected and Hovering separately
 node scripts/smoke-test-topbar.mjs [baseUrl]       # top-bar controls stay on screen from 1920px to phone width; More menu works

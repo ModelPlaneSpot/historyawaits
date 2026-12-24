@@ -17,7 +17,7 @@ const errors = []
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 page.on('pageerror', (e) => errors.push(String(e)))
-await page.goto(baseUrl)
+await page.goto(`${baseUrl}/play`)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 const total = await page.locator('.entity-picker-row').count()
 check(total > 190, `country list has ${total} countries`)
@@ -99,7 +99,7 @@ await page.close()
 for (const [w, h] of [[1024, 800], [390, 844]]) {
   const p = await browser.newPage({ viewport: { width: w, height: h } })
   p.on('pageerror', (e) => errors.push(String(e)))
-  await p.goto(baseUrl)
+  await p.goto(`${baseUrl}/play`)
   await p.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
   await p.click('.entity-picker-row:has-text("Brazil")')
   await p.waitForSelector('.mini-map-country', { timeout: 15000 })
@@ -114,7 +114,7 @@ for (const [w, h] of [[1024, 800], [390, 844]]) {
 {
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   p.on('pageerror', (e) => errors.push(String(e)))
-  await p.goto(baseUrl)
+  await p.goto(`${baseUrl}/play`)
   await p.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
   await p.fill('.country-search', 'kenya')
   await p.dblclick('.entity-picker-row:has-text("Kenya")')

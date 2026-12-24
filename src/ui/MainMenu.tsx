@@ -5,10 +5,16 @@ import { deleteSave } from '@/persistence/db'
 import { CountryPreview } from './menu/CountryPreview'
 import { SaveList } from './menu/SaveList'
 
+/** The website's "Play as …" button opens /play?country=BRA. */
+function countryFromLink(): string | null {
+  const id = new URLSearchParams(location.search).get('country')
+  return id && getStartingEntity(id) ? id : null
+}
+
 export function MainMenu() {
   const [query, setQuery] = useState('')
   const [continent, setContinent] = useState<Continent | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(countryFromLink)
   const startNewGame = useGameStore((s) => s.startNewGame)
   const continueFromSave = useGameStore((s) => s.continueFromSave)
   const refreshSaves = useGameStore((s) => s.refreshSaves)

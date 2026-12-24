@@ -17,6 +17,7 @@
     "gen:leaders": "tsx scripts/build-leaders.ts",
     "gen:sim": "tsx scripts/build-sim-seed.ts",
     "gen:parties": "tsx scripts/build-parties.ts",
+    "gen:site": "tsx --tsconfig scripts/tsconfig.json scripts/build-site-data.ts",
     "sim:headless": "tsx scripts/run-headless-sim.ts"
   },
   "dependencies": {

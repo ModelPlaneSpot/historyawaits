@@ -8,7 +8,7 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
 page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('compatible GPU')) errors.push(msg.text()) })
 page.on('pageerror', (err) => errors.push('pageerror: ' + err.message))
 
-await page.goto(baseUrl, { waitUntil: 'networkidle' })
+await page.goto(`${baseUrl}/play`, { waitUntil: 'networkidle' })
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.dblclick('.entity-picker-row:has-text("Israel")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })

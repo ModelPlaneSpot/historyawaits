@@ -15,7 +15,7 @@ const errors = []
 async function play(country, orders) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.goto(baseUrl)
+  await page.goto(`${baseUrl}/play`)
   await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
   await page.fill('.country-search', country)
   await page.dblclick(`.entity-picker-row:has-text("${country}")`)

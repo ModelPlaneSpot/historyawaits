@@ -9,7 +9,7 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e)))
 
-await page.goto(baseUrl)
+await page.goto(`${baseUrl}/play`)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })

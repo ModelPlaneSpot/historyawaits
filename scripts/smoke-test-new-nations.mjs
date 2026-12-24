@@ -11,7 +11,7 @@ page.on('pageerror', (e) => errors.push(String(e)))
 
 let failed = false
 for (const name of ['Palestinian Authority', 'Western Sahara']) {
-  await page.goto(baseUrl, { waitUntil: 'networkidle' })
+  await page.goto(`${baseUrl}/play`, { waitUntil: 'networkidle' })
   await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
   await page.fill('input[placeholder*="Search countries"]', name)
   await page.waitForTimeout(200)

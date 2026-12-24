@@ -21,7 +21,7 @@ const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('ha.rol
 
 // 1. One minute before the 2028 rollover.
 await page.clock.install({ time: new Date('2028-11-30T23:59:00Z') })
-await page.goto(baseUrl)
+await page.goto(`${baseUrl}/play`)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 check((await windowText()) === 'Campaign 2027–2127', `Nov 30, 2028: menu shows ${await windowText()}`)
 let s = await stored()
@@ -67,7 +67,7 @@ await page.close()
   const p = await context.newPage()
   p.on('pageerror', (e) => errors.push(String(e)))
   await p.clock.install({ time: new Date('2033-03-10T08:00:00Z') })
-  await p.goto(baseUrl)
+  await p.goto(`${baseUrl}/play`)
   await p.waitForSelector('.campaign-window', { timeout: 20000 })
   const w = (await p.textContent('.campaign-window')).trim()
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('ha.rollingCalendar')))

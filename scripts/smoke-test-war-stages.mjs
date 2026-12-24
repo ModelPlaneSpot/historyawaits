@@ -17,7 +17,7 @@ page.on('pageerror', (e) => errors.push(String(e)))
 const ws = () => page.evaluate(() => window.__gameStore.getState().worldState)
 const lastLog = () => page.evaluate(() => window.__gameStore.getState().log.slice(-3).map((l) => l.text).join(' | '))
 
-await page.goto(baseUrl)
+await page.goto(`${baseUrl}/play`)
 await page.waitForSelector('text=HISTORY AWAITS', { timeout: 20000 })
 await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 20000 })
