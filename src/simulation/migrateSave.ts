@@ -38,6 +38,9 @@ export function migrateSave(saved: WorldState): WorldState {
     // before it, upgraded for saves from before its latest systems.
     ensureSim(draft)
     for (const entity of Object.values(draft.entities)) {
+      // Map colors are fixed per country, so palette changes reach old saves.
+      const mapColor = BASELINE[entity.id]?.mapColor
+      if (mapColor) entity.mapColor = mapColor
       const real = BASELINE[entity.id]?.government
       if (!real?.headOfStateTitle || changedInGame(entity)) continue
       const g = entity.government

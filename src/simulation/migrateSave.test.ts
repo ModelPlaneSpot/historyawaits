@@ -38,6 +38,15 @@ describe('migrateSave', () => {
   })
 })
 
+describe('migrateSave: map colors', () => {
+  it('brings the current country colors to an existing save', () => {
+    const save = produce(createNewGame('USA'), (d) => {
+      d.entities.DEU.mapColor = '#151515'
+    })
+    expect(migrateSave(save).entities.DEU.mapColor).toBe('#C1814E')
+  })
+})
+
 describe('migrateSave: parties', () => {
   it('replaces the old generated parties with the real ones', () => {
     const save = produce(createNewGame('USA'), (d) => {
