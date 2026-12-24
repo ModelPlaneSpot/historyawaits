@@ -55,6 +55,9 @@ export const ExecutedAction = z.object({
 })
 export type ExecutedAction = z.infer<typeof ExecutedAction>
 
+/** The news-style write-up of an order (see simulation/modules/dispatch.ts). */
+export const DispatchRecord = z.object({ headline: z.string(), dateline: z.string(), paragraphs: z.array(z.string()) })
+
 export const ActionRecord = z.object({
   turn: z.number().int().min(0),
   actorId: z.string(),
@@ -65,6 +68,7 @@ export const ActionRecord = z.object({
   message: z.string(),
   /** Per-step records (absent in history written before they existed). */
   steps: z.array(ExecutedAction).optional(),
+  dispatch: DispatchRecord.optional(),
 })
 export type ActionRecord = z.infer<typeof ActionRecord>
 

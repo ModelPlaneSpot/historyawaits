@@ -11,5 +11,5 @@ export type WorkerRequest =
 
 export type WorkerResponse =
   | { type: 'STATE'; state: WorldState; requestId: string }
-  | { type: 'ACTION_RESULT'; ok: boolean; message: string; executed: ExecutedAction[]; state: WorldState | null; requestId: string }
+  | { type: 'ACTION_RESULT'; ok: boolean; message: string; executed: ExecutedAction[]; dispatch: { headline: string; dateline: string; paragraphs: string[] } | null; state: WorldState | null; requestId: string }
   | { type: 'ERROR'; message: string; requestId: string }

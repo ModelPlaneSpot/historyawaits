@@ -69,6 +69,8 @@ export interface LogEntry {
   source?: CommandSource
   /** Structured per-step results (status, measured changes) for command results. */
   executed?: ExecutedAction[]
+  /** The news-style write-up of the order (shown as the main response). */
+  dispatch?: { headline: string; dateline: string; paragraphs: string[] } | null
   /** For 'turn' entries: the world events of the time that just passed. */
   events?: { id: string; headline: string; entityIds: string[]; importance: string }[]
 }
@@ -338,7 +340,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const lastStep = plan.steps[plan.steps.length - 1]
       const { entityId, regionId } = lastStep ? lastTargetsFrom(lastStep, worldState) : { entityId: null, regionId: null }
       set((s) => ({
-        log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: res.ok ? 'result' : 'error', text: res.message, source, executed: res.executed })],
+        log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: res.ok ? 'result' : 'error', text: res.message, source, executed: res.executed, dispatch: res.dispatch })],
         worldState: res.state ?? s.worldState,
         lastEntityId: entityId ?? s.lastEntityId,
         lastRegionId: regionId ?? s.lastRegionId,

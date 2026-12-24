@@ -30,7 +30,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         if (!state) throw new Error('No active game')
         const result = executePlayerOrder(state, msg.plan, msg.label)
         state = result.state
-        post({ type: 'ACTION_RESULT', ok: result.ok, message: result.message, executed: result.executed, state, requestId: msg.requestId })
+        post({ type: 'ACTION_RESULT', ok: result.ok, message: result.message, executed: result.executed, dispatch: result.dispatch, state, requestId: msg.requestId })
         break
       }
       case 'END_TURN': {

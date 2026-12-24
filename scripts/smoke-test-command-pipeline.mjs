@@ -75,6 +75,8 @@ await page.waitForFunction(() => /only give orders to your own government/.test(
 )
 
 // The chat shows measured before/after values.
+// The figures sit behind each dispatch's toggle.
+for (const t of await page.locator('.dispatch-toggle').all()) await t.click()
 const tables = await page.locator('.ar-changes').count()
 const logText = await page.textContent('.command-log')
 check(tables >= 4 && /Defence spending/.test(logText) && /→/.test(logText), `chat shows measured changes (${tables} change tables)`)

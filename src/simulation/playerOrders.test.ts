@@ -48,7 +48,7 @@ describe('player orders: world events and reactions', () => {
   it('every executed order becomes a world event; refused/invalid ones do not', async () => {
     const s0 = createNewGame('USA', 2027)
     const r = await order(s0, 'Construct 10 new factories')
-    expect(newsSince(r.state, s0.news.length)).toContain('United States Begins Construction of 10 factories')
+    expect(newsSince(r.state, s0.news.length)).toContain('United States Begins Construction of 10 Factories')
     const bad = await order(r.state, 'Impose sanctions on the United States')
     expect(bad.executed[0].status).toBe('invalid')
     expect(bad.state.news.length).toBe(r.state.news.length)
@@ -85,5 +85,57 @@ describe('reactions never come from the actor itself', () => {
     const s0 = createNewGame('USA', 2027)
     const r = await order(s0, 'Impose sanctions on Germany')
     expect(r.executed[0].reactions!.every((x) => x.entityId !== 'USA')).toBe(true)
+  })
+})
+
+describe('news-style dispatches', () => {
+  it('every executed order reads like a news report built from real figures', async () => {
+    const s0 = createNewGame('ISR', 2027)
+    const r = await order(s0, 'Mobilize 50,000 troops')
+    const d = r.dispatch
+    expect(d.headline).toBe('Israel Mobilizes 50,000 Troops')
+    expect(d.dateline).toBe('JERUSALEM, January 1, 2027')
+    const text = d.paragraphs.join(' ')
+    expect(text).toMatch(/Prime Minister Gadi Eisenkot has ordered the mobilization of 50,000 reservists/)
+    const before = s0.entities.ISR.military.personnelActive
+    expect(text).toContain(`from ${before.toLocaleString()} to ${(before + 50000).toLocaleString()} personnel`)
+  })
+
+  it('reactions are datelined from the reacting capital, and names read naturally', async () => {
+    const s0 = createNewGame('DEU', 2027)
+    const r = await order(s0, 'declare war on Poland')
+    const text = r.dispatch.paragraphs.join(' ')
+    expect(r.dispatch.headline).toBe('Germany Declares War on Poland')
+    expect(text).toMatch(/In Warsaw, the government of Poland denounced/)
+    expect(text).toMatch(/the United States, bound to Poland by alliance/)
+    const warNews = r.state.news.find((n) => /DESCEND INTO WAR/.test(n.headline))!
+    expect(warNews.body).toContain('BERLIN, January 1, 2027 —')
+  })
+
+  it('the world news article is the dispatch', async () => {
+    const s0 = createNewGame('USA', 2027)
+    const r = await order(s0, 'Impose sanctions on Germany')
+    const article = r.state.news.find((n) => n.headline === r.dispatch.headline)!
+    expect(article.body).toContain('WASHINGTON D.C., January 1, 2027 —')
+    expect(article.body).toContain(r.dispatch.paragraphs[0])
+    // The article comes before the reactions it provoked.
+    const idx = r.state.news.indexOf(article)
+    expect(r.state.news.findIndex((n) => /Germany Retaliates/.test(n.headline))).toBeGreaterThan(idx)
+  })
+
+  it('refusals and impossible orders also get a news-style paragraph', async () => {
+    const s0 = createNewGame('USA', 2027)
+    const bad = await order(s0, 'Impose sanctions on the United States')
+    expect(bad.dispatch.headline).toBe("United States' Order Cannot Go Ahead")
+    expect(bad.dispatch.paragraphs[0]).toMatch(/could not be carried out/)
+  })
+
+  it('an annexation is reported once', async () => {
+    let s = createNewGame('ISR', 2027)
+    s = (await order(s, 'declare war on Lebanon')).state
+    for (const id of s.entities.LBN.territoryRegionIds.slice(0, 4)) s = { ...s, regions: { ...s.regions, [id]: { ...s.regions[id], controllerId: 'ISR' } } }
+    const r = await order(s, 'annex Lebanon')
+    expect(r.executed[0].status).toBe('executed')
+    expect(r.state.news.filter((n) => /annexes Lebanon/i.test(n.headline))).toHaveLength(1)
   })
 })

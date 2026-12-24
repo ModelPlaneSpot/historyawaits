@@ -1,3 +1,4 @@
+import { formatShortGameDate } from '@/simulation/gameDate'
 import { useState } from 'react'
 import { useGameStore } from '@/state/gameStore'
 import type { NewsCategory } from '@/domain/schemas'
@@ -101,9 +102,9 @@ export function NewsFeedPanel() {
                   >
                     {n.headline}
                   </span>
-                  <span className="news-feed-turn">T{n.turn}</span>
+                  <span className="news-feed-turn">{formatShortGameDate(n.turn)}</span>
                 </header>
-                <p>{n.body}</p>
+                <p className="news-feed-body">{n.body}</p>
                 {n.storyEventId && (
                   <button className="read-full-story-link" onClick={() => openStory(n.storyEventId!)}>
                     Read full story →

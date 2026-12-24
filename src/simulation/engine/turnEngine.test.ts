@@ -99,25 +99,46 @@ describe('war module', () => {
     expect(next.wars['WAR-USA-PRK-1'].level).toBe(4)
   })
 
-  it('draws an ally into the war and raises its escalation level', () => {
+  it("draws the attacked side's ally into the war and raises its escalation level", () => {
     let state = createNewGame('USA')
     state = produce(state, (draft) => {
       applyFormAlliance(draft, 'CAN', 'USA', 1)
-      applyDeclareWar(draft, 'USA', 'PRK', 1)
+      applyDeclareWar(draft, 'PRK', 'USA', 1)
     })
-    const warId = 'WAR-USA-PRK-1'
-    expect(state.wars[warId].attackerIds).not.toContain('CAN')
+    const warId = 'WAR-PRK-USA-1'
+    expect(state.wars[warId].defenderIds).not.toContain('CAN')
 
     const rng = () => 0 // always clears the ally-draw-in roll threshold
     let turn = 1
-    for (let i = 0; i < 5 && !state.wars[warId].attackerIds.includes('CAN'); i++) {
+    for (let i = 0; i < 5 && !state.wars[warId].defenderIds.includes('CAN'); i++) {
       turn++
       state = produce(state, (draft) => {
         advanceWars(draft, turn, rng)
       })
     }
-    expect(state.wars[warId].attackerIds).toContain('CAN')
+    expect(state.wars[warId].defenderIds).toContain('CAN')
     expect(state.wars[warId].level).toBeGreaterThan(4)
+  })
+
+  it("alliances are defensive: an aggressor's allies do not join its war", () => {
+    let state = createNewGame('USA')
+    state = produce(state, (draft) => {
+      applyFormAlliance(draft, 'CAN', 'USA', 1)
+      applyDeclareWar(draft, 'USA', 'PRK', 1)
+    })
+    for (let turn = 2; turn < 8; turn++) state = produce(state, (draft) => advanceWars(draft, turn, () => 0))
+    const war = state.wars['WAR-USA-PRK-1']
+    expect([...war.attackerIds, ...war.defenderIds]).not.toContain('CAN')
+  })
+
+  it('attacking a treaty ally takes the aggressor out of the alliance', () => {
+    let state = createNewGame('DEU')
+    state = produce(state, (draft) => {
+      applyDeclareWar(draft, 'DEU', 'POL', 1)
+    })
+    expect(state.treaties['TREATY-NATO'].memberIds).not.toContain('DEU')
+    expect(state.treaties['TREATY-NATO'].memberIds).toContain('POL')
+    expect(state.entities.DEU.allianceIds).not.toContain('TREATY-NATO')
   })
 })
 

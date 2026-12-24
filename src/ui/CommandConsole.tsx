@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/state/gameStore'
 import { ActionIcon } from './actions/ActionIcon'
 import { ActionResult } from './ActionResult'
+import { DispatchCard } from './DispatchCard'
 
 export function CommandConsole() {
   const [input, setInput] = useState('')
@@ -66,7 +67,15 @@ export function CommandConsole() {
         {log.map((entry) => (
           <div key={entry.id} className={`command-log-entry ${entry.kind}`}>
             {entry.kind === 'player' ? '> ' : ''}
-            {entry.executed && entry.executed.length > 0 ? (
+            {entry.dispatch && entry.executed?.length ? (
+              <DispatchCard
+                dispatch={entry.dispatch}
+                status={entry.executed.some((e) => e.status === 'executed') ? 'executed' : entry.executed.some((e) => e.status === 'refused') ? 'refused' : 'invalid'}
+                figures={<ActionResult executed={entry.executed} state={worldState} defaultOpen />}
+                defaultFiguresOpen={false}
+                key={entry.id === lastResultId ? 'latest' : entry.id}
+              />
+            ) : entry.executed && entry.executed.length > 0 ? (
               <ActionResult executed={entry.executed} state={worldState} defaultOpen={entry.id === lastResultId} />
             ) : entry.kind === 'turn' ? (
               <div className="turn-entry">

@@ -48,6 +48,7 @@ check(s1.turn === s0.turn + 1 && s1.turnsPlayed === 1, `world advanced one event
 check((await page.textContent('.top-bar')).includes('Turn 2') && (await page.textContent('.top-bar')).includes('January 4, 2027'), 'header shows the new date and Turn 2')
 check(s1.news.some((n) => n.headline === 'United States Announces Economic Sanctions Against Germany'), 'the action became a world event')
 check(!!s1.sanctions['SANC-DEU-USA'] && s1.news.some((n) => /Germany Retaliates/.test(n.headline)), 'Germany reacted (retaliatory sanctions, in the news)')
+await page.locator('.dispatch-toggle').last().click()
 const sections = await page.$$eval('.command-log .ar-section-title', (els) => els.map((e) => e.textContent.trim()))
 check(sections.some((t) => /Implementation/.test(t)) && sections.some((t) => /International consequences/.test(t)), `detailed report sections: ${sections.join(', ')}`)
 const turnLine = await page.textContent('.command-log-entry.turn')

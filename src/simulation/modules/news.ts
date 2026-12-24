@@ -10,6 +10,39 @@ export interface PushNewsOptions {
   storyEventId?: string | null
 }
 
+/** Country names that read with "the" in running text. */
+const WITH_ARTICLE = [
+  'United Arab Emirates',
+  'United Kingdom',
+  'United States',
+  'Central African Republic',
+  'Dominican Republic',
+  'Republic of the Congo',
+  'Marshall Islands',
+  'Solomon Islands',
+  'Netherlands',
+  'Philippines',
+  'Bahamas',
+  'Gambia',
+  'Maldives',
+  'Comoros',
+  'Seychelles',
+  'Ivory Coast',
+]
+const ARTICLE_RE = new RegExp(`(^|[.!?;]\\s+|[\\s(,])(${WITH_ARTICLE.join('|')})\\b`, 'g')
+
+/** "United States condemned..." -> "The United States condemned...",
+ *  "allied with United Kingdom" -> "allied with the United Kingdom".
+ *  Names already preceded by "the" are left alone. */
+export function withArticles(text: string): string {
+  return text.replace(ARTICLE_RE, (match: string, pre: string, nm: string, offset: number) => {
+    const before = text.slice(Math.max(0, offset - 4), offset + pre.length).toLowerCase()
+    if (/the\s$/.test(before)) return match
+    const atStart = offset === 0 || /[.!?]\s+$/.test(pre)
+    return `${pre}${atStart ? 'The' : 'the'} ${nm}`
+  })
+}
+
 export function pushNews(
   state: WorldState,
   turn: number,

@@ -54,6 +54,22 @@ export function applyDeclareWar(state: WorldState, actorId: string, targetId: st
   if (!actor || !target) return null
   const warId = `WAR-${actorId}-${targetId}-${turn}`
 
+  // Attacking a treaty ally breaks the alliance: the aggressor leaves it.
+  for (const tid of [...actor.allianceIds]) {
+    const t = state.treaties[tid]
+    if (!t?.active || !t.memberIds.includes(targetId)) continue
+    t.memberIds = t.memberIds.filter((m) => m !== actorId)
+    actor.allianceIds = actor.allianceIds.filter((x) => x !== tid)
+    if (t.memberIds.length < 2) {
+      t.active = false
+      for (const m of t.memberIds) {
+        const e = state.entities[m]
+        if (e) e.allianceIds = e.allianceIds.filter((x) => x !== tid)
+      }
+    }
+    pushNews(state, turn, `${actor.name} Leaves Its Alliance After Attacking ${target.name}`, `By declaring war on ${target.name}, a treaty ally, ${actor.name} has broken its alliance commitments and is no longer part of the pact; the remaining members stand with ${target.name}.`, [actorId, targetId], { category: 'diplomacy', importance: 'major', locationEntityId: actorId })
+  }
+
   setRelationStatus(state, actorId, targetId, 'war')
   const relOpinion = actor.relations.find((r) => r.otherEntityId === targetId)?.opinion ?? null
   const narrative = buildWarNarrative(actor, target, relOpinion)
@@ -295,13 +311,15 @@ function considerAllyDrawIn(state: WorldState, war: War, partners: Map<string, S
     if (inWar.has(entityId)) continue
     const entity = state.entities[entityId]
     if (!entity) continue
+    // Alliances are defensive: allies come to the aid of the side that was
+    // attacked, never join an aggressor's war -- and stay out if they are
+    // allied with both sides.
     const alliedWithAttacker = war.attackerIds.some((m) => allies.has(m))
     const alliedWithDefender = war.defenderIds.some((m) => allies.has(m))
-    if (alliedWithAttacker === alliedWithDefender) continue
+    if (!alliedWithDefender || alliedWithAttacker) continue
     if (rng() >= 0.04 * WEEK_FRACTION) continue
 
-    if (alliedWithAttacker) war.attackerIds.push(entity.id)
-    else war.defenderIds.push(entity.id)
+    war.defenderIds.push(entity.id)
     reportWarEvent(state, war, turn, {
       headline: `${entity.name} Joins the War`,
       body: `${entity.name} has entered the conflict in support of its ally.`,

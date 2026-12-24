@@ -1,23 +1,51 @@
 import { produce } from 'immer'
 import type { StructuredPlan, WorldState } from '@/domain/schemas'
 import { validateAndApplyPlan, type PlanResult } from './validators/actionValidator'
-import { newsForAction, reactToAction } from './modules/reactions'
+import { headlineForAction, reactToAction } from './modules/reactions'
+import { buildDispatch, dispatchText, type Dispatch } from './modules/dispatch'
+import { pushNews } from './modules/news'
 
 /** Executes one player order end to end, the same way everywhere (the
  *  worker, tests): validate and apply each step, record what it changed,
  *  put the action in the world news, let other governments react, and file
  *  it in the saved action history. Time does not advance here -- that is a
  *  separate END_TURN, so a refused or invalid order never costs a turn. */
-export function executePlayerOrder(state: WorldState, plan: StructuredPlan, label?: string): PlanResult {
+export function executePlayerOrder(state: WorldState, plan: StructuredPlan, label?: string): PlanResult & { dispatch: Dispatch } {
   const turn = state.turn
   const result = validateAndApplyPlan(state, plan, turn)
   const playerId = state.playerEntityId
+  let dispatch: Dispatch | null = null
   const next = produce(result.state, (draft) => {
-    for (const step of result.executed) {
-      if (step.actorId !== playerId) continue
-      newsForAction(draft, step, turn)
+    const newsBefore = draft.news.length
+    const mine = result.executed.filter((step) => step.actorId === playerId)
+    for (const step of mine) {
       const reactions = reactToAction(draft, step, turn)
       if (reactions.length) step.reactions = reactions
+    }
+    // One article per order, written from what actually happened, placed
+    // ahead of the reactions it provoked.
+    const head = mine.map((step) => headlineForAction(draft, step)).find(Boolean) ?? null
+    dispatch = buildDispatch(draft, result.executed, head?.headline ?? null, turn)
+    const main = mine.find((step) => step.status === 'executed')
+    if (head && main) {
+      pushNews(draft, turn, dispatch.headline, dispatchText(dispatch), [main.actorId, ...(main.targetId && draft.entities[main.targetId] ? [main.targetId] : [])], {
+        category: head.category,
+        importance: head.importance,
+        locationEntityId: main.targetId && draft.entities[main.targetId] && main.action !== 'start_project' ? main.targetId : main.actorId,
+      })
+      const article = draft.news.pop()!
+      draft.news.splice(newsBefore, 0, article)
+    }
+    // Wars, annexations and peace are already in the news (from the war and
+    // territory modules): give that article the full dispatch as its body.
+    else if (main && ['declare_war', 'annex', 'propose_peace'].includes(main.action)) {
+      for (let i = newsBefore - 1; i >= 0 && draft.news[i].turn === turn; i--) {
+        const n = draft.news[i]
+        if (n.entityIds.includes(main.actorId)) {
+          n.body = dispatchText(dispatch)
+          break
+        }
+      }
     }
     // Every submitted decision -- carried out or refused -- goes into the
     // saved action history (capped so a century of play stays small).
@@ -31,8 +59,9 @@ export function executePlayerOrder(state: WorldState, plan: StructuredPlan, labe
       ok: result.ok,
       message: result.message,
       steps: result.executed,
+      dispatch: dispatch ?? undefined,
     })
     if (history.length > 300) history.splice(0, history.length - 300)
   })
-  return { ...result, state: next }
+  return { ...result, state: next, dispatch: dispatch! }
 }

@@ -76,13 +76,13 @@ await page.fill('input[placeholder*="Talk to your government"]', 'declare war on
 await page.click('button:has-text("Send")')
 await page.waitForTimeout(500)
 let logText = await page.textContent('.command-log')
-console.log(`[${logText.includes('War declared') ? 'ok' : 'FAIL'}] "declare war on Iran" -> ${logText.split('\n').pop()}`)
+console.log(`[${/Declares War on Iran/.test(logText) ? 'ok' : 'FAIL'}] "declare war on Iran" -> ${logText.split('\n').pop()}`)
 
 await page.fill('input[placeholder*="Talk to your government"]', 'build 100 tanks')
 await page.click('button:has-text("Send")')
 await page.waitForTimeout(500)
 logText = await page.textContent('.command-log')
-console.log(`[${logText.includes('Built 100 tanks') ? 'ok' : 'FAIL'}] "build 100 tanks" -> ${logText.split('\n').pop()}`)
+console.log(`[${/100 new tanks/.test(logText) ? 'ok' : 'FAIL'}] "build 100 tanks" -> ${logText.split('\n').pop()}`)
 await shot('commands')
 
 // Turn progression + autosave.

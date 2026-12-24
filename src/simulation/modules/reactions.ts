@@ -1,6 +1,6 @@
 import type { ExecutedAction, NewsCategory, NewsImportance, Reaction, WorldEntity, WorldState } from '@/domain/schemas'
 import { adjustOpinion, applySanction, isSanctioning } from './diplomacy'
-import { pushNews } from './news'
+import { pushNews, withArticles } from './news'
 import { PROJECTS, projectLabel } from './projects'
 import { POLICIES } from './policies'
 
@@ -36,8 +36,9 @@ function rivalsOf(s: WorldState, id: string): WorldEntity[] {
 }
 
 function statement(s: WorldState, turn: number, out: Reaction[], from: string, about: string, headline: string, body: string, category: NewsCategory = 'diplomacy', importance: NewsImportance = 'medium') {
-  pushNews(s, turn, headline, body, [from, about], { category, importance, locationEntityId: from })
-  out.push({ entityId: from, text: body })
+  const text = withArticles(body)
+  pushNews(s, turn, headline, text, [from, about], { category, importance, locationEntityId: from })
+  out.push({ entityId: from, text })
 }
 
 /** Applies the responses to one executed player action. */
@@ -149,9 +150,12 @@ export function reactToAction(s: WorldState, a: ExecutedAction, turn: number): R
   return out
 }
 
-/** A world-news item for an executed player action (the "action event"). */
-export function newsForAction(s: WorldState, a: ExecutedAction, turn: number): void {
-  if (a.status !== 'executed') return
+/** Headline, category and importance of the world-news item for an executed
+ *  player action (the "action event"), or null when the action makes no news
+ *  of its own -- or already has it (wars, annexations and peace are reported
+ *  by the war and territory modules). */
+export function headlineForAction(s: WorldState, a: ExecutedAction): { headline: string; category: NewsCategory; importance: NewsImportance } | null {
+  if (a.status !== 'executed') return null
   const A = name(s, a.actorId)
   const T = name(s, a.targetId)
   const n = (x: number | null) => (x ?? 0).toLocaleString()
@@ -160,8 +164,7 @@ export function newsForAction(s: WorldState, a: ExecutedAction, turn: number): v
   let category: NewsCategory = 'politics'
   let importance: NewsImportance = 'medium'
   switch (a.action) {
-    case 'declare_war': headline = `${A} Declares War on ${T}`; category = 'war'; importance = 'critical'; break
-    case 'propose_peace': headline = `${A} and ${T} End Their War`; category = 'war'; importance = 'major'; break
+    case 'launch_offensive': headline = `${A} Launches New Offensive Against ${T}`; category = 'war'; importance = 'major'; break
     case 'sanction': headline = `${A} Announces Economic Sanctions Against ${T}`; category = 'diplomacy'; importance = 'major'; break
     case 'lift_sanction': headline = `${A} Lifts Sanctions on ${T}`; category = 'diplomacy'; break
     case 'form_alliance': headline = `${A} Forms a Military Alliance With ${T}`; category = 'diplomacy'; importance = 'major'; break
@@ -194,16 +197,9 @@ export function newsForAction(s: WorldState, a: ExecutedAction, turn: number): v
     case 'set_tax_rate': headline = `${A} Sets Tax Rate at ${a.params.percent}%`; category = 'economy'; importance = 'minor'; break
     case 'nationalize': headline = `${A} Nationalizes Strategic Industries`; category = 'economy'; importance = 'major'; break
     case 'privatize': headline = `${A} Privatizes State-Owned Industries`; category = 'economy'; break
-    case 'annex': headline = `${A} Annexes ${name(s, a.targetId) || (a.targetId ? (s.regions[a.targetId]?.name ?? a.targetId) : '')}`; category = 'territorial'; importance = 'critical'; break
     case 'research_tech': headline = `${A} Funds Military Research`; category = 'technology'; importance = 'minor'; break
     case 'recognize': headline = `${A} Establishes Diplomatic Relations With ${T}`; category = 'diplomacy'; importance = 'minor'; break
     case 'improve_relations': headline = `${A} Reaches Out to ${T}`; category = 'diplomacy'; importance = 'minor'; break
   }
-  if (!headline) return
-  const facts = a.facts?.length ? ` ${a.facts.join('. ')}.` : ''
-  pushNews(s, turn, headline, `${a.message}${facts}`, [a.actorId, ...(a.targetId && s.entities[a.targetId] ? [a.targetId] : [])], {
-    category,
-    importance,
-    locationEntityId: a.targetId && s.entities[a.targetId] && a.action !== 'start_project' ? a.targetId : a.actorId,
-  })
+  return headline ? { headline, category, importance } : null
 }

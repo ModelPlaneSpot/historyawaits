@@ -78,7 +78,7 @@ await page.click('.al-actions button.danger')
 await page.waitForFunction(() => !!window.__gameStore.getState().worldState.sanctions['SANC-USA-VEN'], null, { timeout: 10000 })
 check(true, 'sanction recorded in the simulation')
 const log = await page.textContent('.command-log')
-check(/Impose sanctions on Venezuela/.test(log) && /Sanctions imposed on Venezuela/.test(log), 'instruction and result appear in the chat')
+check(/Impose sanctions on Venezuela/.test(log) && /Announces Economic Sanctions Against Venezuela/.test(log), 'instruction and result appear in the chat')
 
 // 5. Military aid moves real equipment.
 const before = await ws()
@@ -126,7 +126,7 @@ check(!!(await ws()).sanctions['SANC-USA-VEN'], 'sanction survives save/load')
 await chat.fill('mobilize 1000 troops')
 await chat.press('Enter')
 await page
-  .waitForFunction(() => /Mobilized 1,000/.test(document.querySelector('.command-log').textContent), null, { timeout: 10000 })
+  .waitForFunction(() => /mobilization of 1,000 reservists/.test(document.querySelector('.command-log').textContent), null, { timeout: 10000 })
   .then(() => check(true, 'plain chat commands still work'), () => check(false, 'plain chat commands still work'))
 
 // 9. Desktop screenshot of a preview with a form.
