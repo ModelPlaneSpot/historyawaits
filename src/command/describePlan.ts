@@ -1,4 +1,6 @@
 import type { StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
+import { TECH_BY_ID } from '@/simulation/sim/techTree'
+import { MISSION_BY_ID } from '@/simulation/sim/space'
 
 function nameOf(worldState: WorldState, id: string | null): string {
   if (!id) return 'an unspecified target'
@@ -51,6 +53,11 @@ const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> =
   privatize: () => 'Privatize state-owned industries',
   appoint_minister: (a) => `Appoint ${a.note?.includes('|') ? a.note.split('|')[1] + ' as ' : 'a new '}${(a.note ?? '').split('|')[0]} minister`,
   dismiss_minister: (a) => `Dismiss the ${a.note ?? ''} minister`,
+  start_research: (a) => `Research ${TECH_BY_ID[a.note ?? '']?.name.toLowerCase() ?? a.note ?? 'a technology'}`,
+  set_research_budget: (a) => (a.percent != null ? `Set research spending to ${a.percent}% of GDP` : `${a.note === 'halve' ? 'Halve' : 'Double'} research spending`),
+  found_space_agency: (a) => (a.note ? `Found a space agency: ${a.note}` : 'Found a national space agency'),
+  set_space_budget: (a) => (a.percent != null ? `Set the space budget to ${a.percent}% of GDP` : `${a.note === 'halve' ? 'Halve' : 'Double'} the space budget`),
+  launch_space_mission: (a) => `Launch: ${MISSION_BY_ID[a.note ?? '']?.name.toLowerCase() ?? 'a space mission'}`,
   constitutional_reform: (a) => (/restore/.test(a.note ?? '') ? 'Restore term limits' : 'Abolish term limits'),
   set_tariff: (a, ws) => (a.target ? `${a.percent ? `Impose a ${a.percent}% tariff on` : 'Remove tariffs on'} goods from ${nameOf(ws, a.target)}` : `Set the general import tariff to ${a.percent}%`),
   impose_embargo: (a, ws) => `Impose a trade embargo on ${nameOf(ws, a.target)}`,

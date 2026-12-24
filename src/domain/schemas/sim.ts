@@ -146,6 +146,12 @@ export const NationTech = z.object({
   budgetPctGdp: z.number(),
   /** Cumulative patents granted (derived from research and industry). */
   patents: z.number(),
+  /** When each technology was completed during the campaign (absent: held from the start). */
+  doneTurns: z.record(z.string(), z.number().int()).optional(),
+  /** Progress kept on technologies set aside, $B. */
+  partial: z.record(z.string(), z.number()).optional(),
+  /** Chosen by the government (false: by its advisers, when nothing was ordered). */
+  chosen: z.boolean().optional(),
 })
 export type NationTech = z.infer<typeof NationTech>
 
@@ -241,6 +247,8 @@ export const NationSpace = z.object({
   lunarMissions: z.number(),
   deepSpaceMissions: z.number(),
   prestige: z.number(),
+  /** Money from the space budget not yet committed to a mission, USD. */
+  fundUsd: z.number().optional(),
   programs: z.array(
     z.object({
       id: z.string(),
@@ -250,6 +258,8 @@ export const NationSpace = z.object({
       costUsd: z.number(),
       partnerIds: z.array(z.string()),
       status: z.enum(['in_progress', 'success', 'failure']),
+      /** Launched on another country's rocket (no launch site of its own). */
+      launchedBy: z.string().nullable().optional(),
     }),
   ),
 })

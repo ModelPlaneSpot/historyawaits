@@ -42,6 +42,8 @@ import { ProjectType } from '@/domain/schemas'
 import { daysToTicks, formatGameDate } from '../gameDate'
 import { PolicyId } from '@/domain/schemas'
 import { validateSimAction, reshuffleSim } from './simActions'
+import { validateTechAction } from './techActions'
+import { TECH_BY_ID } from '../sim/techTree'
 import { decisionMood } from './decisionMood'
 import { nudgeMood } from '../sim/politics'
 
@@ -201,7 +203,7 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
     case 'unsupported':
       return { ok: false, message: action.note ?? "I understood what you're asking, but this simulation doesn't model that yet." }
     default:
-      return validateSimAction(state, actorId, action, turn) ?? { ok: false, message: "I couldn't understand what you wanted to do." }
+      return validateSimAction(state, actorId, action, turn) ?? validateTechAction(state, { ...action, actor: actorId }, turn) ?? { ok: false, message: "I couldn't understand what you wanted to do." }
   }
 }
 
@@ -774,6 +776,10 @@ function validateStartProject(state: WorldState, actorId: string, note: string |
   const actor = state.entities[actorId]
   const problem = projectProblem(actor, def, qty)
   if (problem) return { ok: false, message: problem }
+  if (def.requiresTech && state.sim && !state.sim.nations[actorId]?.tech.done.includes(def.requiresTech)) {
+    const tech = (TECH_BY_ID[def.requiresTech]?.name ?? def.requiresTech).toLowerCase()
+    return { ok: false, message: `${actor.name} cannot build ${def.plural} yet: it needs ${tech} technology first (Research tab, or "research ${tech}").` }
+  }
   let completeTurn = 0
   const next = produce(state, (draft) => {
     completeTurn = applyStartProject(draft.entities[actorId], parsed.data, qty, turn).completeTurn
@@ -785,6 +791,7 @@ function validateStartProject(state: WorldState, actorId: string, note: string |
     fx.ships > 0 && `${fx.ships} more ${fx.ships === 1 ? 'ship' : 'ships'} in the navy`,
     fx.readiness > 0 && 'higher military readiness',
     fx.unrest < 0 && 'less public unrest',
+    def.adds,
   ].filter(Boolean)
   return {
     ok: true,

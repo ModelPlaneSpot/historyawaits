@@ -1,6 +1,7 @@
 import type { Project, ProjectType, WorldEntity, WorldState } from '@/domain/schemas'
 import { TICK_DAYS } from '../gameDate'
 import { pushNews } from './news'
+import { applyProjectToInfra } from '../sim/infra'
 
 /** Construction projects: factories, railways, ports, power plants, bases,
  *  warships... Ordered by a country, paid for when ordered, built over a
@@ -38,6 +39,10 @@ export interface ProjectDef {
   coastal?: boolean
   /** Minimum GDP to have the industrial base for it at all. */
   minGdpUsd?: number
+  /** Technology needed first (sim/techTree.ts). */
+  requiresTech?: string
+  /** What it adds, for the order confirmation. */
+  adds?: string
 }
 
 const B = 1e9
@@ -59,6 +64,17 @@ export const PROJECTS: Record<ProjectType, ProjectDef> = {
   naval_base: { type: 'naval_base', name: 'naval base', plural: 'naval bases', unit: 'item', category: 'military', costUsd: 2 * B, buildMonths: 24, gdpUsd: 0, jobs: 3000, readiness: 1.5, morale: 1.5, maxPerOrder: 10, coastal: true },
   aircraft_carrier: { type: 'aircraft_carrier', name: 'aircraft carrier', plural: 'aircraft carriers', unit: 'item', category: 'military', costUsd: 13 * B, buildMonths: 60, gdpUsd: 0, jobs: 5000, ships: 1, tech: 0.5, morale: 1, maxPerOrder: 4, coastal: true, minGdpUsd: 500 * B },
   submarine: { type: 'submarine', name: 'submarine', plural: 'submarines', unit: 'item', category: 'military', costUsd: 3 * B, buildMonths: 36, gdpUsd: 0, jobs: 1000, ships: 1, tech: 0.2, maxPerOrder: 12, coastal: true, minGdpUsd: 100 * B },
+  high_speed_rail: { type: 'high_speed_rail', name: 'km of high-speed rail', plural: 'km of high-speed rail', unit: 'km', category: 'infrastructure', costUsd: 35 * M, buildMonths: 48, gdpUsd: 3 * M, jobs: 5, maxPerOrder: 5000, adds: 'high-speed rail capacity' },
+  nuclear_plant: { type: 'nuclear_plant', name: 'nuclear power plant', plural: 'nuclear power plants', unit: 'item', category: 'infrastructure', costUsd: 9 * B, buildMonths: 84, gdpUsd: 500 * M, jobs: 800, maxPerOrder: 10, minGdpUsd: 50 * B, adds: '1.1 GW of round-the-clock power each' },
+  smr_plant: { type: 'smr_plant', name: 'small modular reactor', plural: 'small modular reactors', unit: 'item', category: 'infrastructure', costUsd: 1.5 * B, buildMonths: 36, gdpUsd: 140 * M, jobs: 200, maxPerOrder: 40, requiresTech: 'smr', adds: '0.3 GW of nuclear power each' },
+  fusion_plant: { type: 'fusion_plant', name: 'fusion power plant', plural: 'fusion power plants', unit: 'item', category: 'infrastructure', costUsd: 12 * B, buildMonths: 60, gdpUsd: 600 * M, jobs: 1000, maxPerOrder: 10, requiresTech: 'fusion_power', adds: '1 GW of clean power each' },
+  solar_farm: { type: 'solar_farm', name: 'solar farm', plural: 'solar farms', unit: 'item', category: 'infrastructure', costUsd: 350 * M, buildMonths: 12, gdpUsd: 30 * M, jobs: 50, maxPerOrder: 500, adds: '0.5 GW of solar capacity each' },
+  wind_farm: { type: 'wind_farm', name: 'wind farm', plural: 'wind farms', unit: 'item', category: 'infrastructure', costUsd: 600 * M, buildMonths: 18, gdpUsd: 40 * M, jobs: 60, maxPerOrder: 300, adds: '0.4 GW of wind capacity each' },
+  research_center: { type: 'research_center', name: 'research centre', plural: 'research centres', unit: 'item', category: 'social', costUsd: 500 * M, buildMonths: 24, gdpUsd: 50 * M, jobs: 800, tech: 0.05, maxPerOrder: 100, adds: 'more productive national research' },
+  data_center: { type: 'data_center', name: 'data centre', plural: 'data centres', unit: 'item', category: 'infrastructure', costUsd: 2 * B, buildMonths: 24, gdpUsd: 300 * M, jobs: 300, maxPerOrder: 100, adds: 'digital infrastructure (telecom coverage)' },
+  industrial_zone: { type: 'industrial_zone', name: 'industrial zone', plural: 'industrial zones', unit: 'item', category: 'industry', costUsd: 3 * B, buildMonths: 36, gdpUsd: 1.2 * B, jobs: 12000, maxPerOrder: 50, adds: 'industrial land, utilities and logistics' },
+  logistics_hub: { type: 'logistics_hub', name: 'logistics hub', plural: 'logistics hubs', unit: 'item', category: 'infrastructure', costUsd: 1 * B, buildMonths: 24, gdpUsd: 150 * M, jobs: 2000, maxPerOrder: 50, adds: 'freight capacity' },
+  launch_site: { type: 'launch_site', name: 'spaceport', plural: 'spaceports', unit: 'item', category: 'infrastructure', costUsd: 2 * B, buildMonths: 48, gdpUsd: 50 * M, jobs: 1500, maxPerOrder: 3, minGdpUsd: 30 * B, adds: 'an own orbital launch site' },
   destroyer: { type: 'destroyer', name: 'destroyer', plural: 'destroyers', unit: 'item', category: 'military', costUsd: 2 * B, buildMonths: 30, gdpUsd: 0, jobs: 800, ships: 1, tech: 0.1, maxPerOrder: 20, coastal: true, minGdpUsd: 50 * B },
 }
 
@@ -145,6 +161,8 @@ function completeProject(state: WorldState, entity: WorldEntity, project: Projec
   if (ruling && fx.approval) ruling.approval = clamp(ruling.approval + fx.approval, 0, 100)
   if (fx.unrest) entity.population.unrest = clamp(entity.population.unrest + fx.unrest, 0, 100)
   project.status = 'completed'
+  const n = state.sim?.nations[entity.id]
+  if (n) applyProjectToInfra(n.infra, project.type, project.quantity)
   const built = (entity.built ??= {})
   built[project.type] = (built[project.type] ?? 0) + project.quantity
 

@@ -3571,3 +3571,42 @@ h4.dispatch-headline {
 .hub-objective .hub-bar {
   margin: 3px 0;
 }
+
+.hub-tech-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hub-tech-branch {
+  margin-bottom: 0;
+}
+.hub-tech {
+  padding: 6px 8px;
+  margin: 4px 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 12px;
+}
+.hub-tech.held {
+  border-color: var(--accent);
+}
+.hub-tech.locked {
+  opacity: 0.6;
+}
+.hub-tech.current {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.hub-tech:hover {
+  background: var(--bg);
+}
+.hub-tech-detail {
+  margin-top: 6px;
+  display: grid;
+  gap: 4px;
+}
+.hub-tech-detail .hub-btn {
+  justify-self: start;
+}

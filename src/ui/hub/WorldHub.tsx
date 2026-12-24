@@ -5,12 +5,16 @@ import { TimelineTab } from './TimelineTab'
 import { RankingsTab } from './RankingsTab'
 import { MarketsTab } from './MarketsTab'
 import { PoliticsTab } from './PoliticsTab'
+import { InfrastructureTab, ResearchTab, SpaceTab } from './TechTabs'
 
 const HUB_TABS: { id: HubTab; label: string; hint: string }[] = [
   { id: 'timeline', label: 'Timeline', hint: 'Everything that has happened, searchable' },
   { id: 'rankings', label: 'Rankings', hint: 'Global statistics and comparisons' },
   { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
   { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },
+  { id: 'research', label: 'Research', hint: 'The technology tree, research budgets and who leads' },
+  { id: 'infrastructure', label: 'Infrastructure', hint: 'Transport, power, construction and what they do for growth' },
+  { id: 'space', label: 'Space', hint: 'Space agencies, missions, satellites and the space race' },
 ]
 
 /** The command center: one window over the map for every world system.
@@ -56,6 +60,9 @@ export function WorldHub() {
           {tab === 'rankings' && <RankingsTab state={state} />}
           {tab === 'politics' && <PoliticsTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'markets' && <MarketsTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'research' && <ResearchTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'infrastructure' && <InfrastructureTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'space' && <SpaceTab state={state} entityId={entityId} setEntityId={setEntity} />}
         </div>
       </div>
     </div>

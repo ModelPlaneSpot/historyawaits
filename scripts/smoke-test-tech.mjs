@@ -1,0 +1,55 @@
+// Browser check of the Research, Infrastructure and Space tabs and their orders.
+//   node scripts/smoke-test-tech.mjs [baseUrl]
+import { chromium } from 'playwright'
+const BASE = process.argv[2] ?? 'http://localhost:5173'
+let failures = 0
+const check = (ok, msg) => { console.log(`${ok ? '[ok]' : '[FAIL]'} ${msg}`); if (!ok) failures++ }
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(String(e)))
+await page.goto(BASE)
+await page.waitForSelector('text=HISTORY AWAITS')
+await page.dblclick('.entity-picker-row:has-text("India")')
+await page.waitForSelector('.top-bar')
+const chat = page.locator('.command-input-row input')
+const send = async (text) => {
+  await page.waitForFunction(() => !window.__gameStore.getState().busy)
+  const n = await page.locator('.dispatch').count()
+  await chat.fill(text)
+  await chat.press('Enter')
+  const confirm = page.locator('.pending-command-row button:has-text("Confirm")')
+  await Promise.race([page.waitForFunction((k) => document.querySelectorAll('.dispatch').length > k, n, { timeout: 15000 }), confirm.waitFor({ timeout: 15000 }).then(() => confirm.click())]).catch(() => {})
+  await page.waitForFunction((k) => document.querySelectorAll('.dispatch').length > k, n, { timeout: 15000 })
+  await page.waitForFunction(() => !window.__gameStore.getState().busy, null, { timeout: 30000 })
+}
+const nation = () => page.evaluate(() => window.__gameStore.getState().worldState.sim.nations.IND)
+await send('research quantum computing')
+check((await nation()).tech.current?.id === 'quantum_1', 'research order sets the current technology')
+await send('raise research spending to 2% of GDP')
+check((await nation()).tech.budgetPctGdp === 2, 'research budget raised to 2%')
+await send('launch a spy satellite')
+check((await nation()).space.programs.some((p) => p.kind === 'recon_satellite' && p.status === 'in_progress'), 'reconnaissance satellite mission started')
+const projects0 = await page.evaluate(() => window.__gameStore.getState().worldState.entities.IND.projects?.length ?? 0)
+await send('build 300 km of high-speed rail')
+const projects = await page.evaluate(() => window.__gameStore.getState().worldState.entities.IND.projects ?? [])
+check(projects.length > projects0 && projects.some((p) => p.type === 'high_speed_rail'), 'high-speed rail project ordered')
+
+await page.evaluate(() => window.__gameStore.getState().openHub('research'))
+await page.waitForSelector('.hub-tech')
+check((await page.locator('.hub-tech').count()) >= 60, `tech tree drawn (${await page.locator('.hub-tech').count()} nodes)`)
+check((await page.locator('.hub-tech.current').count()) === 1, 'current research highlighted')
+await page.locator('.hub-tech.open').first().click()
+check((await page.locator('.hub-tech-detail button:has-text("Research this")').count()) === 1, 'an available technology offers "Research this"')
+await page.click('.hub-nav button:has-text("Infrastructure")')
+await page.waitForSelector('text=Transport and logistics')
+check(/high-speed rail/i.test(await page.locator('.hub-sys').innerText()), 'construction listed in Infrastructure')
+await page.click('.hub-nav button:has-text("Space")')
+await page.waitForSelector('text=The space race')
+const spaceText = await page.locator('.hub-sys').innerText()
+check(/Indian Space Research Organisation|ISRO/.test(spaceText), 'agency shown')
+check(/Reconnaissance satellite/.test(spaceText) && (await page.locator('.hub-sys .hub-table').count()) === 2, 'missions table and space race table')
+await page.screenshot({ path: 'test-results/tech-tabs.png' })
+check(errors.length === 0, `no page errors ${errors.join(' | ').slice(0, 200)}`)
+await browser.close()
+process.exit(failures ? 1 : 0)

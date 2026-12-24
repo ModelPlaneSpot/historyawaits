@@ -1,4 +1,4 @@
-import type { NationInfra, WorldEntity } from '@/domain/schemas'
+import type { NationInfra, WorldEntity, WorldState } from '@/domain/schemas'
 import simSeed from '@/data/generated/sim-seed.json'
 import { clamp, round } from './ids'
 
@@ -111,4 +111,65 @@ export function powerSupplyTwh(i: NationInfra): number {
 
 export function totalGw(i: NationInfra): number {
   return i.fossilGw + i.nuclearGw + i.hydroGw + i.solarGw + i.windGw
+}
+
+/** Capacity of the transport and logistics network, in road-km equivalents. */
+export function transportIndex(i: NationInfra): number {
+  return i.roadKm * 0.1 + i.highwayKm + i.railKm + i.hsrKm * 3 + i.commercialPorts * 400 + i.intlAirports * 300 + i.regionalAirports * 50 + i.logisticsHubs * 300 + i.industrialZones * 100
+}
+
+/** What a completed construction project adds to the national infrastructure. */
+export function applyProjectToInfra(i: NationInfra, type: string, q: number): void {
+  switch (type) {
+    case 'railway': i.railKm += q; break
+    case 'high_speed_rail': i.hsrKm += q; i.railKm += q; break
+    case 'highway': i.highwayKm += q; i.roadKm += q; break
+    case 'infrastructure': i.roadKm += 20 * q; i.telecom = clamp(i.telecom + 0.05 * q, 0, 100); break
+    case 'port': i.commercialPorts += q; break
+    case 'naval_base': i.navalPorts += q; break
+    case 'airport': i.intlAirports += q; break
+    case 'power_plant': i.fossilGw = round(i.fossilGw + q, 1); break
+    case 'nuclear_plant': i.nuclearGw = round(i.nuclearGw + 1.1 * q, 1); break
+    case 'smr_plant': i.nuclearGw = round(i.nuclearGw + 0.3 * q, 1); break
+    case 'fusion_plant': i.nuclearGw = round(i.nuclearGw + 1 * q, 1); break
+    case 'solar_farm': i.solarGw = round(i.solarGw + 0.5 * q, 1); break
+    case 'wind_farm': i.windGw = round(i.windGw + 0.4 * q, 1); break
+    case 'hospital': i.hospitals += q; break
+    case 'university': i.universities += q; break
+    case 'research_center': i.researchCenters += q; break
+    case 'industrial_zone': i.industrialZones += q; break
+    case 'logistics_hub': i.logisticsHubs += q; break
+    case 'data_center': i.telecom = clamp(i.telecom + 0.4 * q, 0, 100); break
+    case 'launch_site': i.launchSites += q; break
+    default: break
+  }
+}
+
+/**
+ * Monthly: routine public works (part of every budget) keep the network
+ * up with most (80%) of real economic growth; what is built beyond that, or not, shows in
+ * growth (bonuses.infraGrowth): a network that falls behind the economy
+ * becomes a bottleneck, new railways, ports and hubs relieve it. Starts at
+ * zero for every country -- the 2027 networks are part of 2027 growth.
+ */
+export function advanceInfra(state: WorldState): void {
+  const sim = state.sim
+  if (!sim) return
+  for (const e of Object.values(state.entities)) {
+    const n = sim.nations[e.id]
+    if (!n || e.population.total <= 0) continue
+    const i = n.infra
+    const b = n.bonuses
+    const g = e.economy.growthRatePct
+    const idx = transportIndex(i)
+    if (b.infraIdx0 == null) {
+      b.infraIdx0 = idx
+      b.infraNeed = 1
+      b.telecom0 = i.telecom
+    }
+    // Routine public works (already in every budget) cover 80% of what growth needs.
+    b.infraNeed = round((b.infraNeed ?? 1) * (1 + (g * 0.2) / 100 / 12), 5)
+    const gap = Math.log(idx / Math.max(1, b.infraIdx0) / Math.max(0.01, b.infraNeed))
+    b.infraGrowth = round(clamp(gap * 1.2 + (i.telecom - (b.telecom0 ?? i.telecom)) * 0.01, -0.6, 1), 3)
+  }
 }

@@ -1,4 +1,6 @@
 import type { ExecutedAction, NewsCategory, NewsImportance, Reaction, WorldEntity, WorldState } from '@/domain/schemas'
+import { TECH_BY_ID } from '../sim/techTree'
+import { MISSION_BY_ID } from '../sim/space'
 import { adjustOpinion, applySanction, isSanctioning } from './diplomacy'
 import { pushNews, withArticles } from './news'
 import { PROJECTS, projectLabel } from './projects'
@@ -200,6 +202,11 @@ export function headlineForAction(s: WorldState, a: ExecutedAction): { headline:
     case 'privatize': headline = `${A} Privatizes State-Owned Industries`; category = 'economy'; break
     case 'appoint_minister': headline = `${A} Appoints New ${titleCase((a.params.note ?? '').split('|')[0])} Minister`; importance = 'minor'; break
     case 'dismiss_minister': headline = `${A} Fires Its ${titleCase(a.params.note ?? '')} Minister`; break
+    case 'start_research': headline = `${A} Launches Research Drive Into ${TECH_BY_ID[a.params.note ?? '']?.name ?? 'New Technology'}`; break
+    case 'set_research_budget': headline = a.params.percent != null ? `${A} Sets Research Spending at ${a.params.percent}% of GDP` : `${A} Changes Research Spending`; break
+    case 'found_space_agency': headline = `${A} Founds National Space Agency`; importance = 'medium'; break
+    case 'set_space_budget': headline = `${A} Changes Space Budget`; break
+    case 'launch_space_mission': headline = `${A} Begins ${MISSION_BY_ID[a.params.note ?? '']?.name ?? 'Space'} Mission`; importance = (MISSION_BY_ID[a.params.note ?? '']?.prestige ?? 0) >= 10 ? 'major' : 'medium'; break
     case 'constitutional_reform': headline = /restore/.test(a.params.note ?? '') ? `${A} Restores Term Limits` : `${A} Abolishes Presidential Term Limits`; importance = 'major'; break
     case 'set_tariff': headline = a.targetId ? (a.params.percent ? `${A} Imposes ${a.params.percent}% Tariffs on ${T}` : `${A} Scraps Tariffs on ${T}`) : `${A} Sets Import Tariffs at ${a.params.percent}%`; category = 'economy'; importance = a.targetId && (a.params.percent ?? 0) >= 20 ? 'major' : 'medium'; break
     case 'impose_embargo': headline = `${A} Imposes Trade Embargo on ${T}`; category = 'economy'; importance = 'major'; break

@@ -8,6 +8,7 @@ export { recordHistory, countryHistory, HISTORY_CATEGORY_LABELS } from './histor
 import './markets'
 import './people'
 import './strategy'
+import './research'
 
 /** Ticks per simulated month (30 days). */
 export const MONTH_TICKS = 10

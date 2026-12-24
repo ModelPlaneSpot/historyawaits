@@ -1,4 +1,6 @@
 import type { PolicyId, ProjectType } from '@/domain/schemas'
+import { findTech } from '@/simulation/sim/techTree'
+import { findMission } from '@/simulation/sim/space'
 import { PROJECTS } from '@/simulation/modules/projects'
 import type { StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
 import type { CommandParser, ParseContext } from './types'
@@ -202,9 +204,20 @@ const PROJECT_NOUNS: [RegExp, ProjectType][] = [
   [/naval\s+bases?/i, 'naval_base'],
   [/air\s*bases?|airbases?/i, 'air_base'],
   [/military\s+bases?|army\s+bases?|\bbases?\b/i, 'military_base'],
-  [/power\s+(?:plants?|stations?)|nuclear\s+(?:reactors?|plants?)|solar\s+farms?|wind\s+farms?/i, 'power_plant'],
+  [/small\s+modular\s+reactors?|\bsmrs?\b/i, 'smr_plant'],
+  [/fusion\s+(?:reactors?|plants?|power\s+(?:plants?|stations?))/i, 'fusion_plant'],
+  [/nuclear\s+(?:reactors?|plants?|power\s+(?:plants?|stations?))/i, 'nuclear_plant'],
+  [/solar\s+(?:farms?|parks?|plants?|power\s+plants?)/i, 'solar_farm'],
+  [/wind\s+(?:farms?|parks?|turbines?)/i, 'wind_farm'],
+  [/power\s+(?:plants?|stations?)/i, 'power_plant'],
+  [/data\s+cent(?:er|re)s?|server\s+farms?/i, 'data_center'],
+  [/industrial\s+(?:zones?|parks?|estates?)|special\s+economic\s+zones?/i, 'industrial_zone'],
+  [/logistics\s+(?:hubs?|cent(?:er|re)s?)|distribution\s+cent(?:er|re)s?|dry\s+ports?/i, 'logistics_hub'],
+  [/spaceports?|launch\s+(?:sites?|pads?|complex(?:es)?)|cosmodromes?/i, 'launch_site'],
+  [/research\s+(?:cent(?:er|re)s?|labs?|laborator(?:y|ies)|institutes?)/i, 'research_center'],
+  [/high[- ]speed\s+(?:rail(?:way)?s?|lines?|trains?)|bullet\s+trains?|maglev/i, 'high_speed_rail'],
   [/factor(?:y|ies)|industrial\s+plants?|steel\s+mills?|manufacturing\s+plants?|plants?\b(?!.*power)/i, 'factory'],
-  [/high[- ]speed\s+rail|rail(?:way|road)s?|rail\s+(?:network|lines?)|\brail\b/i, 'railway'],
+  [/rail(?:way|road)s?|rail\s+(?:network|lines?)|\brail\b/i, 'railway'],
   [/highways?|motorways?|expressways?|roads?/i, 'highway'],
   [/airports?/i, 'airport'],
   [/\bports?\b|harbou?rs?|seaports?/i, 'port'],
@@ -219,7 +232,7 @@ function projectTypeIn(text: string): ProjectType | null {
 }
 
 /** Default size when an order names no quantity ("expand the railway network"). */
-const DEFAULT_SIZE: Partial<Record<ProjectType, number>> = { railway: 500, highway: 500, infrastructure: 10, school: 20 }
+const DEFAULT_SIZE: Partial<Record<ProjectType, number>> = { railway: 500, highway: 500, high_speed_rail: 300, infrastructure: 10, school: 20, solar_farm: 10, wind_farm: 10 }
 
 /** "10 new factories" / "500 km of high-speed rail" / "a naval base" / "the national railway network". */
 function parseConstruction(text: string): { type: ProjectType; quantity: number; assumed: boolean } | null {
@@ -471,6 +484,26 @@ const RULES: Rule[] = [
   {
     pattern: /(?:restore|reinstate|introduce|impose)\s+(?:presidential\s+)?term\s+limits?/i,
     build: () => ok({ action: 'constitutional_reform', note: 'restore_term_limits' }),
+  },
+  // --- Research and space (sim/research.ts, sim/space.ts) ---
+  {
+    pattern: /(?:set|raise|increase|boost|lift|cut|lower|reduce|double|halve|bring)\s+(?:the\s+|our\s+|national\s+)*(?:research|r\s*&\s*d|r\s+and\s+d|science)\s+(?:and\s+development\s+)?(?:budget|spending|funding|investment)(?:\s+to\s+([\d.]+)\s*percent)?/i,
+    build: (m) => ok({ action: 'set_research_budget', percent: m[1] ? Number(m[1]) : null, note: /double/i.test(m[0]) ? 'double' : /halve/i.test(m[0]) ? 'halve' : null }),
+  },
+  {
+    pattern: /(?:set|raise|increase|boost|lift|cut|lower|reduce|double|halve|bring)\s+(?:the\s+|our\s+|national\s+)*space\s+(?:agency\s+|program(?:me)?\s+)?(?:budget|spending|funding)(?:\s+to\s+([\d.]+)\s*percent)?/i,
+    build: (m) => ok({ action: 'set_space_budget', percent: m[1] ? Number(m[1]) : null, note: /double/i.test(m[0]) ? 'double' : /halve/i.test(m[0]) ? 'halve' : null }),
+  },
+  {
+    pattern: /(?:found|establish|create|set\s+up|form|start)\s+(?:a\s+|an\s+|the\s+|our\s+)?(?:own\s+)?(?:national\s+)?space\s+(?:agency|program(?:me)?)(?:\s+(?:called|named)\s+(.+))?/i,
+    build: (m) => ok({ action: 'found_space_agency', note: m[1]?.trim() ?? null }),
+  },
+  {
+    pattern: /(?:launch|send|put|start|begin|build|deploy|land)\s+(?:a\s+|an\s+|the\s+|our\s+|first\s+)*(.*?(?:satellites?|space\s+mission|probe|orbiter|lander|telescope|astronauts?|cosmonauts?|taikonauts?|space\s+station|constellation|humans?\s+(?:on|to)|(?:a\s+)?man\s+on|crew\w*\s+(?:mission|flight)|manned\s+(?:mission|flight)).*)$/i,
+    build: (m) => {
+      const mission = findMission(m[0])
+      return mission ? ok({ action: 'launch_space_mission', note: mission.id }) : null
+    },
   },
   {
     pattern: /reshuffle\s+(?:the\s+|my\s+|our\s+)?(?:cabinet|government)/i,
@@ -775,7 +808,7 @@ const RULES: Rule[] = [
   // --- Military: declarations of war ---
   {
     pattern:
-      /(declare war on|invade|attack|launch\s+(?:the\s+)?invasion of|launch (?:an? )?(?:military )?offensive against|begin military operations against|(?:advance|push|march|move|drive|roll|press|storm|charge|sweep)\s+(?:on\s+)?(?:further\s+|deeper\s+)?(?:into|on|toward|towards|through|across)|go\s+into|send\s+(?:the\s+)?(?:army|troops|forces|tanks)\s+into|take\s+(?:more\s+)?(?:ground|territory|land)\s+(?:in|from))\s+(.+)/i,
+      /(declare war on|invade|attack|launch\s+(?:the\s+|an?\s+)?(?:full[- ]scale\s+|ground\s+|military\s+)?invasion\s+(?:of|into)|launch\s+(?:the\s+|an?\s+)?(?:military\s+|ground\s+)?offensive\s+(?:against|on|into)|begin military operations against|(?:advance|push|march|move|drive|roll|press|storm|charge|sweep)\s+(?:on\s+)?(?:further\s+|deeper\s+)?(?:into|on|toward|towards|through|across)|go\s+into|send\s+(?:the\s+)?(?:army|troops|forces|tanks)\s+into|take\s+(?:more\s+)?(?:ground|territory|land)\s+(?:in|from))\s+(.+)/i,
     build: (m, idx, ctx) => {
       const r = targetOutcome(resolveWarTarget(m[2], ctx, idx))
       if (!r) return null
@@ -1277,8 +1310,14 @@ const RULES: Rule[] = [
 
   // --- Research ---
   {
-    pattern: /(?:start\s+)?research(?:ing)?\s+(.+)/i,
+    pattern: /(?:start\s+|begin\s+|focus\s+(?:on\s+)?|prioriti[sz]e\s+|invest\s+in\s+|develop\s+)?research(?:ing)?\s+(?:into\s+|on\s+)?(.+)/i,
     build: (m) => {
+      const subject = m[1].replace(/\s+(?:with|for)\s+.*$/i, '').trim()
+      const money = m[1].match(/\s+(?:with\s+(?:a\s+)?budget\s+of|with|for)\s+(\$\s*[\d.,]+\s*\w*)/i)
+      const tech = findTech(subject)
+      // A technology of the tree: research it (sim/research.ts).
+      // Military research with a budget funds the armed forces' general research (research_tech).
+      if (tech && !(money && tech.branch === 'military') && !/^(?:military|weapons?|defen[cs]e)\s*(?:tech\w*|research)?$/i.test(subject)) return ok({ action: 'start_research', note: tech.id, quantity: money ? parseMoney(money[1]) : null })
       const budget = m[1].match(
         /\s+(?:with\s+(?:a\s+)?budget\s+of|with|for)\s+(\$\s*[\d.,]+\s*\w*)/i,
       )
@@ -1330,7 +1369,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|found|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +

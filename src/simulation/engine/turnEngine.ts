@@ -20,6 +20,9 @@ import { updatePrograms } from '../sim/budget'
 import { advancePeople } from '../sim/people'
 import { advancePolitics } from '../sim/politics'
 import { advanceStrategy } from '../sim/strategy'
+import { advanceResearch } from '../sim/research'
+import { advanceSpace } from '../sim/space'
+import { advanceInfra } from '../sim/infra'
 
 /**
  * The turn processor. One tick is 3 in-game days; every tick processes the
@@ -61,6 +64,11 @@ export const STAGES: Stage[] = [
     for (const e of c.active) advanceEconomy(e, s.sim?.nations[e.id])
   } },
   { id: 'programs', label: 'Program budgets (research, space, intelligence, upkeep, dues)', cadence: 'month', run: (s) => updatePrograms(s) },
+  { id: 'technology', label: 'Research, space missions and infrastructure', cadence: 'month', run: (s, c) => {
+    advanceResearch(s, c.turn)
+    advanceSpace(s, c.turn, c.rng)
+    advanceInfra(s)
+  } },
   { id: 'markets', label: 'Production, global markets and international trade', cadence: 'month', run: (s, c) => advanceMarkets(s, c.turn, c.atWarIds) },
   { id: 'population', label: 'Population and demographics', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) {
