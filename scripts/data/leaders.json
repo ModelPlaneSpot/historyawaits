@@ -1798,5 +1798,14 @@
     "headOfStateRole": "power",
     "headOfGovernmentRole": null,
     "powerNote": null
+  },
+  "GAZ": {
+    "headOfState": "Hamas leadership council",
+    "headOfStateTitle": "De facto governing authority of Gaza",
+    "headOfGovernment": null,
+    "headOfGovernmentTitle": null,
+    "headOfStateRole": "power",
+    "headOfGovernmentRole": null,
+    "powerNote": "Hamas has governed Gaza since 2007. After the 2023-2025 war its leadership is collective rather than a single named leader."
   }
 }

@@ -12,7 +12,7 @@ function atWarWith(ws: WorldState, a: string, b: string | null): boolean {
 }
 
 const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> = {
-  declare_war: (a, ws) => (atWarWith(ws, a.actor, a.target) ? `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)` : `Declare war on ${nameOf(ws, a.target)}${a.percent ? ` and attack with ${a.percent}% of the armed forces` : ''}`),
+  declare_war: (a, ws) => (atWarWith(ws, a.actor, a.target) ? `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)` : a.note === 'invade' ? `Invade ${nameOf(ws, a.target)} (declare war and attack with ${a.percent ?? 50}% of the armed forces)` : `Declare war on ${nameOf(ws, a.target)}${a.percent ? ` and attack with ${a.percent}% of the armed forces` : ''}`),
   launch_offensive: (a, ws) => `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)`,
   propose_peace: (a, ws) => `Propose peace with ${nameOf(ws, a.target)}`,
   mobilize: (a) => `Mobilize ${a.quantity?.toLocaleString() ?? 'additional'} troops`,

@@ -28,6 +28,8 @@ const WITH_ARTICLE = [
   'Comoros',
   'Seychelles',
   'Ivory Coast',
+  'Gaza Strip',
+  'West Bank',
 ]
 const ARTICLE_RE = new RegExp(`(^|[.!?;]\\s+|[\\s(,])(${WITH_ARTICLE.join('|')})\\b`, 'g')
 

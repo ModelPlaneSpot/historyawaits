@@ -101,6 +101,7 @@ node scripts/smoke-test-disputed-click.mjs [baseUrl] # clicking Gaza, West Bank,
 node scripts/smoke-test-new-nations.mjs [baseUrl]  # starting a game as the Palestinian Authority / Western Sahara
 node scripts/smoke-test-local-detail.mjs [baseUrl] # region Local detail and Country profile show real data
 node scripts/smoke-test-old-save.mjs [baseUrl]     # a save from before real leaders loads with the real leaders
+node scripts/smoke-test-gaza-advance.mjs [baseUrl] # Gaza = Hamas, separate from the PA; vague "advance into X" orders push the front
 node scripts/smoke-test-dispatch.mjs [baseUrl]     # every order answers with a news-style dispatch; same article in World News
 node scripts/smoke-test-war-stages.mjs [baseUrl]   # war on Austria: offensive with 50% of troops, a month of phased fighting
 node scripts/smoke-test-turn-camera.mjs [baseUrl]   # order -> report, world event, reactions, one event round, camera tour; persistence

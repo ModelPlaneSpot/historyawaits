@@ -24,6 +24,10 @@ const ALIASES: Record<string, string> = {
   iran: 'IRN',
   'palestinian territories': 'PSE',
   palestine: 'PSE',
+  // Gaza and Hamas are one polity in the game (war on either is war on both).
+  gaza: 'GAZ',
+  'gaza strip': 'GAZ',
+  hamas: 'GAZ',
   'palestinian authority': 'PSE',
   'state of palestine': 'PSE',
   taiwan: 'TWN',

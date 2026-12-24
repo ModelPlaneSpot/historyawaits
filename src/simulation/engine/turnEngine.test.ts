@@ -45,7 +45,7 @@ describe('turnEngine', () => {
       expect(entity.government.stability).toBeGreaterThanOrEqual(0)
       expect(entity.government.stability).toBeLessThanOrEqual(100)
     }
-  })
+  }, 20000) // 60 full world ticks; slow when every test file runs in parallel
 })
 
 describe('war module', () => {
@@ -205,13 +205,18 @@ describe('military module', () => {
 
 describe('government module', () => {
   it('dissolving an organization deactivates it and clears region occupation', () => {
-    const state = createNewGame('PSE')
-    expect(state.regions['PSE-GAZA'].occupyingOrganizationId).toBe('ORG-HAMAS')
+    // An organization occupying a region (set up directly: none does at game start).
+    const state = produce(createNewGame('LBN'), (draft) => {
+      const rid = draft.entities.LBN.territoryRegionIds[0]
+      draft.organizations['ORG-HEZBOLLAH'].controlsRegionIds = [rid]
+      draft.regions[rid].occupyingOrganizationId = 'ORG-HEZBOLLAH'
+    })
+    const rid = state.entities.LBN.territoryRegionIds[0]
     const next = produce(state, (draft) => {
-      const ok = applyDissolveOrganization(draft, 'ORG-HAMAS', 10)
+      const ok = applyDissolveOrganization(draft, 'ORG-HEZBOLLAH', 10)
       expect(ok).toBe(true)
     })
-    expect(next.organizations['ORG-HAMAS'].active).toBe(false)
-    expect(next.regions['PSE-GAZA'].occupyingOrganizationId).toBeNull()
+    expect(next.organizations['ORG-HEZBOLLAH'].active).toBe(false)
+    expect(next.regions[rid].occupyingOrganizationId).toBeNull()
   })
 })

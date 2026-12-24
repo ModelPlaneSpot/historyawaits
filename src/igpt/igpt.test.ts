@@ -81,7 +81,7 @@ describe('IGPT in the simulation', () => {
     })
     for (let i = 0; i < 30; i++) state = advanceTurn(state, rng)
     expect(state.igpt.memory.FRA).toBeDefined()
-  })
+  }, 20000) // full world ticks; slow when every test file runs in parallel
 
   it('learns from outcomes: a move that preceded a gain is favored', () => {
     const base = createNewGame('USA')

@@ -81,6 +81,7 @@ function lead(s: WorldState, a: ExecutedAction): string {
       return `${C} is at war with ${T}. ${ucFirst(L)} ${pick(a.id, ['signed the declaration', 'announced the decision in a televised address', 'informed the legislature of the declaration'])}, and the armed forces have been ordered onto a war footing.`
     case 'launch_offensive': {
       const p = a.params.percent ?? 50
+      if (/presses on/.test(a.message)) return `${C}'s forces pressed on with their offensive against ${T}, with ${p}% of the armed forces committed. ${ucFirst(L)} ${pick(a.id, ['ordered commanders to keep up the pressure', 'said the advance would continue', 'called for the push to go deeper'])}.`
       return `${C} has opened a new offensive against ${T}, committing ${p}% of its armed forces to the push. ${ucFirst(L)} ${pick(a.id, ['said the operation would continue until its objectives were met', 'described the offensive as decisive', 'told commanders to press the advance'])}.`
     }
     case 'annex':

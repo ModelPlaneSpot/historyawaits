@@ -27,14 +27,19 @@ describe('generated world data: disputed territory', () => {
     }
   })
 
-  it('plays the Palestinian Authority as a country governing the West Bank, with Hamas holding Gaza', () => {
+  it('plays the Palestinian Authority (West Bank) and Gaza (governed by Hamas) as separate territories', () => {
     const state = createNewGame('USA')
     const pa = state.entities.PSE
     expect(pa.kind).toBe('country')
     expect(pa.name).toBe('Palestinian Authority')
+    expect(pa.territoryRegionIds).toEqual(['PSE-WBK'])
     expect(state.regions['PSE-WBK'].controllerId).toBe('PSE')
-    expect(state.regions['PSE-GAZA'].controllerId).toBe('ORG-HAMAS')
-    expect(state.organizations['ORG-HAMAS'].hostEntityId).toBe('PSE')
+    const gaza = state.entities.GAZ
+    expect(gaza.name).toBe('Gaza Strip')
+    expect(gaza.territoryRegionIds).toEqual(['PSE-GAZA'])
+    expect(state.regions['PSE-GAZA']).toMatchObject({ countryId: 'GAZ', controllerId: 'GAZ', occupyingOrganizationId: null })
+    expect(state.organizations['ORG-HAMAS'].hostEntityId).toBe('GAZ')
+    expect(gaza.government.headOfState).toMatch(/Hamas/)
     expect(state.organizations['ORG-PA']).toBeUndefined()
     for (const id of pa.territoryRegionIds) expect(state.regions[id].contestedByIds).toContain('ISR')
   })

@@ -184,7 +184,7 @@ export function recordExecutedAction(
   const treasury = changes.find((c) => c.entityId === step.actor && c.stat === 'treasury')
   return {
     id: `ACT-${turn}-${Date.now().toString(36)}-${seq}`,
-    action: step.action === 'declare_war' && result.ok && /^Offensive launched/.test(result.message) ? 'launch_offensive' : step.action,
+    action: step.action === 'declare_war' && result.ok && /^(?:Offensive launched|The offensive against)/.test(result.message) ? 'launch_offensive' : step.action,
     category: ACTION_CATEGORY[step.action] ?? 'meta',
     actorId: step.actor,
     targetId: step.target,

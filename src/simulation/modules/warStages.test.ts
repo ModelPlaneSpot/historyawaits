@@ -4,7 +4,7 @@ import { createNewGame } from '../newGame'
 import { advanceTurns } from '../engine/turnEngine'
 import { executePlayerOrder } from '../playerOrders'
 import { fallbackParser } from '@/command/fallbackParser'
-import { attackerHeldShare, CAPTURE_PHASE_TICKS } from './war'
+import { attackerHeldShare } from './war'
 
 async function order(state: WorldState, text: string) {
   const parsed = await fallbackParser.parse(text, { worldState: state, playerEntityId: state.playerEntityId, selectedRegionId: null, lastEntityId: null, lastRegionId: null })
@@ -15,14 +15,15 @@ const usWar = (s: WorldState) => Object.values(s.wars).find((w) => w.active && w
 const heldBy = (s: WorldState, id: string) => usWar(s).contestedRegionIds.filter((r) => s.regions[r]?.controllerId === id).length
 
 describe('wars happen in stages', () => {
-  it('even an overwhelming attacker takes only a region or two per month', async () => {
+  it('even an overwhelming attacker advances in stages, not all at once', async () => {
     const s0 = (await order(createNewGame('USA', 2027), 'declare war on Austria')).state
     const month = advanceTurns(s0, 10, () => 0.1) // rng 0.1: every due phase succeeds
     const war = usWar(month)
     expect(war, 'the war is still going after a month').toBeTruthy()
     const taken = heldBy(month, 'USA')
     expect(taken).toBeGreaterThanOrEqual(1)
-    expect(taken).toBeLessThanOrEqual(Math.ceil(10 / CAPTURE_PHASE_TICKS))
+    // Overwhelming: phases every 3 days at most -> no more than ~one region per phase.
+    expect(taken).toBeLessThanOrEqual(Math.ceil(10 / 3) + 1)
     expect(war.contestedRegionIds.length).toBeGreaterThan(taken)
   })
 
@@ -45,7 +46,7 @@ describe('wars happen in stages', () => {
     expect(r.message).toMatch(/Offensive launched against Austria: 50% of the armed forces/)
     expect(usWar(r.state).offensive).toMatchObject({ byId: 'USA', commitmentPct: 50 })
     const r2 = await order(r.state, 'invade austria')
-    expect(r2.message).toMatch(/Offensive launched/) // reinforced, not "You are at war with them"
+    expect(r2.message).toMatch(/offensive against Austria presses on/) // reinforced, not "You are at war with them"
   })
 
   it('annexing a region during a war happens one phase at a time', async () => {
@@ -73,5 +74,29 @@ describe('wars happen in stages', () => {
     expect(r.message).not.toMatch(/Malta/)
     const p = await fallbackParser.parse('attack austria with 50% of our troops', { worldState: s0, playerEntityId: 'USA', selectedRegionId: null, lastEntityId: null, lastRegionId: null })
     expect(p.plan!.steps[0]).toMatchObject({ action: 'declare_war', target: 'AUT', percent: 50 })
+  })
+})
+
+describe('vague orders and overwhelming strength', () => {
+  it('"advance into Austria" invades: war, then an immediate push (two regions when overwhelming)', async () => {
+    const s0 = createNewGame('DEU', 2027)
+    const r = await order(s0, 'advance into austria')
+    expect(r.message).toMatch(/War declared on Austria/)
+    expect(r.message).toMatch(/The first push took .+ and .+\./)
+    const war = Object.values(r.state.wars).find((x) => x.active && x.defenderIds.includes('AUT'))!
+    expect(war.contestedRegionIds.filter((id) => r.state.regions[id].controllerId === 'DEU')).toHaveLength(2)
+  })
+
+  it('understands other vague advances', async () => {
+    const s0 = createNewGame('DEU', 2027)
+    for (const text of ['push into austria', 'march on austria', 'send the army into austria', 'push deeper into austria', 'take more ground in austria']) {
+      const p = await fallbackParser.parse(text, { worldState: s0, playerEntityId: 'DEU', selectedRegionId: null, lastEntityId: null, lastRegionId: null })
+      expect(p.plan?.steps[0], text).toMatchObject({ action: 'declare_war', target: 'AUT', note: 'invade' })
+    }
+  })
+
+  it('"declare war" alone is only a declaration', async () => {
+    const r = await order(createNewGame('DEU', 2027), 'declare war on Austria')
+    expect(r.message).toBe('War declared on Austria.')
   })
 })

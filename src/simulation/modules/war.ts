@@ -20,6 +20,61 @@ export const OFFENSIVE_TICKS = 20 // 60 days
 const CAPITULATION_SHARE = 0.6
 const CAPITULATION_SCORE = 70
 
+/** Balance of the war from `sideOf`'s side: -1 (hopeless) .. +1 (overwhelming). */
+export function sideBalance(state: WorldState, war: War, sideOf: string, turn: number): number {
+  const att = sumStrength(state, war.attackerIds) * offensiveBoost(war, war.attackerIds, turn)
+  const def = sumStrength(state, war.defenderIds) * DEFENDER_ADVANTAGE * offensiveBoost(war, war.defenderIds, turn)
+  const total = att + def
+  if (total <= 0) return 0
+  const b = (att - def) / total
+  return war.attackerIds.includes(sideOf) ? b : -b
+}
+
+/** Phase length for the war right now: an offensive tightens it, and an
+ *  overwhelming advantage tightens it further -- but there are always phases. */
+export function phaseTicks(war: War, balance: number, turn: number): number {
+  const offensiveOn = !!war.offensive && war.offensive.untilTurn >= turn
+  const base = offensiveOn ? OFFENSIVE_PHASE_TICKS : CAPTURE_PHASE_TICKS
+  return Math.abs(balance) >= 0.5 ? Math.max(2, base - 2) : base
+}
+
+/** An immediate push by `byId`'s side: takes up to `count` contested
+ *  regions (objectives first), records the phase, and reports each capture.
+ *  Returns the names of the regions taken. */
+export function pushFront(state: WorldState, war: War, byId: string, count: number, turn: number): string[] {
+  const mySide = war.attackerIds.includes(byId) ? war.attackerIds : war.defenderIds
+  const objectives = war.offensive?.byId === byId ? war.offensive.objectiveRegionIds : []
+  const open = war.contestedRegionIds.filter((id) => {
+    const c = state.regions[id]?.controllerId
+    return c && !mySide.includes(c)
+  })
+  const ordered = [...open.filter((id) => objectives.includes(id)), ...open.filter((id) => !objectives.includes(id))]
+  const taken: string[] = []
+  const winner = state.entities[byId]
+  for (const regionId of ordered.slice(0, count)) {
+    const region = state.regions[regionId]
+    transferRegion(state, regionId, byId)
+    taken.push(region.name)
+    if (war.offensive) war.offensive.objectiveRegionIds = war.offensive.objectiveRegionIds.filter((x) => x !== regionId)
+    reportWarEvent(state, war, turn, {
+      headline: `${winner?.name ?? byId} Captures ${region.name}`,
+      body: `${winner?.name ?? byId}'s advancing forces have taken ${region.name}.`,
+      category: 'war',
+      importance: 'medium',
+      locationRegionId: regionId,
+    })
+  }
+  if (taken.length) {
+    war.lastCaptureTurn = turn
+    // The push costs men and machines.
+    if (winner) {
+      winner.military.personnelActive = Math.max(0, Math.round(winner.military.personnelActive * (1 - 0.003 * taken.length)))
+      winner.military.equipment.tanks = Math.max(0, Math.round(winner.military.equipment.tanks * (1 - 0.008 * taken.length)))
+    }
+  }
+  return taken
+}
+
 /** Strength multiplier for a side whose member is running an offensive. */
 function offensiveBoost(war: War, sideIds: string[], turn: number): number {
   const o = war.offensive
@@ -238,7 +293,7 @@ function attackerControlsAllContested(state: WorldState, war: War): boolean {
 function advanceFrontline(state: WorldState, war: War, balance: number, turn: number, rng: () => number): void {
   if (war.contestedRegionIds.length === 0) return
   const offensiveOn = !!war.offensive && war.offensive.untilTurn >= turn
-  const phase = offensiveOn ? OFFENSIVE_PHASE_TICKS : CAPTURE_PHASE_TICKS
+  const phase = phaseTicks(war, balance, turn)
   if (war.lastCaptureTurn !== undefined && turn - war.lastCaptureTurn < phase) return
   const leadingSide = balance > 0 ? war.attackerIds : war.defenderIds
   const losingSide = balance > 0 ? war.defenderIds : war.attackerIds

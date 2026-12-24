@@ -339,7 +339,7 @@ const RULES: Rule[] = [
       const r = targetOutcome(resolveWarTarget(m[2], ctx, idx))
       if (!r) return null
       if (isClarify(r)) return r
-      return ok({ action: 'declare_war', target: r.target, percent: Number(m[1]) }, r.fuzzy)
+      return ok({ action: 'declare_war', target: r.target, percent: Number(m[1]), note: 'invade' }, r.fuzzy)
     },
   },
   {
@@ -348,7 +348,7 @@ const RULES: Rule[] = [
       const r = targetOutcome(resolveWarTarget(m[1], ctx, idx))
       if (!r) return null
       if (isClarify(r)) return r
-      return ok({ action: 'declare_war', target: r.target, percent: Number(m[2]) }, r.fuzzy)
+      return ok({ action: 'declare_war', target: r.target, percent: Number(m[2]), note: 'invade' }, r.fuzzy)
     },
   },
 
@@ -755,12 +755,14 @@ const RULES: Rule[] = [
   // --- Military: declarations of war ---
   {
     pattern:
-      /(?:declare war on|invade|attack|launch\s+(?:the\s+)?invasion of|launch (?:an? )?(?:military )?offensive against|begin military operations against)\s+(.+)/i,
+      /(declare war on|invade|attack|launch\s+(?:the\s+)?invasion of|launch (?:an? )?(?:military )?offensive against|begin military operations against|(?:advance|push|march|move|drive|roll|press|storm|charge|sweep)\s+(?:on\s+)?(?:further\s+|deeper\s+)?(?:into|on|toward|towards|through|across)|go\s+into|send\s+(?:the\s+)?(?:army|troops|forces|tanks)\s+into|take\s+(?:more\s+)?(?:ground|territory|land)\s+(?:in|from))\s+(.+)/i,
     build: (m, idx, ctx) => {
-      const r = targetOutcome(resolveWarTarget(m[1], ctx, idx))
+      const r = targetOutcome(resolveWarTarget(m[2], ctx, idx))
       if (!r) return null
       if (isClarify(r)) return r
-      return ok({ action: 'declare_war', target: r.target }, r.fuzzy)
+      // Anything but a formal declaration is an order to attack: war, then the push.
+      const invade = !/^declare war on$/i.test(m[1])
+      return ok({ action: 'declare_war', target: r.target, note: invade ? 'invade' : null }, r.fuzzy)
     },
   },
   {
@@ -1253,7 +1255,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'construct|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +

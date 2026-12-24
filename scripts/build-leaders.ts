@@ -24,6 +24,7 @@ const QID_FOR: Record<string, string> = {
   TWN: 'Q865',
   XKX: 'Q1246',
   PSE: 'Q219060',
+  // GAZ (Gaza, governed by Hamas) has no Wikidata head-of-state item: see MANUAL_OVERRIDES.
   ESH: 'Q40362',
   SOL: 'Q34754',
   CYN: 'Q23681',
@@ -102,6 +103,7 @@ function powerRoles(id: string, hasGovernment: boolean): Pick<Leader, 'headOfSta
  *  January 1, 2026 start. A null field clears it (e.g. presidential systems
  *  where Wikidata still lists an ex-president as head of government). */
 const MANUAL_OVERRIDES: Record<string, Partial<Leader>> = {
+  GAZ: { headOfState: 'Hamas leadership council', headOfStateTitle: 'De facto governing authority of Gaza', headOfGovernment: null, headOfGovernmentTitle: null },
   // Missing from the query (Wikidata models these items differently).
   DNK: { headOfState: 'Frederik X', headOfStateTitle: 'King of Denmark', headOfGovernment: 'Mette Frederiksen', headOfGovernmentTitle: 'Prime Minister of Denmark' },
   MEX: { headOfState: 'Claudia Sheinbaum', headOfStateTitle: 'President of Mexico', headOfGovernment: null, headOfGovernmentTitle: null },

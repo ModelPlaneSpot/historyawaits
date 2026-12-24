@@ -396,10 +396,30 @@ const disputed: Identity[] = [
 ]
 
 /** Played as independent nations, though their land is still contested:
- *  the Palestinian Authority (State of Palestine) governs the West Bank --
- *  Gaza is held by Hamas -- and Israel contests both; Western Sahara (the
+ *  the Palestinian Authority (State of Palestine) governs the West Bank
+ *  (Gaza is its own territory, below) and Israel contests it; Western Sahara (the
  *  Sahrawi Arab Democratic Republic) governs its own territory while Morocco
  *  maintains its claim. */
+/** Gaza is played as its own territory, governed by Hamas -- in the game
+ *  "Gaza" and "Hamas" are the same polity (war on one is war on the other);
+ *  the Palestinian Authority governs only the West Bank. */
+const gaza: Identity = {
+  id: 'GAZ',
+  name: 'Gaza Strip',
+  officialName: 'Gaza Strip (governed by Hamas)',
+  capital: 'Gaza City',
+  cca2: 'PS',
+  latlng: [31.42, 34.37],
+  region: 'Asia',
+  subregion: 'Western Asia',
+  unMember: false,
+  kind: 'disputed_entity',
+  claimantIds: ['PSE'],
+  controllerId: 'GAZ',
+  recognitionCount: 0,
+  status: 'contested',
+}
+
 const contestedStates: Identity[] = [
   {
     ...fromWorldCountries('PSE'),
@@ -416,7 +436,7 @@ const contestedStates: Identity[] = [
   },
 ]
 
-const allIdentities = [...sovereign, ...contestedStates, ...disputed]
+const allIdentities = [...sovereign, ...contestedStates, ...disputed, gaza]
 
 // Countries with no ISO area figure fall back to a small nominal value.
 const AREA_BY_CCA3: Record<string, number> = Object.fromEntries(
@@ -639,7 +659,8 @@ function buildRegionsForEntity(
 ): Region[] {
   const rng = rngFor(identity.id, 'regions')
   let featureList = admin1Index.get(identity.id) ?? []
-  if (identity.id === 'PSE') featureList = loadPalestineRegions()
+  if (identity.id === 'PSE') featureList = loadPalestineRegions().filter((f) => f.id === 'PSE-WBK')
+  if (identity.id === 'GAZ') featureList = loadPalestineRegions().filter((f) => f.id === 'PSE-GAZA')
   if (featureList.length === 0) {
     featureList = [{ id: `${identity.id}-WHOLE`, name: identity.name }]
   }
@@ -655,7 +676,7 @@ function buildRegionsForEntity(
 
   const capitalLower = identity.capital.toLowerCase()
   let capitalIdx = featureList.findIndex((f) => f.name.toLowerCase().includes(capitalLower))
-  if (capitalIdx === -1) capitalIdx = identity.id === 'PSE' ? featureList.findIndex((f) => f.id === 'PSE-WBK') : 0
+  if (capitalIdx === -1) capitalIdx = 0
   if (capitalIdx === -1) capitalIdx = 0
 
   // Every region belonging to a disputed entity (Palestine, Taiwan, Kosovo,
@@ -667,11 +688,9 @@ function buildRegionsForEntity(
   const contestedByIds = identity.claimantIds ?? identity.contestedBy ?? []
 
   return featureList.map((f, i) => {
-    // The Palestinian Authority governs the West Bank itself; Gaza is held by
-    // Hamas. Annexing Gaza still requires being at war with its host country
-    // (PSE) first, same as any other organization-controlled region (see
-    // validateAnnex in the simulation validators).
-    const occupyingOrganizationId = f.id === 'PSE-GAZA' ? 'ORG-HAMAS' : null
+    // Gaza is governed by its own entity (GAZ, Hamas), not occupied by an
+    // organization inside the Palestinian Authority.
+    const occupyingOrganizationId = null
     return {
       id: f.id,
       name: f.name,

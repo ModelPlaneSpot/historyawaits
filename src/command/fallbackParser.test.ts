@@ -117,50 +117,43 @@ describe('fallbackParser', () => {
 })
 
 describe('actionValidator end-to-end via fallback parser', () => {
-  it('explains, rather than pretending not to recognize, a declare-war target that is a non-state organization', async () => {
+  it('"declare war on Hamas" is war on Gaza, the territory Hamas governs', async () => {
     const state = createNewGame('ISR')
     const parsed = await fallbackParser.parse('declare war on Hamas', ctx(state, 'ISR'))
-    expect(parsed.ok).toBe(true)
+    expect(parsed.plan!.steps[0]).toMatchObject({ action: 'declare_war', target: 'GAZ' })
     const result = validateAndApplyPlan(state, parsed.plan!, 1)
-    expect(result.ok).toBe(false)
-    expect(result.message).toContain('Hamas')
-    expect(result.message.toLowerCase()).toContain('annex')
+    expect(result.ok).toBe(true)
+    expect(result.message).toContain('Gaza Strip')
   })
 
-  it('explains, rather than pretending not to recognize, declaring war directly on Gaza (an org-controlled region)', async () => {
+  it('"declare war on Gaza" is the same war', async () => {
     const state = createNewGame('ISR')
     const parsed = await fallbackParser.parse('declare war on Gaza', ctx(state, 'ISR'))
-    expect(parsed.ok).toBe(true)
-    const result = validateAndApplyPlan(state, parsed.plan!, 1)
-    expect(result.ok).toBe(false)
-    expect(result.message).toContain('Hamas')
+    expect(parsed.plan!.steps[0]).toMatchObject({ action: 'declare_war', target: 'GAZ' })
   })
 
-  it('rejects annexing Gaza without a war against its host country (the Palestinian Authority)', async () => {
+  it('annexing Gaza needs a war with Gaza -- not with the Palestinian Authority', async () => {
     const state = createNewGame('ISR')
     const parsed = await fallbackParser.parse('Annex Gaza', ctx(state, 'ISR'))
-    expect(parsed.ok).toBe(true)
     const result = validateAndApplyPlan(state, parsed.plan!, 1)
     expect(result.ok).toBe(false)
-    expect(result.message).toContain('Palestinian Authority')
+    expect(result.message).toContain('Gaza Strip')
+    expect(result.message).not.toContain('Palestinian Authority')
   })
 
-  it('executes the full "declare war, annex Gaza, dissolve Hamas" flow and mutates state correctly', async () => {
+  it('executes "declare war on Gaza, annex Gaza, dissolve Hamas" without touching the West Bank', async () => {
     const state = createNewGame('ISR')
-    const warParsed = await fallbackParser.parse('declare war on Palestine', ctx(state, 'ISR'))
-    expect(warParsed.ok).toBe(true)
-    const afterWar = validateAndApplyPlan(state, warParsed.plan!, 1)
-    expect(afterWar.ok).toBe(true)
-
-    const parsed = await fallbackParser.parse('Annex Gaza and dissolve Hamas', ctx(afterWar.state, 'ISR'))
-    expect(parsed.ok).toBe(true)
-    const result = validateAndApplyPlan(afterWar.state, parsed.plan!, 2)
+    const war = validateAndApplyPlan(state, (await fallbackParser.parse('declare war on Gaza', ctx(state, 'ISR'))).plan!, 1)
+    expect(war.ok).toBe(true)
+    const parsed = await fallbackParser.parse('Annex Gaza and dissolve Hamas', ctx(war.state, 'ISR'))
+    const result = validateAndApplyPlan(war.state, parsed.plan!, 1)
     expect(result.ok).toBe(true)
     expect(result.state.regions['PSE-GAZA'].controllerId).toBe('ISR')
     expect(result.state.organizations['ORG-HAMAS'].active).toBe(false)
-    expect(result.state.regions['PSE-GAZA'].occupyingOrganizationId).toBeNull()
-    // Original state must remain untouched.
-    expect(state.regions['PSE-GAZA'].controllerId).toBe('ORG-HAMAS')
+    expect(result.state.regions['PSE-WBK'].controllerId).toBe('PSE')
+    expect(Object.values(result.state.wars).some((w) => w.active && [...w.attackerIds, ...w.defenderIds].includes('PSE'))).toBe(false)
+    // Original state untouched.
+    expect(state.regions['PSE-GAZA'].controllerId).toBe('GAZ')
   })
 
   it('rejects declaring war on a country the AI/fallback failed to resolve', async () => {

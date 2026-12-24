@@ -4561,7 +4561,7 @@
         "ruling": true
       }
     ],
-    "note": "The last legislative election was in 2006 (Hamas 74 of 132 seats, Fatah 45); the Legislative Council was dissolved in 2018. Fatah leads the Palestinian Authority."
+    "note": "The last legislative election was in 2006 (Hamas 74 of 132 seats, Fatah 45); the Legislative Council was dissolved in 2018. Fatah leads the Palestinian Authority, which governs the West Bank; Gaza is governed by Hamas."
   },
   "QAT": {
     "system": "none",
@@ -5917,5 +5917,16 @@
       }
     ],
     "source": "August 2023 parliamentary election"
+  },
+  "GAZ": {
+    "system": "summary",
+    "parties": [
+      {
+        "name": "Hamas",
+        "seatShare": 0,
+        "ruling": true
+      }
+    ],
+    "note": "Hamas has governed Gaza since taking control in 2007; there have been no elections since the 2006 legislative election."
   }
 }

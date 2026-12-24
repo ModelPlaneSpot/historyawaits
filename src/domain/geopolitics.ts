@@ -16,6 +16,7 @@ export const HISTORICAL_RIVALRIES: [string, string][] = [
   ['CHN', 'TWN'],
   ['SOM', 'SOL'],
   ['THA', 'KHM'],
+  ['ISR', 'GAZ'],
 ]
 
 const RIVALRY_KEYS = new Set(HISTORICAL_RIVALRIES.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]))

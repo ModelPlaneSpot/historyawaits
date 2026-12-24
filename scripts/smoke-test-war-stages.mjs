@@ -46,7 +46,7 @@ check(/Offensive launched against Austria: 50% of the armed forces/.test(out), `
 out = await say('yes')
 check(/nothing waiting for confirmation/.test(out), '"yes" with nothing pending is not turned into an order')
 out = await say('invade austria')
-check(/Offensive launched/.test(out), '"invade austria" during the war reinforces the offensive')
+check(/offensive against Austria presses on/.test(out), '"invade austria" during the war reinforces the offensive')
 
 // A month of war.
 const s0 = await ws()
@@ -57,7 +57,9 @@ await page.waitForFunction((t) => window.__gameStore.getState().worldState.turn 
 const s1 = await ws()
 const war1 = s1.wars[war0.id]
 const held = war1.contestedRegionIds.filter((r) => s1.regions[r].controllerId === 'USA').length
-check(war1.active && held >= 1 && held <= 4, `after 30 days the war goes on and the US holds ${held} of ${war1.contestedRegionIds.length} regions (stages, not a collapse)`)
+// Stages, not a collapse: the regions fell in several separate captures.
+const captureDays = new Set(s1.news.filter((n) => /United States Captures/.test(n.headline)).map((n) => n.turn))
+check(held >= 2 && captureDays.size >= 3, `after 30 days the US holds ${held} of ${war1.contestedRegionIds.length} regions, taken on ${captureDays.size} separate days (stages, not a collapse)`)
 
 check(errors.length === 0, `page errors: ${errors.length ? errors.join(' | ') : 'none'}`)
 await browser.close()

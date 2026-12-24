@@ -205,7 +205,10 @@ export function buildLocator() {
         .filter((s) => geoContains(s.feature, [lon, lat]))
         .sort((a, b) => a.area - b.area)[0]
     const hit = search(wholeTree) ?? search(tree)
-    if (hit && (!countryId || hit.countryId === countryId)) return hit.regionId
+    // Sources file the West Bank and Gaza under one code (PS): either game
+    // territory is the source's country.
+    const sameSource = (id: string) => id === countryId || (countryId === 'PSE' && id === 'GAZ')
+    if (hit && (!countryId || sameSource(hit.countryId))) return hit.regionId
     // A point well inside a region belongs to it even when the source files
     // it under another country -- the game's own borders win (Hargeisa is in
     // Somaliland, Sevastopol in Russian-held Crimea). Only points near a
@@ -295,7 +298,7 @@ const FACTBOOK_NAME_FIXES: Record<string, string> = {
   Eswatini: 'SWZ',
   'Timor-Leste': 'TLS',
   'West Bank': 'PSE',
-  'Gaza Strip': 'PSE',
+  'Gaza Strip': 'GAZ',
   Kosovo: 'XKX',
   Taiwan: 'TWN',
   'Western Sahara': 'ESH',
@@ -332,7 +335,10 @@ async function loadFactbook(): Promise<Map<string, { current: Fb; old: Fb | null
     const short = txt((current['Government']?.['Country name'] as Record<string, unknown> | undefined)?.['conventional short form'])
     const long = txt((current['Government']?.['Country name'] as Record<string, unknown> | undefined)?.['conventional long form'])
     const candidates = [short, long].filter((x): x is string => !!x && x !== 'none')
-    const id = candidates.map((c) => FACTBOOK_NAME_FIXES[c] ?? nameToId.get(normalize(c))).find(Boolean)
+    // Entries whose names don't identify them: the two Palestinian territories.
+    const byFile: Record<string, string> = { gz: 'GAZ', we: 'PSE' }
+    const code = file.match(/([a-z]{2})\.json$/)?.[1] ?? ''
+    const id = byFile[code] ?? candidates.map((c) => FACTBOOK_NAME_FIXES[c] ?? nameToId.get(normalize(c))).find(Boolean)
     if (!id || !entities[id]) {
       unmatched.push(`${file}:${short}`)
       continue

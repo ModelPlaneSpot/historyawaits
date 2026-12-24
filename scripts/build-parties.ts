@@ -115,6 +115,7 @@ const SYSTEM_SUMMARIES: Record<string, { note: string; ruling?: string }> = {
   SOM: { note: 'Parliament is selected indirectly through clan elders; direct party elections have not yet been held.' },
   SSD: { note: 'Transitional parliament appointed under the 2018 peace deal; the SPLM dominates.', ruling: 'Sudan People’s Liberation Movement (SPLM)' },
   TON: { note: 'Most elected MPs sit as independents; nine seats are reserved for nobles.' },
+  GAZ: { note: 'Hamas has governed Gaza since taking control in 2007; there have been no elections since the 2006 legislative election.', ruling: 'Hamas' },
   PSE: { note: 'The last legislative election was in 2006 (Hamas 74 of 132 seats, Fatah 45); the Legislative Council was dissolved in 2018. Fatah leads the Palestinian Authority.', ruling: 'Fatah' },
   CYN: { note: 'Parliamentary system; the National Unity Party (UBP) leads the governing coalition.', ruling: 'National Unity Party (UBP)' },
   TUN: { note: 'The 2022-23 parliament was elected mostly as independents under the new constitution; parties play a minor role.' },
