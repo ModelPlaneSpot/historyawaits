@@ -376,6 +376,7 @@ function CountryLinks({ entity }: { entity: WorldEntity }) {
     <div className="cp-links">
       <button onClick={() => openHub('timeline', entity.id)}>History</button>
       <button onClick={() => openHub('rankings', entity.id)}>Rankings</button>
+      <button onClick={() => openHub('politics', entity.id)}>Politics</button>
       <button onClick={() => openHub('markets', entity.id)}>Trade</button>
     </div>
   )

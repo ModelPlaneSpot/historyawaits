@@ -453,6 +453,26 @@ const RULES: Rule[] = [
     build: (m) => ok({ action: 'declare_emergency', quantity: durationDays(m[1]) }),
   },
   {
+    pattern: /(?:fire|dismiss|sack|remove|oust)\s+(?:the\s+|our\s+|my\s+)?(financ\w*|treasury|exchequer|foreign|state|defen[cs]e|interior|home|homeland security|econom\w*|commerce|business|health|education|energy|justice|attorney general|scien\w*(?:\s+and\s+technology)?|technology)\s+(?:minister|secretary)|(?:fire|dismiss|sack|remove)\s+(?:the\s+)?(attorney general|chancellor of the exchequer|secretary of state)/i,
+    build: (m) => ok({ action: 'dismiss_minister', note: (m[1] ?? m[2]).toLowerCase() }),
+  },
+  {
+    pattern: /appoint\s+(.+?)\s+as\s+(?:the\s+)?(?:new\s+)?(financ\w*|treasury|exchequer|foreign|state|defen[cs]e|interior|home|homeland security|econom\w*|commerce|business|health|education|energy|justice|attorney general|scien\w*(?:\s+and\s+technology)?|technology)\s+(?:minister|secretary)/i,
+    build: (m) => ok({ action: 'appoint_minister', note: `${m[2].toLowerCase()}|${m[1].trim()}` }),
+  },
+  {
+    pattern: /(?:appoint|name|choose|pick|find)\s+(?:a\s+)?(?:new\s+)?(financ\w*|treasury|exchequer|foreign|state|defen[cs]e|interior|home|homeland security|econom\w*|commerce|business|health|education|energy|justice|attorney general|scien\w*(?:\s+and\s+technology)?|technology)\s+(?:minister|secretary)/i,
+    build: (m) => ok({ action: 'appoint_minister', note: m[1].toLowerCase() }),
+  },
+  {
+    pattern: /(?:abolish|remove|scrap|end|eliminate|lift)\s+(?:the\s+|presidential\s+)?term\s+limits?|(?:amend|change)\s+the\s+constitution\s+(?:to\s+)?(?:allow|let)\s+(?:me|the\s+(?:president|leader))\s+(?:to\s+)?(?:run|serve)\s+(?:again|indefinitely|for\s+(?:another|a\s+third)\s+term)/i,
+    build: () => ok({ action: 'constitutional_reform', note: 'abolish_term_limits' }),
+  },
+  {
+    pattern: /(?:restore|reinstate|introduce|impose)\s+(?:presidential\s+)?term\s+limits?/i,
+    build: () => ok({ action: 'constitutional_reform', note: 'restore_term_limits' }),
+  },
+  {
     pattern: /reshuffle\s+(?:the\s+|my\s+|our\s+)?(?:cabinet|government)/i,
     build: () => ok({ action: 'reshuffle_cabinet', percent: 3 }),
   },
@@ -1310,7 +1330,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +

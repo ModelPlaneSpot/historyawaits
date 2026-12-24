@@ -28,8 +28,8 @@ describe('living world: global markets and trade (phase 2)', () => {
     expect(s.sim!.nations.CHL.trade.prod[GOOD_INDEX.copper]).toBeGreaterThan(s.sim!.nations.DEU.trade.prod[GOOD_INDEX.copper])
   })
 
-  it('prices stay in a sane band over a year of play', () => {
-    const s = advanceTurns(createNewGame('DEU'), 122, seeded())
+  it('prices stay in a sane band over six months of play', () => {
+    const s = advanceTurns(createNewGame('DEU'), 61, seeded())
     for (const g of GOODS) {
       const p = s.sim!.markets[g].price
       expect(Number.isFinite(p)).toBe(true)

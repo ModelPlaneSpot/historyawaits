@@ -220,6 +220,13 @@ export const NationPolitics = z.object({
   termLimit: z.number().int().nullable(),
   /** Terms served by the current head of government. */
   termsServed: z.number().int(),
+  /** The people holding the top offices (sim.people ids). */
+  hosId: z.string().nullable().optional(),
+  hogId: z.string().nullable().optional(),
+  heirId: z.string().nullable().optional(),
+  /** Term limits abolished by constitutional reform (turn), if ever. */
+  termLimitsAbolishedTurn: z.number().int().nullable().optional(),
+  lastScandalTurn: z.number().int().nullable().optional(),
 })
 export type NationPolitics = z.infer<typeof NationPolitics>
 
@@ -397,6 +404,9 @@ export const Person = z.object({
   career: z.array(z.object({ turn: z.number().int(), text: z.string() })),
   /** Reputation earned from actual events. */
   reputation: z.array(z.string()),
+  gender: z.enum(['m', 'f']).optional(),
+  /** Turn of death, retirement or removal from office. */
+  endTurn: z.number().int().nullable().optional(),
 })
 export type Person = z.infer<typeof Person>
 

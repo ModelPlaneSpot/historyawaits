@@ -3476,3 +3476,91 @@ h4.dispatch-headline {
   padding: 3px 10px;
   cursor: pointer;
 }
+.hub-person-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.hub-person-card {
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.hub-person-card.leads {
+  border-color: var(--accent-dim);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.hub-person-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 2px 0;
+}
+.hub-cols-wide {
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  margin-top: 0;
+}
+.hub-factor {
+  display: grid;
+  grid-template-columns: 120px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 2px 0;
+}
+.hub-factor .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.hub-factor-track {
+  position: relative;
+  height: 8px;
+}
+.hub-factor-mid {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--border);
+}
+.hub-factor-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--text-dim);
+  border-radius: 2px;
+}
+.hub-tiles-tight {
+  margin-top: 10px;
+}
+.hub-seats {
+  display: flex;
+  height: 14px;
+  gap: 2px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.hub-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.hub-click {
+  cursor: pointer;
+}
+.hub-click:hover td {
+  background: var(--bg);
+}
+.hub-career {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}

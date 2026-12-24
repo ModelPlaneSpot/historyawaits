@@ -41,7 +41,9 @@ import { PROJECTS, applyCancelProject, applyStartProject, completionEffects, pro
 import { ProjectType } from '@/domain/schemas'
 import { daysToTicks, formatGameDate } from '../gameDate'
 import { PolicyId } from '@/domain/schemas'
-import { validateSimAction } from './simActions'
+import { validateSimAction, reshuffleSim } from './simActions'
+import { decisionMood } from './decisionMood'
+import { nudgeMood } from '../sim/politics'
 
 export interface ValidationResult {
   ok: boolean
@@ -89,7 +91,11 @@ export function validateAndApplyPlan(state: WorldState, plan: StructuredPlan, tu
 export function validateAndApply(state: WorldState, action: StructuredAction, turn: number): ValidationResult {
   const actor = state.entities[action.actor]
   if (!actor) return { ok: false, message: `Unknown actor: ${action.actor}` }
-  return dispatch(state, actor.id, action, turn)
+  const result = dispatch(state, actor.id, action, turn)
+  // How the public takes the decision (sim/politics.ts approval factors).
+  const mood = result.ok && result.state ? decisionMood(state, actor.id, action) : 0
+  if (mood !== 0 && result.state) return { ...result, state: produce(result.state, (d) => nudgeMood(d, actor.id, mood)) }
+  return result
 }
 
 function dispatch(state: WorldState, actorId: string, action: StructuredAction, turn: number): ValidationResult {
@@ -170,7 +176,10 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
         action,
         turn,
         'A cabinet change',
-        (draft) => applyReshuffleCabinet(draft.entities[actorId], action.percent ?? 2),
+        (draft) => {
+          applyReshuffleCabinet(draft.entities[actorId], action.percent ?? 2)
+          reshuffleSim(draft, actorId, action.percent ?? 2, turn)
+        },
         (action.percent ?? 2) <= 1 ? 'A new minister has been appointed.' : 'The cabinet has been reshuffled.',
       )
     case 'reform_program':

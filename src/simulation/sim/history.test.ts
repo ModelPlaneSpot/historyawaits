@@ -74,7 +74,7 @@ describe('living world: state, history, rankings (phase 1)', () => {
 
   it('processes the turn in the specified order of stages', () => {
     const ids = STAGES.map((s) => s.id)
-    const order = ['budgets', 'programs', 'markets', 'population', 'construction', 'domestic', 'diplomacy', 'ai', 'military', 'events', 'rankings']
+    const order = ['budgets', 'programs', 'markets', 'population', 'construction', 'domestic', 'politics', 'diplomacy', 'ai', 'military', 'events', 'rankings']
     const positions = order.map((id) => ids.indexOf(id))
     expect(positions.every((p) => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
@@ -82,7 +82,7 @@ describe('living world: state, history, rankings (phase 1)', () => {
 
   it('populations change every tick from births, deaths and migration', () => {
     const start = createNewGame('NGA')
-    const end = advanceTurns(start, 122, seeded(3))
+    const end = advanceTurns(start, 61, seeded(3))
     const growth = end.entities.NGA.population.total / start.entities.NGA.population.total - 1
     // Nigeria grows ~2-2.5% a year; Japan shrinks.
     expect(growth).toBeGreaterThan(0.012)

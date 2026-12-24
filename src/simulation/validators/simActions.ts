@@ -5,6 +5,9 @@ import { GOOD_INFO, GOOD_INDEX, realPrice } from '../sim/goods'
 import { adjustOpinion } from '../modules/diplomacy'
 import { ensureSim } from '../sim'
 import type { ValidationResult } from './actionValidator'
+import type { Portfolio } from '@/domain/schemas'
+import { ALL_PORTFOLIOS, appointMinister, careerNote, minister, peopleOf } from '../sim/people'
+import { nudgeMood } from '../sim/politics'
 
 /**
  * Validators for the living-world orders (trade, research, politics, space,
@@ -24,6 +27,12 @@ export function validateSimAction(state: WorldState, actorId: string, a: Structu
       return validateReleaseReserves(state, actorId, a.note)
     case 'stockpile_reserves':
       return validateStockpile(state, actorId, a.note, a.quantity)
+    case 'appoint_minister':
+      return validateAppointMinister(state, actorId, a.note, turn, false)
+    case 'dismiss_minister':
+      return validateAppointMinister(state, actorId, a.note, turn, true)
+    case 'constitutional_reform':
+      return validateConstitutionalReform(state, actorId, a.note, turn)
     default:
       void turn
       return null
@@ -214,4 +223,105 @@ function validateStockpile(state: WorldState, actorId: string, note: string | nu
     state: next,
     message: `${actor.name} has bought ${usd(spend)} of ${info.label.toLowerCase()} for its strategic reserve, which now holds ${usd(reserve * 1e9)} at 2027 prices${months ? ` -- about ${months.toFixed(1)} months of national consumption` : ''}.`,
   }
+}
+
+// ------------------------------------------------------------------ politics
+
+const PORTFOLIO_WORDS: [RegExp, Portfolio][] = [
+  [/financ|treasur|exchequer|budget/i, 'finance'],
+  [/foreign|state department|diploma/i, 'foreign'],
+  [/defen[cs]e|war minister|military/i, 'defense'],
+  [/interior|home|homeland|police|internal/i, 'interior'],
+  [/econom|commerce|business|industr|trade/i, 'economy'],
+  [/health/i, 'health'],
+  [/educat|school/i, 'education'],
+  [/energy|oil|power/i, 'energy'],
+  [/justice|attorney|law/i, 'justice'],
+  [/scien|technolog|research|innovation/i, 'science'],
+]
+
+export function parsePortfolio(text: string | null | undefined): Portfolio | null {
+  if (!text) return null
+  if ((ALL_PORTFOLIOS as string[]).includes(text)) return text as Portfolio
+  for (const [re, p] of PORTFOLIO_WORDS) if (re.test(text)) return p
+  return null
+}
+
+/** note: "portfolio" or "portfolio|Full Name". */
+function validateAppointMinister(state: WorldState, actorId: string, note: string | null, turn: number, dismiss: boolean): ValidationResult {
+  const actor = state.entities[actorId]
+  const [pfText, name] = (note ?? '').split('|')
+  const pf = parsePortfolio(pfText)
+  if (!pf) return { ok: false, message: dismiss ? 'Dismiss which minister? For example "fire the finance minister".' : 'Appoint a minister to which post? For example "appoint a new defence minister".' }
+  const current = minister(state, actorId, pf)
+  if (dismiss && !current) return { ok: false, message: `${actor.name} has no one in that post to dismiss.` }
+  let next: ReturnType<typeof appointMinister> | null = null
+  const prev = current ? { name: current.name, title: current.title, competence: current.competence } : null
+  const nextState = withSim(state, (d) => {
+    const e = d.entities[actorId]
+    next = appointMinister(d, e, pf, turn, { name: name?.trim() || undefined, reason: dismiss ? 'dismissed by the head of government' : 'replaced', outgoingStatus: 'dismissed' })
+    // A dismissal is a warning to the rest of the cabinet.
+    if (dismiss) for (const p of peopleOf(d, actorId)) if (p.role === 'minister' && p.id !== next.id) p.loyalty = Math.max(0, p.loyalty - 2)
+    if (prev && prev.competence >= 70) nudgeMood(d, actorId, -1.5)
+    careerNote(next, turn, `Appointed by ${e.government.headOfGovernment ?? e.government.headOfState}`)
+  })
+  const n = next as unknown as { name: string; title: string; competence: number }
+  const verdict = (c: number) => (c >= 75 ? 'highly capable' : c >= 60 ? 'capable' : c >= 45 ? 'average' : 'weak')
+  return {
+    ok: true,
+    state: nextState,
+    message: `${n.name} is the new ${n.title}${prev ? `, replacing ${prev.name} (${verdict(prev.competence)}, competence ${prev.competence})` : ''}. The newcomer is rated ${verdict(n.competence)} (competence ${n.competence}); a minister's competence affects their portfolio every month -- growth for finance and the economy, unrest for the interior, corruption for justice, morale for defence, research for science.`,
+  }
+}
+
+/** note: 'abolish_term_limits' | 'restore_term_limits'. */
+function validateConstitutionalReform(state: WorldState, actorId: string, note: string | null, turn: number): ValidationResult {
+  const actor = state.entities[actorId]
+  const pol = state.sim?.nations[actorId]?.politics
+  if (!pol) return { ok: false, message: 'No constitution to reform yet.' }
+  const abolish = !/restore|reinstate|introduce|impose/i.test(note ?? '')
+  if (abolish) {
+    if (pol.termLimit == null) return { ok: false, message: `${actor.name}'s leaders already face no term limit.` }
+    if (pol.termLimitsAbolishedTurn != null) return { ok: false, message: 'Term limits have already been abolished.' }
+  } else if (pol.termLimitsAbolishedTurn == null && pol.termLimit != null) return { ok: false, message: `${actor.name} already has a term limit of ${pol.termLimit} terms.` }
+  const democracy = actor.government.type === 'democracy'
+  const next = withSim(state, (d) => {
+    const p = d.sim!.nations[actorId].politics
+    const e = d.entities[actorId]
+    if (abolish) {
+      p.termLimitsAbolishedTurn = turn
+      e.government.stability = Math.max(0, e.government.stability - (democracy ? 6 : 2))
+      e.population.unrest = Math.min(100, e.population.unrest + (democracy ? 8 : 2))
+      // Democracies abroad disapprove.
+      for (const other of Object.values(d.entities)) if (other.id !== actorId && other.government.type === 'democracy' && other.territoryRegionIds.length) adjustOpinion(d, other.id, actorId, democracy ? -6 : -2)
+    } else {
+      p.termLimitsAbolishedTurn = null
+      p.termLimit ??= 2
+      e.government.stability = Math.min(100, e.government.stability + 2)
+      nudgeMood(d, actorId, 8)
+    }
+  })
+  return {
+    ok: true,
+    state: next,
+    message: abolish
+      ? `The constitution has been amended: the leader of ${actor.name} may now serve without a term limit. ${democracy ? 'The opposition calls it a power grab; protests have begun, stability has fallen and democratic governments abroad have protested.' : 'The change passed without debate.'}`
+      : `Term limits are restored (${next.sim!.nations[actorId].politics.termLimit} terms). The move is popular at home and welcomed abroad.`,
+  }
+}
+
+/** A cabinet reshuffle replaces ministers in the sim cabinet: the weakest
+ *  one (scale 1), or the weaker half of the cabinet (scale 3). */
+export function reshuffleSim(d: WorldState, actorId: string, scale: number, turn: number): string[] {
+  const n = d.sim?.nations[actorId]
+  const e = d.entities[actorId]
+  if (!n || !e) return []
+  const held = (Object.keys(n.cabinet) as Portfolio[]).filter((pf) => n.cabinet[pf]).map((pf) => ({ pf, c: minister(d, actorId, pf)?.competence ?? 50 }))
+  const count = scale <= 1 ? 1 : scale >= 3 ? Math.ceil(held.length / 2) : 2
+  const out: string[] = []
+  for (const h of held.sort((a, b) => a.c - b.c).slice(0, count)) {
+    const m = appointMinister(d, e, h.pf, turn, { reason: 'cabinet reshuffle', outgoingStatus: 'dismissed' })
+    out.push(`${m.name} (${m.title})`)
+  }
+  return out
 }

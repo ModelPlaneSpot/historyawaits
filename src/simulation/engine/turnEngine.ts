@@ -17,6 +17,8 @@ import { advanceDemography } from '../sim/demographics'
 import { takeSnapshot } from '../sim/rankings'
 import { advanceMarkets } from '../sim/markets'
 import { updatePrograms } from '../sim/budget'
+import { advancePeople } from '../sim/people'
+import { advancePolitics } from '../sim/politics'
 
 /**
  * The turn processor. One tick is 3 in-game days; every tick processes the
@@ -78,6 +80,10 @@ export const STAGES: Stage[] = [
         pushNews(s, c.turn, `${e.name} Ends ${kind === 'martial_law' ? 'Martial Law' : 'State of Emergency'}`, `The ${kind === 'martial_law' ? 'period of martial law' : 'state of emergency'} declared by the government of ${e.name} has expired and normal rule has resumed.`, [e.id], { category: 'politics', importance: 'minor' })
       }
     }
+  } },
+  { id: 'politics', label: 'Approval, ministers, scandals, aging and succession', cadence: 'month', run: (s, c) => {
+    advancePeople(s, c.turn, c.rng)
+    advancePolitics(s, c.turn, c.rng)
   } },
   { id: 'diplomacy', label: 'Diplomatic relationships', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceDiplomacy(s, e)

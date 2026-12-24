@@ -198,6 +198,9 @@ export function headlineForAction(s: WorldState, a: ExecutedAction): { headline:
     case 'set_tax_rate': headline = `${A} Sets Tax Rate at ${a.params.percent}%`; category = 'economy'; importance = 'minor'; break
     case 'nationalize': headline = `${A} Nationalizes Strategic Industries`; category = 'economy'; importance = 'major'; break
     case 'privatize': headline = `${A} Privatizes State-Owned Industries`; category = 'economy'; break
+    case 'appoint_minister': headline = `${A} Appoints New ${titleCase((a.params.note ?? '').split('|')[0])} Minister`; importance = 'minor'; break
+    case 'dismiss_minister': headline = `${A} Fires Its ${titleCase(a.params.note ?? '')} Minister`; break
+    case 'constitutional_reform': headline = /restore/.test(a.params.note ?? '') ? `${A} Restores Term Limits` : `${A} Abolishes Presidential Term Limits`; importance = 'major'; break
     case 'set_tariff': headline = a.targetId ? (a.params.percent ? `${A} Imposes ${a.params.percent}% Tariffs on ${T}` : `${A} Scraps Tariffs on ${T}`) : `${A} Sets Import Tariffs at ${a.params.percent}%`; category = 'economy'; importance = a.targetId && (a.params.percent ?? 0) >= 20 ? 'major' : 'medium'; break
     case 'impose_embargo': headline = `${A} Imposes Trade Embargo on ${T}`; category = 'economy'; importance = 'major'; break
     case 'lift_embargo': headline = `${A} Lifts Trade Embargo on ${T}`; category = 'economy'; break

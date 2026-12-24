@@ -13,5 +13,9 @@ export default defineConfig({
     // Whole-world simulations run for months of game time; under parallel
     // load they need longer than vitest's 5 s default.
     testTimeout: 60000,
+    // Long synchronous simulations starve worker threads' messaging ("Timeout
+    // calling onTaskUpdate"); separate processes, fewer at once, avoid it.
+    pool: 'forks',
+    maxWorkers: 4,
   },
 })

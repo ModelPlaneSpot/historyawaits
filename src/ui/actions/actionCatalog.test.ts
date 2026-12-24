@@ -7,8 +7,11 @@ import { ACTIONS, ACTIONS_BY_ID, CATEGORIES, initialValues, problemsFor, type Ac
 
 const PLAYER = 'USA'
 
+// One starting world for every test: the simulation never mutates its input
+// (immer), so sharing it is safe and keeps the file fast.
+let base: WorldState | null = null
 function freshState(): WorldState {
-  return createNewGame(PLAYER)
+  return (base ??= createNewGame(PLAYER))
 }
 
 /** Every target-less action gets the player alone; others get a sensible
@@ -66,7 +69,8 @@ describe('action library catalog', () => {
       const refused = /rejected|turned down/.test(result.message)
       if (!refused) {
         expect(result.ok, `${def.id}: ${result.message}`).toBe(true)
-        expect(JSON.stringify(result.state)).not.toBe(JSON.stringify(state))
+        // immer returns the same object when nothing changed.
+        expect(result.state).not.toBe(state)
       }
     })
   }

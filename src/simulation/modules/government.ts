@@ -3,6 +3,7 @@ import { pushNews } from './news'
 import { createStory } from './story'
 import { buildCoupNarrative, buildElectionNarrative } from './storyTemplates'
 import { WEEK_FRACTION, yearsToTicks } from '../gameDate'
+import { holdElection } from '../sim/politics'
 
 export function advanceGovernment(state: WorldState, entity: WorldEntity, turn: number, rng: () => number): void {
   const gov = entity.government
@@ -18,7 +19,9 @@ export function advanceGovernment(state: WorldState, entity: WorldEntity, turn: 
 
   for (const party of entity.parties) {
     const isRuling = party.id === gov.rulingPartyId
-    const perf = isRuling ? economyHealth - unrest * 0.2 : 0
+    // With the living world active, sim/politics.ts sets support for the
+    // ruling party from the approval factors each month.
+    const perf = isRuling && !state.sim ? economyHealth - unrest * 0.2 : 0
     party.approval = clamp(party.approval + (perf * 0.05 + (rng() - 0.5) * 0.4) * WEEK_FRACTION, 0, 100)
   }
 
@@ -40,6 +43,7 @@ export function applyCallElection(state: WorldState, entity: WorldEntity, turn: 
 }
 
 function resolveElection(state: WorldState, entity: WorldEntity, turn: number): void {
+  if (state.sim?.nations[entity.id] && holdElection(state, entity, turn)) return
   const gov = entity.government
   const winner = [...entity.parties].sort((a, b) => b.approval - a.approval)[0]
   if (!winner) {
