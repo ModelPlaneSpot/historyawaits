@@ -36,8 +36,11 @@ describe('generated world data: disputed territory', () => {
     expect(state.regions['PSE-WBK'].controllerId).toBe('PSE')
     const gaza = state.entities.GAZ
     expect(gaza.name).toBe('Gaza Strip')
-    expect(gaza.territoryRegionIds).toEqual(['PSE-GAZA'])
-    expect(state.regions['PSE-GAZA']).toMatchObject({ countryId: 'GAZ', controllerId: 'GAZ', occupyingOrganizationId: null })
+    // Five governorates, Gaza City the capital.
+    expect(gaza.territoryRegionIds.map((id) => state.regions[id].name).sort()).toEqual(['Deir al-Balah', 'Gaza City', 'Khan Yunis', 'North Gaza', 'Rafah'])
+    for (const id of gaza.territoryRegionIds) expect(state.regions[id]).toMatchObject({ countryId: 'GAZ', controllerId: 'GAZ', occupyingOrganizationId: null })
+    expect(state.regions['GAZ-CITY'].isCapitalRegion).toBe(true)
+    expect(state.regions['PSE-GAZA']).toBeUndefined()
     expect(state.organizations['ORG-HAMAS'].hostEntityId).toBe('GAZ')
     expect(gaza.government.headOfState).toMatch(/Hamas/)
     expect(state.organizations['ORG-PA']).toBeUndefined()

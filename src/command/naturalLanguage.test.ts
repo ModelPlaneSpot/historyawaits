@@ -274,8 +274,8 @@ describe('fallback parser: pronoun/context resolution', () => {
 
   it('"annex there" resolves to the last region referenced', async () => {
     const state = createNewGame('ISR')
-    const result = await fallbackParser.parse('annex there', ctx(state, 'ISR', { lastRegionId: 'PSE-GAZA' }))
-    expect(result.plan?.steps[0]).toMatchObject({ action: 'annex', target: 'PSE-GAZA' })
+    const result = await fallbackParser.parse('annex there', ctx(state, 'ISR', { lastRegionId: 'GAZ-KHAN' }))
+    expect(result.plan?.steps[0]).toMatchObject({ action: 'annex', target: 'GAZ-KHAN' })
   })
 })
 

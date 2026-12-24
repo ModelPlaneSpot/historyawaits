@@ -11,7 +11,9 @@ import { MapLegend } from './MapLegend'
 import { resolveEntityIdForAdmin0, type Admin0Feature } from './geoLookup'
 
 interface Admin1Feature extends GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> {
-  properties: { id: string; name: string; countryIso3: string; countryIso2: string; regionType: string }
+  /** optional: drawn only when the loaded game has this region (Gaza's
+   *  governorates in new games, the single Gaza Strip shape in older saves). */
+  properties: { id: string; name: string; countryIso3: string; countryIso2: string; regionType: string; optional?: boolean }
 }
 
 interface RegionIndexItem extends BBox {
@@ -383,6 +385,7 @@ export function MapView({
     // Base layer: every admin-1 region, live-colored by its current controller.
     for (const f of admin1ById.values()) {
       const region = worldState.regions[f.properties.id]
+      if (f.properties.optional && !region) continue
       paintRegion(f, region, ADMIN1_COUNTRY_ALIASES[f.properties.countryIso3] ?? f.properties.countryIso3)
     }
 

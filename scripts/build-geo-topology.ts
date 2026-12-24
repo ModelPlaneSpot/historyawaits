@@ -116,6 +116,12 @@ function buildPalestineRegions(admin0: { objects: { countries: { geometries: (Ge
       },
     ],
   }
+  // Gaza is played as five governorates (scripts/data/gaza-governorates.geojson,
+  // from geoBoundaries gbOpen PSE ADM2, CC BY 4.0). The single Gaza Strip shape
+  // above stays, marked optional, so saves from before the split still draw.
+  regions.features[0].properties = { ...regions.features[0].properties, optional: true } as never
+  const govs = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'data', 'gaza-governorates.geojson'), 'utf8')).features
+  regions.features.push(...govs)
   const outPath = path.join(OUT_DIR, 'palestine-regions.geojson')
   fs.writeFileSync(outPath, JSON.stringify(regions))
   console.log(`Wrote ${outPath} (Gaza Strip + West Bank, split from Palestine admin-0)`)

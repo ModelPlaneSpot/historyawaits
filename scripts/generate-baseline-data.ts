@@ -632,7 +632,15 @@ const REGION_COUNTRY_OVERRIDES = new Map([
 const REGION_NAME_OVERRIDES = new Map([['SAH+00?', 'Free Zone (east of the Berm)']])
 /** Fixed population/GDP weight (vs. the usual random 0.5-1.5) for regions
  *  that are nearly empty in reality, like the desert Free Zone. */
-const REGION_WEIGHT_OVERRIDES = new Map([['SAH+00?', 0.05]])
+const REGION_WEIGHT_OVERRIDES = new Map([
+  ['SAH+00?', 0.05],
+  // Gaza governorates, by population share.
+  ['GAZ-NORTH', 0.19],
+  ['GAZ-CITY', 0.33],
+  ['GAZ-DEIR', 0.14],
+  ['GAZ-KHAN', 0.2],
+  ['GAZ-RAFAH', 0.14],
+])
 
 function loadAdmin1Index(): Map<string, { id: string; name: string }[]> {
   const raw = JSON.parse(fs.readFileSync(path.join(GEO_DIR, 'world-admin1.topojson'), 'utf-8'))
@@ -660,7 +668,7 @@ function buildRegionsForEntity(
   const rng = rngFor(identity.id, 'regions')
   let featureList = admin1Index.get(identity.id) ?? []
   if (identity.id === 'PSE') featureList = loadPalestineRegions().filter((f) => f.id === 'PSE-WBK')
-  if (identity.id === 'GAZ') featureList = loadPalestineRegions().filter((f) => f.id === 'PSE-GAZA')
+  if (identity.id === 'GAZ') featureList = loadPalestineRegions().filter((f) => f.id.startsWith('GAZ-'))
   if (featureList.length === 0) {
     featureList = [{ id: `${identity.id}-WHOLE`, name: identity.name }]
   }

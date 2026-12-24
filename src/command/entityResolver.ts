@@ -56,9 +56,6 @@ export interface ResolverIndex {
 // also has a province called "Gaza"). These take priority over the general
 // substring search below.
 const REGION_ALIASES: Record<string, string> = {
-  gaza: 'PSE-GAZA',
-  'gaza strip': 'PSE-GAZA',
-  'the gaza strip': 'PSE-GAZA',
   'west bank': 'PSE-WBK',
   'the west bank': 'PSE-WBK',
 }
@@ -216,6 +213,10 @@ function fromFuzzy(ranked: { id: string; score: number }[], kind: ResolveResult[
 export function resolveRegionOrOrganizationOrEntity(text: string, index: ResolverIndex): ResolveResult {
   const aliasHit = REGION_ALIASES[normalize(text)]
   if (aliasHit) return { id: aliasHit, kind: 'region', confidence: 1, ambiguous: false, alternatives: [] }
+  // A country's own short name wins over a province that happens to share it
+  // ("Gaza" is the Gaza territory, not Mozambique's Gaza province).
+  const countryAlias = ALIASES[normalize(text)]
+  if (countryAlias) return { id: countryAlias, kind: 'entity', confidence: 1, ambiguous: false, alternatives: [] }
 
   const region = findLongestMatch(text, index.regions)
   const org = findLongestMatch(text, index.organizations)

@@ -214,7 +214,7 @@ export function buildLocator() {
     // Somaliland, Sevastopol in Russian-held Crimea). Only points near a
     // border defer to the source's country.
     if (hit && nearestVertexKm(hit, lon, lat) > BORDER_NOISE_KM) return hit.regionId
-    const own = countryId ? byCountry.get(countryId) : null
+    const own = countryId ? [...(byCountry.get(countryId) ?? []), ...(countryId === 'PSE' ? (byCountry.get('GAZ') ?? []) : [])] : null
     if (!own?.length) return hit?.regionId ?? null
     // Coastal points often fall just outside simplified coastlines: snap to
     // the region whose border is nearest.

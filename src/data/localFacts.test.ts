@@ -42,7 +42,8 @@ describe('generated local facts (scripts/build-local-facts.ts)', () => {
 
   it('uses the game borders for contested places', () => {
     expect(regionNamed('RUS', 'Sevastopol').cities.map((c) => c.name)).toContain('Sevastopol')
-    expect(regionNamed('GAZ', 'Gaza Strip').cities.map((c) => c.name)).toContain('Gaza')
+    expect(regionNamed('GAZ', 'Gaza City').cities.map((c) => c.name)).toContain('Gaza')
+    expect(regionNamed('GAZ', 'Khan Yunis').cities.map((c) => c.name)).toContain('Khān Yūnis')
   })
 
   it('flags foreign-operated bases', () => {

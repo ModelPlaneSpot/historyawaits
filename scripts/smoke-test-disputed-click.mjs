@@ -20,7 +20,8 @@ await page.waitForTimeout(1500)
 
 // [label, focus target, expected selected entity, text expected in panel]
 const CASES = [
-  ['Gaza Strip', { regionId: 'PSE-GAZA' }, 'GAZ', 'Gaza Strip'],
+  ['Gaza City', { regionId: 'GAZ-CITY' }, 'GAZ', 'Gaza Strip'],
+  ['Rafah', { regionId: 'GAZ-RAFAH' }, 'GAZ', 'Gaza Strip'],
   ['West Bank', { regionId: 'PSE-WBK' }, 'PSE', 'Palestinian Authority'],
   ['Western Sahara (Laayoune)', { regionId: 'MAR-3456' }, 'ESH', 'Western Sahara'],
   ['Western Sahara (Free Zone)', { regionId: 'SAH+00?' }, 'ESH', 'Western Sahara'],

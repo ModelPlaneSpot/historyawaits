@@ -37,7 +37,8 @@ async function play(country, orders) {
 }
 
 const isr = await play('Israel', ['attack hamas'])
-check(isr.ws.regions['PSE-GAZA'].controllerId === 'ISR', `"attack hamas" is war on Gaza, taken in the first push: ${isr.last.slice(0, 140)}`)
+const gazaHeld = ['GAZ-NORTH', 'GAZ-CITY', 'GAZ-DEIR', 'GAZ-KHAN', 'GAZ-RAFAH'].filter((id) => isr.ws.regions[id].controllerId === 'ISR').length
+check(gazaHeld >= 1 && gazaHeld < 5, `"attack hamas" is war on Gaza, taken governorate by governorate (${gazaHeld} of 5 after the first push): ${isr.last.slice(0, 120)}`)
 check(isr.ws.regions['PSE-WBK'].controllerId === 'PSE' && !Object.values(isr.ws.wars).some((w) => w.active && [...w.attackerIds, ...w.defenderIds].includes('PSE')), 'the Palestinian Authority (West Bank) is a separate territory, untouched and not at war')
 
 const deu = await play('Germany', ['advance into austria', 'push deeper into austria', 'advance into austria'])
