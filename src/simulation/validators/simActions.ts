@@ -3,6 +3,7 @@ import type { Good, StructuredAction, WorldState } from '@/domain/schemas'
 import { GOODS } from '@/domain/schemas'
 import { GOOD_INFO, GOOD_INDEX, realPrice } from '../sim/goods'
 import { adjustOpinion } from '../modules/diplomacy'
+import { releaseReserves, setBilateralTariff, setEmbargo, stockpileGood } from '../sim/tradePolicy'
 import { ensureSim } from '../sim'
 import type { ValidationResult } from './actionValidator'
 import type { Portfolio } from '@/domain/schemas'
@@ -90,14 +91,8 @@ function validateSetTariff(state: WorldState, actorId: string, targetId: string 
     let prev = 0
     let partnerRank = -1
     const next = withSim(state, (d) => {
-      const t = d.sim!.nations[actorId].trade
-      prev = t.tariffsOn[targetId] ?? 0
-      if (rate === 0) delete t.tariffsOn[targetId]
-      else t.tariffsOn[targetId] = rate
-      partnerRank = t.importPartners.indexOf(targetId)
-      // Duties on a country's exports sour relations in proportion.
-      const delta = rate - prev
-      if (delta !== 0) adjustOpinion(d, targetId, actorId, -delta * 0.4)
+      prev = setBilateralTariff(d, actorId, targetId, rate)
+      partnerRank = d.sim!.nations[actorId].trade.importPartners.indexOf(targetId)
     })
     if (rate === prev) return { ok: false, message: `${target.name}'s goods already face a ${rate}% tariff.` }
     const where = partnerRank >= 0 ? `${target.name} is ${actor.name}'s ${['largest', 'second-largest', 'third-largest', 'fourth-largest', 'fifth-largest'][partnerRank]} source of imports, so the duties will be felt quickly.` : `${target.name} is not among ${actor.name}'s five largest suppliers.`
@@ -138,9 +133,7 @@ function validateEmbargo(state: WorldState, actorId: string, targetId: string | 
   const next = withSim(state, (d) => {
     const n = d.sim!.nations[actorId]
     const t = n.trade
-    if (impose) t.embargoes.push(target.id)
-    else t.embargoes = t.embargoes.filter((x) => x !== target.id)
-    adjustOpinion(d, target.id, actorId, impose ? -30 : 12)
+    setEmbargo(d, actorId, target.id, impose)
     const asImport = t.importPartners.indexOf(target.id)
     const asExport = t.exportPartners.indexOf(target.id)
     const parts: string[] = []
@@ -177,19 +170,7 @@ function validateReleaseReserves(state: WorldState, actorId: string, note: strin
   let priceAfter = 1
   let releasedBn = 0
   const next = withSim(state, (d) => {
-    const t = d.sim!.nations[actorId].trade
-    const m = d.sim!.markets[good]
-    releasedBn = t.reserves[gi] * 0.5
-    t.reserves[gi] -= releasedBn
-    // Sold into the market: the treasury is paid, the world price eases
-    // (in proportion to the release against a year's world supply).
-    priceBefore = m.price
-    const effect = Math.min(0.2, ((releasedBn * 4) / Math.max(1, m.supply)) * info.k)
-    m.price = Math.round(m.price * (1 - effect) * 1000) / 1000
-    priceAfter = m.price
-    d.entities[actorId].economy.treasuryUsd += releasedBn * priceBefore * 1e9 * 0.9
-    // Covers part of any shortage at home right away.
-    t.shortage[gi] = Math.max(0, t.shortage[gi] - releasedBn * 12)
+    ;({ releasedBn, priceBefore, priceAfter } = releaseReserves(d, actorId, good))
   })
   return {
     ok: true,
@@ -208,14 +189,7 @@ function validateStockpile(state: WorldState, actorId: string, note: string | nu
   if (actor.economy.treasuryUsd < spend) return { ok: false, message: `Buying ${usd(spend)} of ${info.label.toLowerCase()} would cost more than the treasury holds (${usd(actor.economy.treasuryUsd)}).` }
   let reserve = 0
   const next = withSim(state, (d) => {
-    const m = d.sim!.markets[good]
-    const t = d.sim!.nations[actorId].trade
-    const bn = spend / 1e9 / m.price
-    t.reserves[gi] += bn
-    reserve = t.reserves[gi]
-    d.entities[actorId].economy.treasuryUsd -= spend
-    // Buying for the stockpile adds to world demand.
-    m.price = Math.round(m.price * (1 + Math.min(0.1, ((bn * 4) / Math.max(1, m.demand)) * info.k)) * 1000) / 1000
+    reserve = stockpileGood(d, actorId, good, spend)
   })
   const months = (state.sim?.nations[actorId]?.trade.cons[gi] ?? 0) > 0 ? (reserve / state.sim!.nations[actorId].trade.cons[gi]) * 12 : 0
   return {

@@ -19,6 +19,7 @@ import { advanceMarkets } from '../sim/markets'
 import { updatePrograms } from '../sim/budget'
 import { advancePeople } from '../sim/people'
 import { advancePolitics } from '../sim/politics'
+import { advanceStrategy } from '../sim/strategy'
 
 /**
  * The turn processor. One tick is 3 in-game days; every tick processes the
@@ -88,6 +89,7 @@ export const STAGES: Stage[] = [
   { id: 'diplomacy', label: 'Diplomatic relationships', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceDiplomacy(s, e)
   } },
+  { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
   { id: 'military', label: 'Military readiness and conflicts', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceMilitary(e, c.atWarIds.has(e.id), c.turn)

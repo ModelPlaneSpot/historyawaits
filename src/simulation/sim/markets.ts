@@ -665,3 +665,19 @@ function privatePowerInvestment(state: WorldState, e: WorldEntity, n: NationSim,
   n.infra.windGw = Math.round((n.infra.windGw + (addTwh * green * 0.4) / (8.76 * 0.3)) * 10) / 10
   n.infra.fossilGw = Math.round((n.infra.fossilGw + (addTwh * (1 - green)) / (8.76 * 0.55)) * 10) / 10
 }
+
+/** Tariffs in force at the start of the campaign (2025-26 measures, rounded):
+ *  the US baseline duty and its extra duties on China, and China's
+ *  counter-tariffs on US goods. */
+export const STARTING_TARIFFS: { actor: string; general?: number; on?: Record<string, number> }[] = [
+  { actor: 'USA', general: 10, on: { CHN: 20 } },
+  { actor: 'CHN', on: { USA: 10 } },
+]
+registerUpgrade(4, (state) => {
+  for (const x of STARTING_TARIFFS) {
+    const t = state.sim?.nations[x.actor]?.trade
+    if (!t) continue
+    if (x.general != null) t.tariffPct = x.general
+    for (const [id, r] of Object.entries(x.on ?? {})) if (state.entities[id]) t.tariffsOn[id] = r
+  }
+})

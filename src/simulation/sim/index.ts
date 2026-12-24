@@ -7,6 +7,7 @@ export { recordHistory, countryHistory, HISTORY_CATEGORY_LABELS } from './histor
 // Systems (importing them registers their save upgrades):
 import './markets'
 import './people'
+import './strategy'
 
 /** Ticks per simulated month (30 days). */
 export const MONTH_TICKS = 10

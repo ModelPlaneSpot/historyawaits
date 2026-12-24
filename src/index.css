@@ -3564,3 +3564,10 @@ h4.dispatch-headline {
   font-size: 12px;
   line-height: 1.6;
 }
+
+.hub-objective {
+  margin-bottom: 10px;
+}
+.hub-objective .hub-bar {
+  margin: 3px 0;
+}

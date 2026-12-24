@@ -7,6 +7,7 @@ import { learnedBias } from './memory'
 import { yearsToTicks } from '@/simulation/gameDate'
 import { budgetBalancePct } from '@/simulation/modules/economy'
 import { DEFENDER_ADVANTAGE } from '@/simulation/modules/war'
+import { objectiveBias } from '@/simulation/sim/strategy'
 
 /** A scored, explained decision IGPT would make for a country. */
 export interface IgptDecision {
@@ -61,6 +62,12 @@ export function think(index: WorldIndex, actorId: string, opts: ThinkOptions = {
     if (Math.abs(bias) >= 0.05) {
       score += bias
       reasons.push(bias > 0 ? 'Experience: this has paid off before.' : 'Experience: this has backfired before.')
+    }
+    // The country's strategic objectives (sim/strategy.ts).
+    const ob = objectiveBias(index.state, actorId, c.move, c.targetId)
+    if (ob.delta !== 0) {
+      score += ob.delta
+      if (ob.reason) reasons.push(ob.reason)
     }
     if (opts.rng) score += (opts.rng() - 0.5) * 0.06
     return { move: c.move, actorId, targetId: c.targetId, score, reasons, summary: describe(index, self, c), action: toAction(actorId, c), candidate: c }

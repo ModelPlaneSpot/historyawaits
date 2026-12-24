@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Person, WorldState } from '@/domain/schemas'
 import { ageOf, peopleOf, politicalSystem, leaderOffice } from '@/simulation/sim/people'
 import { approvalFactors } from '@/simulation/sim/politics'
+import { OBJECTIVE_LABEL } from '@/simulation/sim/strategy'
 import { formatGameDate, formatShortGameDate } from '@/simulation/gameDate'
 import { CountryPicker } from './common'
 import { SERIES_COLORS } from './format'
@@ -185,6 +186,26 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
           </tbody>
         </table>
         <div className="hub-muted hub-hint">Orders: “appoint a new finance minister”, “appoint Jane Porter as defence minister”, “fire the interior minister”, “reshuffle the cabinet”, “call a snap election”, “abolish term limits”.</div>
+      </section>
+
+      <section className="hub-card hub-strategy">
+        <div className="hub-card-title">{id === state.playerEntityId ? 'National priorities (as your advisers see them)' : 'National objectives'}</div>
+        {n.ai.objectives.length === 0 && <div className="hub-muted">Not assessed yet -- objectives are set after the first month.</div>}
+        {n.ai.objectives.map((o) => (
+          <div key={o.kind + (o.targetId ?? '')} className="hub-objective">
+            <div className="hub-pair">
+              <span>
+                <strong>{OBJECTIVE_LABEL[o.kind][0].toUpperCase() + OBJECTIVE_LABEL[o.kind].slice(1)}</strong>
+                {o.targetId ? ` -- ${state.entities[o.targetId]?.name ?? o.targetId}` : ''}
+                <span className="hub-muted"> · {o.horizon === 'long' ? 'long term' : 'short term'}</span>
+              </span>
+              <span className="num">{Math.round(o.priority * 100)}%</span>
+            </div>
+            <div className="hub-bar"><div style={{ width: `${Math.round(o.priority * 100)}%` }} /></div>
+            <div className="hub-muted">{o.reason}</div>
+          </div>
+        ))}
+        {n.ai.objectives.length > 0 && <div className="hub-muted hub-hint">Risk appetite {Math.round(n.ai.riskTolerance * 100)}%. {id === state.playerEntityId ? 'These are what the same AI would pursue for your country; they do not act for you.' : 'They shape the country’s choices of war, alliances, trade, tariffs, reserves and ministers.'}</div>}
       </section>
 
       <div className="hub-cols hub-cols-wide">
