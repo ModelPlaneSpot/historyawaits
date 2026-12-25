@@ -5,6 +5,7 @@ import type { CommandParser, ParseContext } from './types'
 import { buildResolverIndex, resolveEntity, resolveOrganization, resolveRegionOrOrganizationOrEntity, type ResolveResult } from './entityResolver'
 import { localAiEngine } from '@/ai/localAiEngine'
 import { levenshtein, toleranceFor } from './fuzzyMatch'
+import { intentHint } from './learnedIntent'
 
 /** What we ask the small local model to extract, one entry per intended
  *  action step. Names are free text -- grounding them into real entity/
@@ -105,9 +106,10 @@ class AiParser implements CommandParser {
       return { ok: false, plan: null, confidence: 0, raw: input, error: 'Local AI model is not loaded.', clarificationQuestion: null, interpretedSummary: null }
     }
     try {
+      const hint = intentHint(input)
       const completion = await engine.chat.completions.create({
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: SYSTEM_PROMPT + (hint ? '\nA small trained classifier suggests this intent: ' + hint + '. Treat it as a fallible hint; interpret the actual input and obey all rules above.' : '') },
           { role: 'user', content: input },
         ],
         response_format: { type: 'json_object', schema: EXTRACTION_JSON_SCHEMA },
