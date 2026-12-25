@@ -18,8 +18,7 @@ export const War = z.object({
   isCivilWar: z.boolean(),
   /** The persistent StoryEvent tracking this war's long-form narrative. */
   storyEventId: z.string().nullable(),
-  /** Tick of the last region that changed hands: wars advance in phases, at
-   *  most one region per phase (see war.ts CAPTURE_PHASE_TICKS). */
+  /** Tick of the last region that changed hands. */
   lastCaptureTurn: z.number().int().optional(),
   /** A side's ongoing offensive: troops committed, until when, and the
    *  regions it is aiming for first. */
@@ -32,6 +31,29 @@ export const War = z.object({
       objectiveRegionIds: z.array(z.string()),
     })
     .nullable()
+    .optional(),
+  /** The ground war (modules/front.ts): how far each assault on a region
+   *  has got, losses and war weariness per country, and when each region
+   *  last changed hands (ground held a long time is dug in). */
+  front: z
+    .object({
+      /** Region id -> the assault on it: by whom, and how far (0-100). */
+      progress: z.record(z.string(), z.object({ by: z.string(), pct: z.number() })),
+      /** Country id -> losses since the war began. */
+      losses: z.record(z.string(), z.object({ personnel: z.number(), tanks: z.number(), artillery: z.number(), aircraft: z.number() })),
+      /** Country id -> war weariness, 0-100. */
+      weariness: z.record(z.string(), z.number()),
+      /** Region id -> tick it last changed hands in this war. */
+      takenTurn: z.record(z.string(), z.number().int()),
+      /** Country id -> military strength when it entered the war. */
+      startStrength: z.record(z.string(), z.number()),
+      /** Tick of the player's last ordered assault (one push a day). */
+      lastOrderTurn: z.number().int().nullable(),
+      /** Tick of the player's last air campaign (one a day). */
+      lastAirTurn: z.number().int().nullable().optional(),
+      /** The last few weeks of fighting, newest last, for reports. */
+      log: z.array(z.object({ turn: z.number().int(), text: z.string() })),
+    })
     .optional(),
 })
 export type War = z.infer<typeof War>

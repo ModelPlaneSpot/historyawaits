@@ -56,10 +56,12 @@ await page.click('button:has-text("End Turn")')
 await page.waitForFunction((t) => window.__gameStore.getState().worldState.turn > t, s0.turn, { timeout: 60000 })
 const s1 = await ws()
 const war1 = s1.wars[war0.id]
-const held = war1.contestedRegionIds.filter((r) => s1.regions[r].controllerId === 'USA').length
-// Stages, not a collapse: the regions fell in several separate captures.
+const held = Object.values(s1.regions).filter((r) => r.countryId === 'AUT' && r.controllerId === 'USA').length
+const assaults = Object.values(war1.front?.progress ?? {}).filter((p) => p.by === 'USA').length
 const captureDays = new Set(s1.news.filter((n) => /United States Captures/.test(n.headline)).map((n) => n.turn))
-check(held >= 2 && captureDays.size >= 3, `after 30 days the US holds ${held} of ${war1.contestedRegionIds.length} regions, taken on ${captureDays.size} separate days (stages, not a collapse)`)
+// A front that moves region by region, with losses on both sides -- not a collapse.
+check(held + assaults >= 1 && held <= 4 && captureDays.size >= held, `after 30 days the US holds ${held} Austrian regions with assaults on ${assaults} more, each taken on its own day`)
+check((war1.front?.losses.USA?.personnel ?? 0) > 0 && (war1.front?.losses.AUT?.personnel ?? 0) > 0, `both sides take casualties (US ${war1.front?.losses.USA?.personnel}, Austria ${war1.front?.losses.AUT?.personnel})`)
 
 check(errors.length === 0, `page errors: ${errors.length ? errors.join(' | ') : 'none'}`)
 await browser.close()

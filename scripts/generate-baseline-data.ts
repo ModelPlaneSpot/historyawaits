@@ -13,6 +13,12 @@ import partiesData from './data/parties.json'
 type FactNumbers = { gdpGrowthPct: number | null; personnelActive: number | null; militaryPctGdp: number | null; urbanPct: number | null; populationGrowthPct: number | null; inflationPct: number | null; unemploymentPct: number | null; exportsUsd: number | null; importsUsd: number | null }
 const FACTS_PATH = path.resolve(import.meta.dirname, '../public/data/country-facts.json')
 const FACTS: Record<string, FactNumbers> = fs.existsSync(FACTS_PATH) ? JSON.parse(fs.readFileSync(FACTS_PATH, 'utf8')) : {}
+/** Region id -> its cities, from the local facts build (gen:facts); the
+ *  national capital is flagged, which locates the capital region even when
+ *  the region's name differs from the city's (Wien for Vienna, Ontario for
+ *  Ottawa, Lambeth for London). */
+const REGION_FACTS_PATH = path.resolve(import.meta.dirname, '../public/data/region-facts.json')
+const REGION_FACTS: Record<string, { cities?: { name: string; capital?: boolean }[] }> = fs.existsSync(REGION_FACTS_PATH) ? JSON.parse(fs.readFileSync(REGION_FACTS_PATH, 'utf8')) : {}
 /** The real figure when the Factbook has one, else the generated fallback
  *  (which is always computed, so the rng sequence never shifts). */
 function real(value: number | null | undefined, fallback: number, digits = 1): number {
@@ -683,8 +689,11 @@ function buildRegionsForEntity(
   const baseUnrest = entity.population.unrest
 
   const capitalLower = identity.capital.toLowerCase()
-  let capitalIdx = featureList.findIndex((f) => f.name.toLowerCase().includes(capitalLower))
-  if (capitalIdx === -1) capitalIdx = 0
+  // The region holding the flagged capital city (the one named like the
+  // capital if several are flagged), else a region named after it.
+  const flagged = featureList.map((f, i) => ({ i, c: (REGION_FACTS[f.id]?.cities ?? []).find((c) => c.capital) })).filter((x) => x.c)
+  let capitalIdx = (flagged.find((x) => x.c!.name.toLowerCase() === capitalLower) ?? flagged[0])?.i ?? -1
+  if (capitalIdx === -1) capitalIdx = featureList.findIndex((f) => f.name.toLowerCase().includes(capitalLower))
   if (capitalIdx === -1) capitalIdx = 0
 
   // Every region belonging to a disputed entity (Palestine, Taiwan, Kosovo,

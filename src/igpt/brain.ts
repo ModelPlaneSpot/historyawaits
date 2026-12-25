@@ -6,7 +6,7 @@ import { LESSONS, type Candidate, type Situation } from './lessons'
 import { learnedBias } from './memory'
 import { yearsToTicks } from '@/simulation/gameDate'
 import { budgetBalancePct } from '@/simulation/modules/economy'
-import { DEFENDER_ADVANTAGE } from '@/simulation/modules/war'
+import { DEFENDER_ADVANTAGE } from '@/simulation/modules/front'
 import { objectiveBias } from '@/simulation/sim/strategy'
 import { learnedDiplomaticAdjustment } from './diplomaticModel'
 
