@@ -3,6 +3,26 @@ import { pushNews } from './news'
 import { generateDistinguishableColor } from './colorGen'
 import { yearsToTicks } from '../gameDate'
 
+/** Each country's home regions (by countryId) and capital region, built once
+ *  per regions table: wars look these up many times a tick, and scanning
+ *  every region in the world each time made war years slow. Only a secession
+ *  changes countryId mid-turn, and it clears the index. */
+const homeIndex = new WeakMap<object, { home: Map<string, string[]>; capital: Map<string, string> }>()
+export function homeRegions(state: WorldState) {
+  let idx = homeIndex.get(state.regions)
+  if (!idx) {
+    idx = { home: new Map(), capital: new Map() }
+    for (const r of Object.values(state.regions)) {
+      const list = idx.home.get(r.countryId)
+      if (list) list.push(r.id)
+      else idx.home.set(r.countryId, [r.id])
+      if (r.isCapitalRegion && !idx.capital.has(r.countryId)) idx.capital.set(r.countryId, r.id)
+    }
+    homeIndex.set(state.regions, idx)
+  }
+  return idx
+}
+
 export function transferRegion(state: WorldState, regionId: string, newControllerId: string): void {
   const region = state.regions[regionId]
   if (!region) return
@@ -167,6 +187,7 @@ export function applyGrantIndependence(state: WorldState, actorId: string, regio
   region.countryId = newId
   region.controllerId = newId
   region.isCapitalRegion = true
+  homeIndex.delete(state.regions)
   region.disputed = true
 
   pushNews(state, turn, `${region.name} declares independence from ${parent.name}`, `${parent.name} has granted independence to ${region.name}, which is now the Republic of ${region.name}.`, [actorId, newId], {

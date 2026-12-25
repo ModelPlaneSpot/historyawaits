@@ -4,7 +4,7 @@ import terrainData from '@/data/generated/terrain.json'
 import areasData from '@/data/generated/regionAreas.json'
 import { doctrineFor } from '@/igpt/doctrines'
 import { militaryStrength } from './military'
-import { transferRegion } from './territory'
+import { homeRegions, transferRegion } from './territory'
 
 /**
  * The ground war. Each region is fought over: an assault builds up from 0
@@ -59,8 +59,8 @@ function km(a: [number, number], b: [number, number]): number {
 function capitalOf(state: WorldState, id: string): [number, number] | null {
   const e = state.entities[id]
   if (!e) return null
-  const cap = Object.values(state.regions).find((r) => r.countryId === id && r.isCapitalRegion)
-  return (cap && centre(state, cap.id)) ?? [e.latlng[1], e.latlng[0]]
+  const cap = homeRegions(state).capital.get(id)
+  return (cap ? centre(state, cap) : null) ?? [e.latlng[1], e.latlng[0]]
 }
 
 export function sideOf(war: War, id: string): string[] {
@@ -376,8 +376,10 @@ export function stepFront(state: WorldState, war: War, turn: number, rng: () => 
 export function heldPopShare(state: WorldState, ownerIds: string[], holderIds: string[]): number {
   let total = 0
   let held = 0
-  for (const r of Object.values(state.regions)) {
-    if (!ownerIds.includes(r.countryId)) continue
+  const home = homeRegions(state).home
+  for (const owner of ownerIds) for (const id of home.get(owner) ?? []) {
+    const r = state.regions[id]
+    if (!r) continue
     const w = Math.max(0.001, r.populationShare)
     total += w
     if (holderIds.includes(r.controllerId)) held += w
@@ -386,7 +388,7 @@ export function heldPopShare(state: WorldState, ownerIds: string[], holderIds: s
 }
 
 export function capitalHeldBy(state: WorldState, ownerId: string, holderIds: string[]): boolean {
-  const cap = Object.values(state.regions).find((r) => r.countryId === ownerId && r.isCapitalRegion)
+  const cap = state.regions[homeRegions(state).capital.get(ownerId) ?? '']
   return !!cap && holderIds.includes(cap.controllerId)
 }
 
