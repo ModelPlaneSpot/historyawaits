@@ -1,0 +1,28 @@
+name: Weekly AI evaluation
+
+on:
+  schedule:
+    - cron: '0 7 * * 5'
+      timezone: 'Asia/Jerusalem'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm ci
+      - name: Test AI decisions and command parsing
+        run: npx vitest run src/igpt/igpt.test.ts src/command/aiParser.test.ts src/command/fallbackParser.test.ts src/ai/advisorContext.test.ts src/ai/factCheck.test.ts
+      - name: Evaluate fiscal calibration candidates
+        run: |
+          echo '# Weekly AI evaluation' >> "$GITHUB_STEP_SUMMARY"
+          npx tsx --tsconfig tsconfig.json scripts/weekly-ai-calibration.ts | tee -a "$GITHUB_STEP_SUMMARY"
