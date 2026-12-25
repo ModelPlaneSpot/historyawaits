@@ -14,7 +14,7 @@ jobs:
   evaluate:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,9 +26,11 @@ jobs:
         run: |
           echo '# Weekly AI evaluation' >> "$GITHUB_STEP_SUMMARY"
           npx tsx --tsconfig tsconfig.json scripts/weekly-ai-calibration.ts --apply | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Test the candidate and command parsing
-        run: npx vitest run src/igpt/igpt.test.ts src/command/aiParser.test.ts src/command/fallbackParser.test.ts src/ai/advisorContext.test.ts src/ai/factCheck.test.ts
-      - name: Open a pull request for a tested improvement
+      - name: Test the candidate
+        run: npm test
+      - name: Build the candidate
+        run: npm run build
+      - name: Merge a tested calibration improvement
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,4 +45,6 @@ jobs:
           git add -- src/igpt/lessons.ts
           git commit -m 'Propose tested fiscal AI calibration'
           git push origin "$branch"
-          gh pr create --base master --head "$branch" --title 'Weekly AI calibration proposal' --body 'A fiscal lesson adjustment improved both synthetic evaluation sets and passed the selected tests. Please review before merging.'
+          pr=$(gh pr create --base master --head "$branch" --title 'Weekly AI calibration improvement' --body 'A fiscal lesson adjustment improved both synthetic evaluation sets and passed the full test suite and build in the weekly job.')
+          gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)"
+          echo "Merged tested calibration: $pr" >> "$GITHUB_STEP_SUMMARY"
