@@ -7,10 +7,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 jobs:
   evaluate:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -20,9 +22,25 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm ci
-      - name: Test AI decisions and command parsing
-        run: npx vitest run src/igpt/igpt.test.ts src/command/aiParser.test.ts src/command/fallbackParser.test.ts src/ai/advisorContext.test.ts src/ai/factCheck.test.ts
       - name: Evaluate fiscal calibration candidates
         run: |
           echo '# Weekly AI evaluation' >> "$GITHUB_STEP_SUMMARY"
-          npx tsx --tsconfig tsconfig.json scripts/weekly-ai-calibration.ts | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx --tsconfig tsconfig.json scripts/weekly-ai-calibration.ts --apply | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test the candidate and command parsing
+        run: npx vitest run src/igpt/igpt.test.ts src/command/aiParser.test.ts src/command/fallbackParser.test.ts src/ai/advisorContext.test.ts src/ai/factCheck.test.ts
+      - name: Open a pull request for a tested improvement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/igpt/lessons.ts; then
+            echo 'No qualifying change found.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="weekly-ai-calibration-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- src/igpt/lessons.ts
+          git commit -m 'Propose tested fiscal AI calibration'
+          git push origin "$branch"
+          gh pr create --base master --head "$branch" --title 'Weekly AI calibration proposal' --body 'A fiscal lesson adjustment improved both synthetic evaluation sets and passed the selected tests. Please review before merging.'
