@@ -3,6 +3,7 @@ import { findTech } from '@/simulation/sim/techTree'
 import { findMission } from '@/simulation/sim/space'
 import { findOrg, matchOrgName } from '@/simulation/sim/organizations'
 import { conferenceKindFrom } from '@/simulation/sim/conferences'
+import { findOp } from '@/simulation/sim/intel'
 import { PROJECTS } from '@/simulation/modules/projects'
 import type { StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
 import type { CommandParser, ParseContext } from './types'
@@ -342,6 +343,55 @@ type Rule = {
 }
 
 const RULES: Rule[] = [
+  // --- Intelligence and crises (sim/intel.ts, sim/crises.ts). First, so
+  // "launch a cyber attack on X" is not read as an attack (a war). ---
+  {
+    pattern: /^crisis\s+response:?\s+(\S+)\s+(\S+)$/i,
+    build: (m) => ok({ action: 'crisis_response', note: `${m[1]}|${m[2]}` }),
+  },
+  {
+    pattern: /^(?:found|establish|create|set\s+up|form|start)\s+(?:a\s+|an\s+|the\s+|our\s+)?(?:own\s+)?(?:national\s+|foreign\s+)?(?:intelligence|spy|secret)\s+(?:agency|service)(?:\s+(?:called|named)\s+(.+))?$/i,
+    build: (m) => ok({ action: 'found_intel_agency', note: m[1]?.trim() ?? null }),
+  },
+  {
+    pattern: /(?:set|raise|increase|boost|lift|cut|lower|reduce|double|halve|bring)\s+(?:the\s+|our\s+|national\s+)*(?:intelligence|spy|espionage)\s+(?:agency\s+|service\s+)?(?:budget|spending|funding)(?:\s+to\s+([\d.]+)\s*percent)?/i,
+    build: (m) => ok({ action: 'set_intel_budget', percent: m[1] ? Number(m[1]) : null, note: /double/i.test(m[0]) ? 'double' : /halve/i.test(m[0]) ? 'halve' : null }),
+  },
+  {
+    pattern: /^(?:hunt\s+(?:for\s+|down\s+)?(?:foreign\s+)?(?:spies|agents|moles)|(?:run|launch|conduct|order)\s+(?:a\s+)?(?:counter-?intelligence\s+(?:sweep|operation)|spy\s+hunt))/i,
+    build: () => ok({ action: 'intel_operation', note: 'counterintel' }),
+  },
+  {
+    pattern: /^(?:spy\s+on|gather\s+intelligence\s+(?:on|about)|conduct\s+(?:espionage|surveillance)\s+(?:on|against)|surveil|(?:launch|conduct|run|order|start|carry\s+out)\s+(?:a\s+|an\s+)?(?:covert\s+)?(?:cyber\s*-?\s*attacks?|cyber\s+operation|hacking\s+operation|sabotage(?:\s+operation)?|influence\s+(?:campaign|operation)|propaganda\s+campaign|disinformation\s+campaign|espionage\s+operation|intelligence\s+operation)\s+(?:on|against|in|targeting)|hack(?:\s+into)?|sabotage|steal\s+(?:technology|tech|research|secrets)\s+from)\s+(.+)$/i,
+    build: (m, idx, ctx) => {
+      const kind = findOp(m[0].replace(m[1], ''))
+      if (!kind) return null
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'intel_operation', target: r.target, note: kind }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /^(?:offer\s+to\s+)?mediate\s+(?:in\s+|between\s+)?(?:the\s+)?(.+?)(?:\s+crisis)?$/i,
+    build: (m) => ok({ action: 'crisis_response', note: `${m[1]}|mediate` }),
+  },
+  {
+    pattern: /^(?:de-?escalate|defuse|back\s+down\s+(?:in|from|over))\s+(?:the\s+)?(?:crisis\s+(?:with|over)\s+|tensions?\s+with\s+)?(.+?)(?:\s+crisis)?$/i,
+    build: (m) => ok({ action: 'crisis_response', note: `${m[1]}|de_escalate` }),
+  },
+  {
+    pattern: /^(?:seek|request|ask\s+for|negotiate)\s+(?:an?\s+)?(?:international\s+|imf\s+|emergency\s+)*bailout/i,
+    build: () => ok({ action: 'crisis_response', note: '|seek_bailout' }),
+  },
+  {
+    pattern: /^(?:back|support|side\s+with)\s+(.+?)\s+in\s+the\s+(.+?)\s*(?:crisis|dispute|confrontation|incident)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveEntityLike(m[1], ctx, idx))
+      if (!r || isClarify(r)) return r
+      return ok({ action: 'crisis_response', target: r.target, note: `${m[2]}|back` }, r.fuzzy)
+    },
+  },
   {
     pattern: /^(?:end|next)\s+turn$/i,
     build: () => ok({ action: 'end_turn' }),
@@ -1405,7 +1455,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|found|join|apply to join|leave|quit|host|convene|organi[sz]e|hold|invite|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|found|join|spy on|hack|sabotage|steal|mediate|de-?escalate|defuse|hunt|apply to join|leave|quit|host|convene|organi[sz]e|hold|invite|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +

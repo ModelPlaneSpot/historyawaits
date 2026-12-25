@@ -580,3 +580,9 @@ localAiEngine.onStatusChange((status, report) => {
 export function isAutosave(save: SaveRecord): boolean {
   return save.id === AUTOSAVE_ID
 }
+// Browser tests: load a modified world (e.g. with a crisis under way) into the worker.
+if (import.meta.env.DEV)
+  (window as unknown as { __loadWorld: (s: WorldState) => Promise<void> }).__loadWorld = async (s: WorldState) => {
+    const res = await workerClient.loadState(s)
+    if (res.type === 'STATE') useGameStore.setState({ worldState: res.state })
+  }

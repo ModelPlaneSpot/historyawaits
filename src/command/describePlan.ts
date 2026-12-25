@@ -2,6 +2,7 @@ import type { StructuredAction, StructuredPlan, WorldState } from '@/domain/sche
 import { TECH_BY_ID } from '@/simulation/sim/techTree'
 import { MISSION_BY_ID } from '@/simulation/sim/space'
 import { CONFERENCE_LABEL } from '@/simulation/sim/conferences'
+import { OPS } from '@/simulation/sim/intel'
 
 function nameOf(worldState: WorldState, id: string | null): string {
   if (!id) return 'an unspecified target'
@@ -66,6 +67,10 @@ const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> =
     const who = (ids ?? '').split(',').filter((x) => ws.entities[x]).map((x) => ws.entities[x].name)
     return `Host a ${kind && kind in CONFERENCE_LABEL ? CONFERENCE_LABEL[kind as keyof typeof CONFERENCE_LABEL].toLowerCase() : 'conference'}${who.length ? ` with ${who.slice(0, 5).join(', ')}${who.length > 5 ? ' and others' : ''}` : ''}`
   },
+  found_intel_agency: (a) => (a.note ? `Found an intelligence agency: ${a.note}` : 'Found a national intelligence agency'),
+  set_intel_budget: (a) => (a.percent != null ? `Set the intelligence budget to ${a.percent}% of GDP` : `${a.note === 'halve' ? 'Halve' : 'Double'} the intelligence budget`),
+  intel_operation: (a, ws) => `Covert operation: ${OPS[a.note ?? '']?.name.toLowerCase() ?? 'intelligence'}${a.target ? ` against ${nameOf(ws, a.target)}` : ''}`,
+  crisis_response: (a) => `Respond to the crisis: ${(a.note ?? '').split('|')[1]?.replace(/_/g, ' ') || 'a response'}`,
   launch_space_mission: (a) => `Launch: ${MISSION_BY_ID[a.note ?? '']?.name.toLowerCase() ?? 'a space mission'}`,
   constitutional_reform: (a) => (/restore/.test(a.note ?? '') ? 'Restore term limits' : 'Abolish term limits'),
   set_tariff: (a, ws) => (a.target ? `${a.percent ? `Impose a ${a.percent}% tariff on` : 'Remove tariffs on'} goods from ${nameOf(ws, a.target)}` : `Set the general import tariff to ${a.percent}%`),

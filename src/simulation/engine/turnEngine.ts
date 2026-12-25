@@ -22,6 +22,8 @@ import { advancePolitics } from '../sim/politics'
 import { advanceStrategy } from '../sim/strategy'
 import { advanceOrganizations } from '../sim/organizations'
 import { advanceConferences } from '../sim/conferences'
+import { advanceIntel } from '../sim/intel'
+import { advanceCrises } from '../sim/crises'
 import { advanceResearch } from '../sim/research'
 import { advanceSpace } from '../sim/space'
 import { advanceInfra } from '../sim/infra'
@@ -103,6 +105,8 @@ export const STAGES: Stage[] = [
     advanceOrganizations(s, c.turn, c.rng)
     advanceConferences(s, c.turn, c.rng)
   } },
+  { id: 'intelligence', label: 'Intelligence agencies and covert operations', cadence: 'month', run: (s, c) => advanceIntel(s, c.turn, c.rng) },
+  { id: 'crises', label: 'International and domestic crises', cadence: 'month', run: (s, c) => advanceCrises(s, c.turn, c.rng) },
   { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
   { id: 'military', label: 'Military readiness and conflicts', cadence: 'tick', run: (s, c) => {

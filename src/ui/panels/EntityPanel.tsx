@@ -10,6 +10,8 @@ import { fmtCompact, fmtUsd, GOVERNMENT_LABELS, ROLE_LABELS } from '../labels'
 import { parseBranches, partySupport } from './countryPanelData'
 import { GOODS } from '@/domain/schemas'
 import { GOOD_INFO, GOOD_INDEX } from '@/simulation/sim/goods'
+import { CONFIDENCE_LABEL, estimate } from '@/simulation/sim/intel'
+import { Assessment } from '../hub/IntelTabs'
 
 function fmtNum(n: number): string {
   return Math.round(n).toLocaleString()
@@ -61,6 +63,7 @@ export function EntityPanel({ entity }: { entity: WorldEntity }) {
       <EconomySection entity={entity} facts={f} />
       <ConstructionSection entity={entity} turn={turn} />
       <MilitarySection entity={entity} facts={f} />
+      <IntelSection entity={entity} />
       <SocietySection entity={entity} facts={f} />
 
       {f?.background && (
@@ -93,6 +96,28 @@ function Kpi({ label, value }: { label: string; value: string }) {
       <div className="kpi-label">{label}</div>
       <div className="kpi-value">{value}</div>
     </div>
+  )
+}
+
+/** What the player's intelligence service believes about a foreign
+ *  country: estimates through the fog, with their confidence. */
+function IntelSection({ entity }: { entity: WorldEntity }) {
+  const state = useGameStore((s) => s.worldState)
+  const openHub = useGameStore((s) => s.openHub)
+  if (!state?.sim || entity.id === state.playerEntityId || !state.sim.nations[entity.id]) return null
+  const agency = state.sim.nations[state.playerEntityId]?.intel.agency
+  const conf = estimate(state, state.playerEntityId, entity.id, 'x', 1)
+  return (
+    <Section title="Intelligence assessment">
+      <div className="cp-row">
+        <div className="cp-row-main">
+          <span className="cp-label">{agency ?? 'No intelligence service'}</span>
+          <span className={`hub-badge hub-conf-${conf.confidence}`}>{CONFIDENCE_LABEL[conf.confidence]} · {conf.coverage}%</span>
+        </div>
+      </div>
+      <div className="cp-assess"><Assessment state={state} viewerId={state.playerEntityId} target={entity} /></div>
+      <div className="cp-links"><button onClick={() => openHub('intelligence', entity.id)}>Intelligence options</button></div>
+    </Section>
   )
 }
 

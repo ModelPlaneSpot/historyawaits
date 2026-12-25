@@ -90,6 +90,10 @@ function lead(s: WorldState, a: ExecutedAction): string {
     case 'leave_organization':
     case 'found_organization':
     case 'organize_conference':
+    case 'crisis_response':
+    case 'intel_operation':
+    case 'found_intel_agency':
+    case 'set_intel_budget':
       return a.message
     case 'propose_peace':
       return `The guns have fallen silent between ${C} and ${T} after both sides agreed to end the war.`
@@ -232,12 +236,15 @@ function fallbackHeadline(s: WorldState, a: ExecutedAction): string {
       return `${A} Annexes ${T}`
     case 'propose_peace':
       return `${A} and ${T} End Their War`
+    case 'intel_operation':
+      return `${A} Orders a Covert Operation`
     // The organization and conference modules report these themselves:
     // reuse the headline of their article.
     case 'join_organization':
     case 'leave_organization':
     case 'found_organization':
-    case 'organize_conference': {
+    case 'organize_conference':
+    case 'crisis_response': {
       for (let i = s.news.length - 1; i >= 0 && s.news[i].turn === s.turn; i--) if (s.news[i].entityIds.includes(a.actorId)) return s.news[i].headline
       return `${A}: ${a.message.replace(/\.$/, '')}`
     }

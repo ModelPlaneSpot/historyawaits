@@ -3624,3 +3624,19 @@ h4.dispatch-headline {
 .hub-conf[open] { display: grid; gap: 4px; }
 .hub-good { color: #7fc98f; }
 .hub-bad { color: #d9826f; }
+
+/* Intelligence and crises tabs */
+.hub-tile-text { font-size: 14px; line-height: 1.25; }
+.hub-badge { font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-conf-confirmed { color: #7fc98f; }
+.hub-conf-credible { color: #8fb6e0; }
+.hub-conf-unverified { color: #e8b95a; }
+.hub-conf-speculation { color: #d9826f; }
+.hub-assess { display: grid; gap: 4px; margin: 8px 0 12px; }
+.hub-report { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--border, #2a3442); flex-wrap: wrap; }
+.hub-crisis { display: grid; gap: 8px; }
+.hub-ladder { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border, #2a3442); border-radius: 6px; overflow: hidden; font-size: 11px; }
+.hub-ladder span { position: relative; z-index: 1; padding: 4px 6px; text-align: center; color: #9aa7b6; }
+.hub-ladder span.on { color: #fff; font-weight: 600; }
+.hub-ladder-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #3d6b4f, #b5893a 50%, #a8402f); opacity: 0.55; }
+.cp-assess .hub-pair { font-size: 12px; }

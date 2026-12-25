@@ -44,6 +44,7 @@ import { PolicyId } from '@/domain/schemas'
 import { validateSimAction, reshuffleSim } from './simActions'
 import { validateTechAction } from './techActions'
 import { validateDiplomacyAction } from './diplomacyActions'
+import { validateIntelAction } from './intelActions'
 import { TECH_BY_ID } from '../sim/techTree'
 import { decisionMood } from './decisionMood'
 import { nudgeMood } from '../sim/politics'
@@ -204,7 +205,7 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
     case 'unsupported':
       return { ok: false, message: action.note ?? "I understood what you're asking, but this simulation doesn't model that yet." }
     default:
-      return validateSimAction(state, actorId, action, turn) ?? validateTechAction(state, { ...action, actor: actorId }, turn) ?? validateDiplomacyAction(state, { ...action, actor: actorId }, turn) ?? { ok: false, message: "I couldn't understand what you wanted to do." }
+      return validateSimAction(state, actorId, action, turn) ?? validateTechAction(state, { ...action, actor: actorId }, turn) ?? validateDiplomacyAction(state, { ...action, actor: actorId }, turn) ?? validateIntelAction(state, { ...action, actor: actorId }, turn) ?? { ok: false, message: "I couldn't understand what you wanted to do." }
   }
 }
 
