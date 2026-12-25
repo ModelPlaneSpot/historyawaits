@@ -8,8 +8,10 @@ import { PoliticsTab } from './PoliticsTab'
 import { InfrastructureTab, ResearchTab, SpaceTab } from './TechTabs'
 import { DiplomacyTab } from './DiplomacyTab'
 import { CrisesTab, IntelligenceTab } from './IntelTabs'
+import { NewspaperTab } from './NewspaperTab'
 
 const HUB_TABS: { id: HubTab; label: string; hint: string }[] = [
+  { id: 'newspaper', label: 'Newspaper', hint: 'This turn\'s edition, written from what actually happened' },
   { id: 'timeline', label: 'Timeline', hint: 'Everything that has happened, searchable' },
   { id: 'rankings', label: 'Rankings', hint: 'Global statistics and comparisons' },
   { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
@@ -61,6 +63,7 @@ export function WorldHub() {
               ✕
             </button>
           </div>
+          {tab === 'newspaper' && <NewspaperTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'timeline' && <TimelineTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'rankings' && <RankingsTab state={state} />}
           {tab === 'politics' && <PoliticsTab state={state} entityId={entityId} setEntityId={setEntity} />}

@@ -8,6 +8,8 @@ import type { Topology, GeometryCollection } from 'topojson-specification'
 import RBush, { type BBox } from 'rbush'
 import type { WorldState } from '@/domain/schemas'
 import { MapLegend } from './MapLegend'
+import { MAP_LAYERS, RAMPS, computeLayer } from './mapLayers'
+import { useGameStore } from '@/state/gameStore'
 import { resolveEntityIdForAdmin0, type Admin0Feature } from './geoLookup'
 
 interface Admin1Feature extends GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> {
@@ -185,6 +187,9 @@ export function MapView({
   /** What's under the cursor: a province/region (with its controller) or a whole country. */
   const [hover, setHover] = useState<{ region: string | null; entityId: string | null } | null>(null)
   const [highlightRegionId, setHighlightRegionId] = useState<string | null>(null)
+  const layer = useGameStore((s) => s.mapLayer)
+  const setLayer = useGameStore((s) => s.setMapLayer)
+  const layerData = useMemo(() => computeLayer(worldState, layer), [worldState, layer])
 
   useEffect(() => {
     let cancelled = false
@@ -309,7 +314,7 @@ export function MapView({
       const controllerId = controllerIsState ? region!.controllerId : homeEntityId
       ctx.beginPath()
       renderPath(f as never)
-      ctx.fillStyle = baseColorFor(worldState, controllerId)
+      ctx.fillStyle = layerData ? (layerData.colors.get(controllerId) ?? '#262c33') : baseColorFor(worldState, controllerId)
       ctx.fill()
 
       if (region) {
@@ -410,8 +415,39 @@ export function MapView({
       ctx.stroke()
     }
 
+    // Markers: scheduled conferences (gold diamonds), active crises (orange
+    // rings), the player's construction projects (small squares).
+    const at = (id: string, dx = 0) => {
+      const e = worldState.entities[id]
+      const p = e ? projection([e.latlng[1], e.latlng[0]]) : null
+      return p ? [p[0] + dx / k, p[1]] : null
+    }
+    const r = 4 / k
+    for (const c of Object.values(worldState.sim?.conferences ?? {})) {
+      if (c.status !== 'scheduled') continue
+      const p = at(c.hostId)
+      if (!p) continue
+      ctx.beginPath()
+      ctx.moveTo(p[0], p[1] - r * 1.4); ctx.lineTo(p[0] + r, p[1]); ctx.lineTo(p[0], p[1] + r * 1.4); ctx.lineTo(p[0] - r, p[1]); ctx.closePath()
+      ctx.fillStyle = '#e8b95a'; ctx.fill(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = '#0c1418'; ctx.stroke()
+    }
+    for (const c of Object.values(worldState.sim?.crises ?? {})) {
+      if (c.status !== 'active') continue
+      const p = at(c.partyIds[0], 6)
+      if (!p) continue
+      ctx.beginPath(); ctx.arc(p[0], p[1], r * (1 + c.escalation / 100), 0, Math.PI * 2)
+      ctx.lineWidth = 2 / k; ctx.strokeStyle = '#f0905a'; ctx.stroke()
+    }
+    const mine = (worldState.entities[worldState.playerEntityId]?.projects ?? []).filter((p) => p.status === 'in_progress').slice(0, 4)
+    mine.forEach((_, n) => {
+      const p = at(worldState.playerEntityId, -8 - n * 7)
+      if (!p) return
+      ctx.fillStyle = '#9fd3a8'; ctx.fillRect(p[0] - r * 0.7, p[1] - r * 0.7, r * 1.4, r * 1.4)
+      ctx.lineWidth = 1 / k; ctx.strokeStyle = '#0c1418'; ctx.strokeRect(p[0] - r * 0.7, p[1] - r * 0.7, r * 1.4, r * 1.4)
+    })
+
     ctx.restore()
-  }, [admin0, admin1ById, admin0FallbackIds, path, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights])
+  }, [admin0, admin1ById, admin0FallbackIds, path, projection, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights, layerData])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -636,9 +672,26 @@ export function MapView({
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHover(null)}
       />
-      <MapInfoBox worldState={worldState} selectedEntityId={selectedEntityId} selectedRegionId={selectedRegionId} hover={hover} />
+      <MapInfoBox worldState={worldState} selectedEntityId={selectedEntityId} selectedRegionId={selectedRegionId} hover={hover} layerValue={layerData && hover?.entityId ? (layerData.values.get(hover.entityId) ?? null) : null} />
       {!admin0 && <div className="map-loading">Loading world map...</div>}
-      <MapLegend />
+      <div className="map-layer-picker">
+        <label htmlFor="map-layer">Map</label>
+        <select id="map-layer" value={layer} onChange={(e) => setLayer(e.target.value as typeof layer)}>
+          {MAP_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+        </select>
+      </div>
+      {layerData ? (
+        <div className="map-legend map-legend-layer">
+          <div className="map-legend-title">{MAP_LAYERS.find((l) => l.id === layer)?.label}</div>
+          <div className="map-legend-ramp" style={{ background: `linear-gradient(90deg, ${RAMPS[layerData.kind].join(', ')})` }} />
+          <div className="map-legend-ends"><span>{MAP_LAYERS.find((l) => l.id === layer)?.low}</span><span>{MAP_LAYERS.find((l) => l.id === layer)?.high}</span></div>
+          <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#e8b95a', transform: 'rotate(45deg) scale(0.7)' }} />Conference</div>
+          <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: 'transparent', border: '2px solid #f0905a', borderRadius: '50%' }} />Crisis</div>
+          <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#9fd3a8' }} />Your construction</div>
+        </div>
+      ) : (
+        <MapLegend />
+      )}
     </div>
   )
 }
@@ -684,11 +737,13 @@ function MapInfoBox({
   selectedEntityId,
   selectedRegionId,
   hover,
+  layerValue = null,
 }: {
   worldState: WorldState
   selectedEntityId: string | null
   selectedRegionId: string | null
   hover: { region: string | null; entityId: string | null } | null
+  layerValue?: string | null
 }) {
   const selected = selectedEntityId ? worldState.entities[selectedEntityId] : null
   const selectedRegion = selectedRegionId ? worldState.regions[selectedRegionId] : null
@@ -711,6 +766,12 @@ function MapInfoBox({
           <span className="map-info-value">
             {hovered && <span className={`fi fi-${hovered.flagCode}`} />} {hoverText}
           </span>
+        </div>
+      )}
+      {layerValue && (
+        <div className="map-info-row hover">
+          <span className="map-info-label">Layer</span>
+          <span className="map-info-value">{layerValue}</span>
         </div>
       )}
     </div>

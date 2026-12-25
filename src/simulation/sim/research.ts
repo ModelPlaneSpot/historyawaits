@@ -28,6 +28,16 @@ const ADOPTION_TICKS = 5 * 121.75
 const MONTH_TICKS = 10
 
 /** Share of world GDP in countries that hold each technology. */
+/** Lower-cases words for use mid-sentence, keeping acronyms (AI, 5G, CBDC)
+ *  as they are. With firstOnly, only the first word changes. */
+function lowerWords(text: string, firstOnly = false): string {
+  let n = 0
+  return text.replace(/[A-Za-z0-9][\w-]*/g, (w) => {
+    if (firstOnly && n++ > 0) return w
+    return /[A-Z].*[A-Z0-9]|^[A-Z0-9]+$/.test(w) && w.length > 1 ? w : w.toLowerCase()
+  })
+}
+
 export function knownShares(state: WorldState): Record<string, number> {
   const sim = state.sim
   const shares: Record<string, number> = {}
@@ -148,7 +158,7 @@ function completeTech(state: WorldState, e: WorldEntity, n: NationSim, t: TechNo
       state,
       turn,
       first ? `${e.name} Achieves World First: ${t.name}` : `${e.name} Masters ${t.name}`,
-      `${first ? `In a world first, ${e.name}` : `${e.name}`} has developed ${t.name.toLowerCase()}: ${t.description[0].toLowerCase()}${t.description.slice(1)}${first ? '' : ` It is the ${ordinal(holders)} country to do so.`}`,
+      `${first ? `In a world first, ${e.name}` : `${e.name}`} has developed ${lowerWords(t.name)}: ${lowerWords(t.description, true)}${first ? '' : ` It is the ${ordinal(holders)} country to do so.`}`,
       [e.id],
       { category: 'economy', importance: first && t.tier >= 3 ? 'major' : first || t.tier >= 4 ? 'medium' : 'minor', historyCategory: 'technology', causes: [`Research budget of ${n.tech.budgetPctGdp.toFixed(1)}% of GDP`], consequences: effectSummary(t) },
     )

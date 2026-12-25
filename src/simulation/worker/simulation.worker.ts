@@ -8,6 +8,7 @@ import { daysToTicks, isGameOver, LEGACY_START_YEAR, setActiveCalendarStartYear 
 import { toggleFollowStory } from '../modules/story'
 import { executePlayerOrder } from '../playerOrders'
 import type { WorkerRequest, WorkerResponse } from './protocol'
+import { printEdition } from '../sim/newspaper'
 
 let state: WorldState | null = null
 
@@ -36,9 +37,11 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       case 'END_TURN': {
         if (!state) throw new Error('No active game')
         if (isGameOver(state.turn)) throw new Error('The game has ended')
+        const fromTurn = state.turn
         state = advanceTurns(state, daysToTicks(msg.days))
         state = produce(state, (draft) => {
           draft.turnsPlayed = (draft.turnsPlayed ?? 0) + 1
+          printEdition(draft, fromTurn)
         })
         post({ type: 'STATE', state, requestId: msg.requestId })
         break

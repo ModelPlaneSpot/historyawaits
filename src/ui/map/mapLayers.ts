@@ -1,0 +1,111 @@
+import type { WorldState } from '@/domain/schemas'
+import { transportIndex } from '@/simulation/sim/infra'
+
+/**
+ * Data layers for the world map (spec part 15). Each colours every country
+ * by one measure from the simulation. Magnitudes use one blue ramp, dark
+ * (low) to light (high), so the low end still stands off the dark ocean.
+ * Relations use a red-grey-blue diverging ramp around neutral. Crises use
+ * an orange ramp by escalation. The ramp poles were checked for contrast
+ * and colour-blind separation against the map's ocean (#0c1418).
+ */
+export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'crises'
+
+export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: string }[] = [
+  { id: 'political', label: 'Political', low: '', high: '' },
+  { id: 'economy', label: 'Economy (GDP per person)', low: 'Poorer', high: 'Richer' },
+  { id: 'military', label: 'Military strength', low: 'Weaker', high: 'Stronger' },
+  { id: 'stability', label: 'Stability', low: 'Unstable', high: 'Stable' },
+  { id: 'relations', label: 'Relations with you', low: 'Hostile', high: 'Friendly' },
+  { id: 'trade', label: 'Trade (share of GDP)', low: 'Closed', high: 'Open' },
+  { id: 'infrastructure', label: 'Infrastructure', low: 'Poor', high: 'Advanced' },
+  { id: 'technology', label: 'Technology', low: 'Fewer', high: 'More' },
+  { id: 'population', label: 'Population', low: 'Smaller', high: 'Larger' },
+  { id: 'crises', label: 'Crises', low: 'Tension', high: 'Breaking point' },
+]
+
+const SEQ = ['#1757ac', '#cce3fd']
+const DIV = ['#eb6263', '#383838', '#519ced']
+const CRISIS = ['#6b3418', '#f0905a']
+export const NO_DATA = '#262c33'
+export const RAMPS: Record<'seq' | 'div' | 'crisis', string[]> = { seq: SEQ, div: DIV, crisis: CRISIS }
+
+function hex(c: string): [number, number, number] {
+  return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]
+}
+function mix(a: string, b: string, t: number): string {
+  const x = hex(a)
+  const y = hex(b)
+  const c = x.map((v, i) => Math.round(v + (y[i] - v) * Math.max(0, Math.min(1, t))))
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+export function rampColor(stops: string[], t: number): string {
+  if (stops.length === 2) return mix(stops[0], stops[1], t)
+  return t < 0.5 ? mix(stops[0], stops[1], t * 2) : mix(stops[1], stops[2], (t - 0.5) * 2)
+}
+
+export interface LayerData {
+  colors: Map<string, string>
+  values: Map<string, string>
+  kind: 'seq' | 'div' | 'crisis'
+}
+
+const log = (v: number) => Math.log10(Math.max(1, v))
+
+/** The colour and readable value of every country for a layer. */
+export function computeLayer(state: WorldState, layer: MapLayer): LayerData | null {
+  if (layer === 'political') return null
+  const sim = state.sim
+  const player = state.playerEntityId
+  const colors = new Map<string, string>()
+  const values = new Map<string, string>()
+  const ents = Object.values(state.entities)
+  if (layer === 'relations') {
+    for (const e of ents) {
+      if (e.id === player) { colors.set(e.id, '#efefef'); values.set(e.id, 'You'); continue }
+      const op = state.entities[player]?.relations.find((r) => r.otherEntityId === e.id)?.opinion ?? 0
+      colors.set(e.id, rampColor(DIV, (op + 100) / 200))
+      values.set(e.id, `Opinion ${op > 0 ? '+' : ''}${Math.round(op)}`)
+    }
+    return { colors, values, kind: 'div' }
+  }
+  if (layer === 'crises') {
+    const esc = new Map<string, { e: number; title: string }>()
+    for (const c of Object.values(sim?.crises ?? {})) {
+      if (c.status !== 'active') continue
+      for (const p of c.partyIds) if ((esc.get(p)?.e ?? -1) < c.escalation) esc.set(p, { e: c.escalation, title: c.title })
+    }
+    for (const e of ents) {
+      const x = esc.get(e.id)
+      colors.set(e.id, x ? rampColor(CRISIS, x.e / 100) : NO_DATA)
+      values.set(e.id, x ? `${x.title}: escalation ${Math.round(x.e)}` : 'No crisis')
+    }
+    return { colors, values, kind: 'crisis' }
+  }
+  const raw = new Map<string, { v: number; label: string }>()
+  for (const e of ents) {
+    const n = sim?.nations[e.id]
+    let v: number | null = null
+    let label = ''
+    switch (layer) {
+      case 'economy': v = log(e.economy.gdpPerCapitaUsd); label = `$${Math.round(e.economy.gdpPerCapitaUsd).toLocaleString()} per person`; break
+      case 'military': { const q = e.military.equipment; v = log(e.military.personnelActive + q.tanks * 20 + q.artillery * 10 + q.aircraft * 120 + q.ships * 400); label = `${e.military.personnelActive.toLocaleString()} troops`; break }
+      case 'stability': v = e.government.stability; label = `Stability ${Math.round(v)}`; break
+      case 'trade': if (n) { const t = n.trade; v = Math.min(200, ((t.importsUsd + t.exportsUsd) / Math.max(1, e.economy.gdpUsd)) * 100); label = `Trade ${Math.round(v)}% of GDP` } break
+      case 'infrastructure': if (n) { v = transportIndex(n.infra); label = `Transport index ${v.toFixed(1)}` } break
+      case 'technology': if (n) { v = n.tech.done.length; label = `${v} technologies` } break
+      case 'population': v = log(e.population.total); label = `${(e.population.total / 1e6).toFixed(1)} million people`; break
+    }
+    if (v != null && Number.isFinite(v)) raw.set(e.id, { v, label })
+  }
+  // Scale between the 5th and 95th percentile, so outliers don't wash out the rest.
+  const sorted = [...raw.values()].map((x) => x.v).sort((a, b) => a - b)
+  const lo = sorted[Math.floor(sorted.length * 0.05)] ?? 0
+  const hi = sorted[Math.floor(sorted.length * 0.95)] ?? 1
+  for (const e of ents) {
+    const x = raw.get(e.id)
+    colors.set(e.id, x ? rampColor(SEQ, (x.v - lo) / Math.max(1e-9, hi - lo)) : NO_DATA)
+    values.set(e.id, x?.label ?? 'No data')
+  }
+  return { colors, values, kind: 'seq' }
+}

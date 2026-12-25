@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { StructuredAction, StructuredPlan, WorldState, ExecutedAction } from '@/domain/schemas'
 import { workerClient } from './workerClient'
+import type { MapLayer } from '@/ui/map/mapLayers'
 import { interpretCommand } from '@/command/commandOrchestrator'
 import { confidenceTier } from '@/command/types'
 import { localAiEngine, type AiEngineStatus } from '@/ai/localAiEngine'
@@ -134,6 +135,9 @@ interface GameStore {
   /** The current automatic camera tour (actor -> target -> both), if any. */
   cameraTour: { ids: string[]; roles: Record<string, 'player' | 'target' | 'ally' | 'hostile' | 'event'> } | null
   cameraTourNonce: number
+  /** The data layer the world map is coloured by. */
+  mapLayer: MapLayer
+  setMapLayer: (layer: MapLayer) => void
   cancelCameraTour: () => void
   standingsOpen: boolean
   igptOpen: boolean
@@ -236,6 +240,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ autoAdvanceDays: days })
   },
   cameraTour: null,
+  mapLayer: 'political',
+  setMapLayer: (layer) => set({ mapLayer: layer }),
   cameraTourNonce: 0,
   cancelCameraTour: () => set({ cameraTour: null }),
   standingsOpen: false,
@@ -462,8 +468,22 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // territorial change...) pull the camera toward them automatically,
       // unless the player has turned that off.
       if (get().cameraAutoFollow) {
+        // A tour over the countries of the turn's major events (wars,
+        // crises, summits); a lone critical event gets a direct fly-to.
+        const major = res.state.news
+          .filter((n) => n.turn > prevState.turn && (n.importance === 'critical' || n.importance === 'major'))
+          .sort((a, b) => IMPORTANCE_RANK[b.importance] - IMPORTANCE_RANK[a.importance])
+        const ids: string[] = []
+        for (const n of major) {
+          const id = n.locationEntityId ?? n.entityIds[0]
+          if (id && res.state.entities[id] && !ids.includes(id)) ids.push(id)
+          if (ids.length >= 4) break
+        }
         const critical = summary.worldEvents.find((e) => e.importance === 'critical')
-        if (critical && (critical.locationEntityId || critical.locationRegionId)) {
+        if (ids.length >= 2) {
+          const roles = Object.fromEntries(ids.map((id) => [id, 'event' as const]))
+          set((s) => ({ cameraTour: { ids, roles }, cameraTourNonce: s.cameraTourNonce + 1 }))
+        } else if (critical && (critical.locationEntityId || critical.locationRegionId)) {
           get().focusOn({ entityId: critical.locationEntityId, regionId: critical.locationRegionId })
         }
       }
