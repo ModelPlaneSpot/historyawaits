@@ -22,29 +22,30 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm ci
-      - name: Evaluate fiscal calibration candidates
+      - name: Train and evaluate game AI models
         run: |
           echo '# Weekly AI evaluation' >> "$GITHUB_STEP_SUMMARY"
-          npx tsx --tsconfig tsconfig.json scripts/weekly-ai-calibration.ts --apply | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx --tsconfig tsconfig.json scripts/train-diplomatic-model.ts --promote | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx --tsconfig tsconfig.json scripts/train-command-intent.ts --promote | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Test the candidate
         run: npm test
       - name: Build the candidate
         run: npm run build
-      - name: Merge a tested calibration improvement
+      - name: Merge tested model weights
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- src/igpt/lessons.ts; then
-            echo 'No qualifying change found.' >> "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet -- src/igpt/diplomaticWeights.json src/command/intentWeights.json; then
+            echo 'No improved weights found.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           branch="weekly-ai-calibration-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- src/igpt/lessons.ts
-          git commit -m 'Propose tested fiscal AI calibration'
+          git add -- src/igpt/diplomaticWeights.json src/command/intentWeights.json
+          git commit -m 'Update trained game AI weights'
           git push origin "$branch"
-          pr=$(gh pr create --base master --head "$branch" --title 'Weekly AI calibration improvement' --body 'A fiscal lesson adjustment improved both synthetic evaluation sets and passed the full test suite and build in the weekly job.')
+          pr=$(gh pr create --base master --head "$branch" --title 'Weekly trained AI weights' --body 'Candidate model weights improved their held-out synthetic evaluations and passed the full test suite and build.')
           gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)"
           echo "Merged tested calibration: $pr" >> "$GITHUB_STEP_SUMMARY"
