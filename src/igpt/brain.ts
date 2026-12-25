@@ -8,6 +8,7 @@ import { yearsToTicks } from '@/simulation/gameDate'
 import { budgetBalancePct } from '@/simulation/modules/economy'
 import { DEFENDER_ADVANTAGE } from '@/simulation/modules/front'
 import { objectiveBias } from '@/simulation/sim/strategy'
+import { learnedDiplomaticAdjustment } from './diplomaticModel'
 
 /** A scored, explained decision IGPT would make for a country. */
 export interface IgptDecision {
@@ -68,6 +69,11 @@ export function think(index: WorldIndex, actorId: string, opts: ThinkOptions = {
     if (ob.delta !== 0) {
       score += ob.delta
       if (ob.reason) reasons.push(ob.reason)
+    }
+    if (c.targetId) {
+      const adjustment = learnedDiplomaticAdjustment(index, actorId, c.targetId, c.move)
+      score += adjustment
+      if (Math.abs(adjustment) >= 0.025) reasons.push('Learned diplomatic preference from training scenarios.')
     }
     if (opts.rng) score += (opts.rng() - 0.5) * 0.06
     return { move: c.move, actorId, targetId: c.targetId, score, reasons, summary: describe(index, self, c), action: toAction(actorId, c), candidate: c }

@@ -1,0 +1,51 @@
+name: Weekly AI evaluation
+
+on:
+  schedule:
+    - cron: '0 7 * * 5'
+      timezone: 'Asia/Jerusalem'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  evaluate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm ci
+      - name: Train and evaluate game AI models
+        run: |
+          echo '# Weekly AI evaluation' >> "$GITHUB_STEP_SUMMARY"
+          npx tsx --tsconfig tsconfig.json scripts/train-diplomatic-model.ts --promote | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx --tsconfig tsconfig.json scripts/train-command-intent.ts --promote | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test the candidate
+        run: npm test
+      - name: Build the candidate
+        run: npm run build
+      - name: Merge tested model weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/igpt/diplomaticWeights.json src/command/intentWeights.json; then
+            echo 'No improved weights found.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="weekly-ai-calibration-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- src/igpt/diplomaticWeights.json src/command/intentWeights.json
+          git commit -m 'Update trained game AI weights'
+          git push origin "$branch"
+          pr=$(gh pr create --base master --head "$branch" --title 'Weekly trained AI weights' --body 'Candidate model weights improved their held-out synthetic evaluations and passed the full test suite and build.')
+          gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)"
+          echo "Merged tested calibration: $pr" >> "$GITHUB_STEP_SUMMARY"
