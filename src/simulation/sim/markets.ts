@@ -659,7 +659,7 @@ function privatePowerInvestment(state: WorldState, e: WorldEntity, n: NationSim,
   const sanctioned = Object.values(state.sanctions).some((x) => x.targetId === e.id)
   if (atWar || e.government.stability < 30 || sanctioned) return
   const addTwh = gapTwh * 0.04
-  const greenShare = clamp((e.economy.gdpPerCapitaUsd - 5000) / 50000, 0.2, 0.75) + (n.bonuses.renewableShare ?? 0)
+  const greenShare = clamp((e.economy.gdpPerCapitaUsd - 5000) / 50000, 0.2, 0.75) + (n.bonuses.renewableShare ?? 0) + (n.bonuses.pledgeRenewable ?? 0)
   const green = clamp(greenShare, 0, 0.95)
   n.infra.solarGw = Math.round((n.infra.solarGw + (addTwh * green * 0.6) / (8.76 * 0.15)) * 10) / 10
   n.infra.windGw = Math.round((n.infra.windGw + (addTwh * green * 0.4) / (8.76 * 0.3)) * 10) / 10

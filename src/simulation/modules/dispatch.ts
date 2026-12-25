@@ -86,6 +86,11 @@ function lead(s: WorldState, a: ExecutedAction): string {
     }
     case 'annex':
       return `${C} has formally annexed ${T}, ${pick(a.id, ['raising its flag over the territory', 'bringing the territory under its administration', 'declaring the territory part of the state'])}.`
+    case 'join_organization':
+    case 'leave_organization':
+    case 'found_organization':
+    case 'organize_conference':
+      return a.message
     case 'propose_peace':
       return `The guns have fallen silent between ${C} and ${T} after both sides agreed to end the war.`
     case 'sanction':
@@ -227,6 +232,15 @@ function fallbackHeadline(s: WorldState, a: ExecutedAction): string {
       return `${A} Annexes ${T}`
     case 'propose_peace':
       return `${A} and ${T} End Their War`
+    // The organization and conference modules report these themselves:
+    // reuse the headline of their article.
+    case 'join_organization':
+    case 'leave_organization':
+    case 'found_organization':
+    case 'organize_conference': {
+      for (let i = s.news.length - 1; i >= 0 && s.news[i].turn === s.turn; i--) if (s.news[i].entityIds.includes(a.actorId)) return s.news[i].headline
+      return `${A}: ${a.message.replace(/\.$/, '')}`
+    }
     default:
       return `${A}: ${a.message.replace(/\.$/, '')}`
   }

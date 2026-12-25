@@ -3610,3 +3610,17 @@ h4.dispatch-headline {
 .hub-tech-detail .hub-btn {
   justify-self: start;
 }
+
+/* Diplomacy tab */
+.hub-orgs tr.on td { background: rgba(232, 185, 90, 0.08); }
+.hub-org-detail { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border, #2a3442); border-radius: 8px; display: grid; gap: 6px; }
+.hub-members { display: flex; flex-wrap: wrap; gap: 4px; }
+.hub-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; border: 1px solid var(--border, #2a3442); background: transparent; color: inherit; cursor: pointer; }
+.hub-chip:hover { border-color: #e8b95a; }
+.hub-actions { flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hub-conf { border-top: 1px solid var(--border, #2a3442); padding: 6px 0; }
+.hub-conf summary { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+.hub-conf summary::-webkit-details-marker { display: none; }
+.hub-conf[open] { display: grid; gap: 4px; }
+.hub-good { color: #7fc98f; }
+.hub-bad { color: #d9826f; }

@@ -9,6 +9,7 @@ import './markets'
 import './people'
 import './strategy'
 import './research'
+import './organizations'
 
 /** Ticks per simulated month (30 days). */
 export const MONTH_TICKS = 10

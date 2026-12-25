@@ -20,6 +20,8 @@ import { updatePrograms } from '../sim/budget'
 import { advancePeople } from '../sim/people'
 import { advancePolitics } from '../sim/politics'
 import { advanceStrategy } from '../sim/strategy'
+import { advanceOrganizations } from '../sim/organizations'
+import { advanceConferences } from '../sim/conferences'
 import { advanceResearch } from '../sim/research'
 import { advanceSpace } from '../sim/space'
 import { advanceInfra } from '../sim/infra'
@@ -96,6 +98,10 @@ export const STAGES: Stage[] = [
   } },
   { id: 'diplomacy', label: 'Diplomatic relationships', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceDiplomacy(s, e)
+  } },
+  { id: 'organizations', label: 'International organizations and conferences', cadence: 'month', run: (s, c) => {
+    advanceOrganizations(s, c.turn, c.rng)
+    advanceConferences(s, c.turn, c.rng)
   } },
   { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },

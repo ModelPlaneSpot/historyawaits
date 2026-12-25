@@ -1,6 +1,7 @@
 import type { StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
 import { TECH_BY_ID } from '@/simulation/sim/techTree'
 import { MISSION_BY_ID } from '@/simulation/sim/space'
+import { CONFERENCE_LABEL } from '@/simulation/sim/conferences'
 
 function nameOf(worldState: WorldState, id: string | null): string {
   if (!id) return 'an unspecified target'
@@ -57,6 +58,14 @@ const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> =
   set_research_budget: (a) => (a.percent != null ? `Set research spending to ${a.percent}% of GDP` : `${a.note === 'halve' ? 'Halve' : 'Double'} research spending`),
   found_space_agency: (a) => (a.note ? `Found a space agency: ${a.note}` : 'Found a national space agency'),
   set_space_budget: (a) => (a.percent != null ? `Set the space budget to ${a.percent}% of GDP` : `${a.note === 'halve' ? 'Halve' : 'Double'} the space budget`),
+  join_organization: (a, ws) => `Apply to join ${ws.sim?.orgs[a.note ?? '']?.name ?? a.note ?? 'an organization'}`,
+  leave_organization: (a, ws) => `Leave ${ws.sim?.orgs[a.note ?? '']?.name ?? a.note ?? 'an organization'}`,
+  found_organization: (a) => `Found a new organization: ${a.note ?? ''}`,
+  organize_conference: (a, ws) => {
+    const [kind, ids] = (a.note ?? '').split('|')
+    const who = (ids ?? '').split(',').filter((x) => ws.entities[x]).map((x) => ws.entities[x].name)
+    return `Host a ${kind && kind in CONFERENCE_LABEL ? CONFERENCE_LABEL[kind as keyof typeof CONFERENCE_LABEL].toLowerCase() : 'conference'}${who.length ? ` with ${who.slice(0, 5).join(', ')}${who.length > 5 ? ' and others' : ''}` : ''}`
+  },
   launch_space_mission: (a) => `Launch: ${MISSION_BY_ID[a.note ?? '']?.name.toLowerCase() ?? 'a space mission'}`,
   constitutional_reform: (a) => (/restore/.test(a.note ?? '') ? 'Restore term limits' : 'Abolish term limits'),
   set_tariff: (a, ws) => (a.target ? `${a.percent ? `Impose a ${a.percent}% tariff on` : 'Remove tariffs on'} goods from ${nameOf(ws, a.target)}` : `Set the general import tariff to ${a.percent}%`),

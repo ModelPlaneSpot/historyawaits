@@ -1,6 +1,8 @@
 import type { PolicyId, ProjectType } from '@/domain/schemas'
 import { findTech } from '@/simulation/sim/techTree'
 import { findMission } from '@/simulation/sim/space'
+import { findOrg, matchOrgName } from '@/simulation/sim/organizations'
+import { conferenceKindFrom } from '@/simulation/sim/conferences'
 import { PROJECTS } from '@/simulation/modules/projects'
 import type { StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
 import type { CommandParser, ParseContext } from './types'
@@ -504,6 +506,40 @@ const RULES: Rule[] = [
       const mission = findMission(m[0])
       return mission ? ok({ action: 'launch_space_mission', note: mission.id }) : null
     },
+  },
+  // --- International organizations and conferences (sim/organizations.ts, sim/conferences.ts) ---
+  {
+    pattern: /^(?:join|apply\s+(?:to\s+join|for\s+membership\s+(?:of|in))|seek\s+(?:membership\s+(?:of|in)|to\s+join)|become\s+(?:a\s+)?(?:full\s+)?member\s+of|accede\s+to)\s+(.+)$/i,
+    build: (m, _idx, ctx) => {
+      const id = findOrg(ctx.worldState, m[1])?.id ?? matchOrgName(m[1])
+      return id ? ok({ action: 'join_organization', note: id }) : null
+    },
+  },
+  {
+    pattern: /^(?:leave|quit|exit|withdraw\s+(?:\w+\s+)?from|pull\s+(?:\w+\s+)?out\s+of|secede\s+from|end\s+(?:our\s+)?membership\s+(?:of|in))\s+(.+)$/i,
+    build: (m, _idx, ctx) => {
+      const id = findOrg(ctx.worldState, m[1])?.id ?? matchOrgName(m[1])
+      return id ? ok({ action: 'leave_organization', note: id }) : null
+    },
+  },
+  {
+    pattern: /^(?:host|hold|convene|organi[sz]e|call|arrange|stage|invite\s+(.+?)\s+to)\s+(?:a\s+|an\s+|the\s+)?(?:international\s+)?(.*?)\b(?:conference|summit|talks|negotiations|peace\s+process)\b\s*(.*)$/i,
+    build: (m, idx) => {
+      const kind = conferenceKindFrom(m[0])
+      const list = (m[1] ?? m[3] ?? '').replace(/^(?:with|between|for|inviting|including|among|on|about)\s+/i, '').replace(/\b(?:in|at)\s+\w+$/i, '')
+      const ids = list
+        .split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/)
+        .map((p) => p.replace(/^(?:the|leaders of|representatives of)\s+/i, '').trim())
+        .filter(Boolean)
+        .map((p) => resolveEntity(p, idx))
+        .filter((r) => r.id && r.confidence >= 0.8)
+        .map((r) => r.id!)
+      return ok({ action: 'organize_conference', note: `${kind}|${[...new Set(ids)].join(',')}` })
+    },
+  },
+  {
+    pattern: /^(?:found|create|establish|form|launch|set\s+up|start)\s+(?:a\s+|an\s+|the\s+|our\s+)?(?:new\s+)?(.*?\b(?:organi[sz]ation|union|bloc|council|league|community|pact|development\s+bank|forum|association|free[- ]trade\s+(?:area|zone|bloc)|common\s+market|alliance\s+(?:called|named))\b.*)$/i,
+    build: (m) => (/^(?:military\s+|defen[cs]e\s+)?(?:alliance|coalition)\s+with/i.test(m[1]) ? null : ok({ action: 'found_organization', note: m[1].trim() })),
   },
   {
     pattern: /reshuffle\s+(?:the\s+|my\s+|our\s+)?(?:cabinet|government)/i,
@@ -1369,7 +1405,7 @@ function describeNegated(clause: string, index: ResolverIndex, ctx: ParseContext
 // Compound-command clause splitting.
 // ---------------------------------------------------------------------------
 const LEAD_VERBS =
-  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|found|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
+  'advance|push|march|storm|commission|order|introduce|implement|enact|adopt|repeal|abolish|invest|recall|expel|invest|lend|loan|borrow|nationali[sz]e|privati[sz]e|impose|embargo|stockpile|tap|reshuffle|appoint|fire|dismiss|sack|abolish|conduct|request|introduce|declare|invade|attack|launch|begin|prepar\\w*|propose|make|seek|negotiate|start|stop|cease|end the war|mobilize|call up|recruit|demobilize|grow|expand|build|annex|capture|seize|withdraw|return|give back|hand back|get|pull|cede|grant|release|liberate|sign|form|break|recognize|improve relations|lift sanctions|sanction|impose sanctions|shut down|ban|restrict|cut off|send|want|need|set|increase|raise|hike|reduce|decrease|lower|cut|double|triple|spend|establish|move|reposition|redeploy|deploy|put|research|found|join|apply to join|leave|quit|host|convene|organi[sz]e|hold|invite|dissolve|disband|call an election|hold an election|call a snap election|fix|improve|strengthen|boost|gear up'
 const CLAUSE_SPLIT = new RegExp(
   `\\s*(?:,\\s*)?(?:and then|and|then)\\s+(?=(?:${LEAD_VERBS})\\b)` +
     `|,\\s+(?=(?:${LEAD_VERBS})\\b)` +

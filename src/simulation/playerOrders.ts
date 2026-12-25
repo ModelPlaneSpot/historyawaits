@@ -38,7 +38,7 @@ export function executePlayerOrder(state: WorldState, plan: StructuredPlan, labe
     }
     // Wars, annexations and peace are already in the news (from the war and
     // territory modules): give that article the full dispatch as its body.
-    else if (main && ['declare_war', 'annex', 'propose_peace'].includes(main.action)) {
+    else if (main && ['declare_war', 'annex', 'propose_peace', 'join_organization', 'leave_organization', 'found_organization', 'organize_conference'].includes(main.action)) {
       for (let i = newsBefore - 1; i >= 0 && draft.news[i].turn === turn; i--) {
         const n = draft.news[i]
         if (n.entityIds.includes(main.actorId)) {
