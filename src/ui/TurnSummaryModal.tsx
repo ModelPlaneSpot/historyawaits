@@ -45,7 +45,8 @@ export function TurnSummaryModal() {
 
         <section className="turn-summary-section">
           <h4>World Events ({summary.worldEvents.length})</h4>
-          {summary.worldEvents.length === 0 && <div className="turn-summary-empty">A quiet turn around the world.</div>}
+          {summary.worldEvents.length === 0 && <div className="turn-summary-empty">{summary.hiddenEvents ? 'Nothing you asked to be told about.' : 'A quiet turn around the world.'}</div>}
+          {!!summary.hiddenEvents && <div className="turn-summary-empty">{summary.hiddenEvents} more left out by your notification settings; the timeline has them all.</div>}
           <ul className="turn-summary-list turn-summary-events">
             {summary.worldEvents.map((e) => {
               const clickable = !!(e.locationEntityId || e.locationRegionId)

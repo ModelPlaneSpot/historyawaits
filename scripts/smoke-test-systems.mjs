@@ -1,0 +1,70 @@
+// Browser check of the cabinet, plans, what-if, regions, climate, work, investment, documentary and data pages.
+//   node scripts/smoke-test-systems.mjs [baseUrl]
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+const BASE = process.argv[2] ?? 'http://localhost:5173'
+let failures = 0
+const check = (ok, msg) => { console.log(`${ok ? '[ok]' : '[FAIL]'} ${msg}`); if (!ok) failures++ }
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
+const errors = []
+page.on('pageerror', (e) => errors.push(String(e)))
+await page.goto(`${BASE}/play`)
+await page.waitForSelector('text=HISTORY AWAITS')
+await page.dblclick('.entity-picker-row:has-text("Spain")')
+await page.waitForSelector('.top-bar')
+const idle = () => page.waitForFunction(() => !window.__gameStore.getState().busy, null, { timeout: 60000 })
+const nation = () => page.evaluate(() => window.__gameStore.getState().worldState.sim.nations.ESP)
+const open = (t) => page.evaluate((x) => window.__gameStore.getState().openHub(x), t)
+await idle()
+// A quarter passes, with the news settings asking for major news only.
+await open('data')
+await page.selectOption('label:has-text("Report news that is") select', 'major')
+await page.evaluate(() => window.__gameStore.getState().setTurnLengthDays(90))
+await page.evaluate(() => { const s = window.__gameStore.getState(); s.closeHub(); return s.endTurn() })
+await idle()
+const told = await page.evaluate(() => window.__gameStore.getState().turnSummary)
+check(told.worldEvents.every((n) => ['major', 'critical'].includes(n.importance)) && told.hiddenEvents > 0, `the turn report keeps to major news (${told.hiddenEvents} left out)`)
+await page.evaluate(() => window.__gameStore.getState().dismissTurnSummary())
+
+for (const [tab, wait] of [['planning', 'National plan'], ['work', 'Workers'], ['climate', 'Largest emitters'], ['investment', 'National wealth fund'], ['regions', 'Regions'], ['documentary', null], ['data', 'Notifications']]) {
+  await open(tab)
+  await page.waitForSelector(wait ? `.hub-card-title:has-text("${wait}")` : '.hub-film')
+  check(!/NaN|undefined|Infinity/.test(await page.locator('.hub-sys').innerText()), `${tab}: no broken numbers`)
+  const over = await page.evaluate(() => { const m = document.querySelector('.hub-main'); return m.scrollWidth - m.clientWidth })
+  check(over <= 1, `${tab}: nothing overflows sideways (${over}px)`)
+  await page.screenshot({ path: `test-results/${tab}-tab.png` })
+}
+// What if: compare an order with doing nothing; the game itself must not move.
+await open('planning')
+const turn = await page.evaluate(() => window.__gameStore.getState().worldState.turn)
+await page.fill('.hub-whatif', 'raise VAT by 3 percent')
+await page.selectOption('label:has-text("Years") select', '1')
+await page.click('button:has-text("Compare")')
+await page.waitForSelector('th:has-text("Difference")', { timeout: 120000 }).then(() => check(true, 'the what-if comparison finishes'), async () => check(false, `the what-if comparison finishes: ${await page.locator('.hub-alert').allInnerTexts()}`))
+check(/\+/.test(await page.locator('tr:has(td:text("Budget balance")) td').last().innerText()), 'a higher VAT improves the budget')
+check(turn === (await page.evaluate(() => window.__gameStore.getState().worldState.turn)), 'the game did not move')
+await page.locator('.hub-card:has-text("What if?")').scrollIntoViewIfNeeded()
+await page.screenshot({ path: 'test-results/whatif.png' })
+await page.click('button:has-text("Start the plan")')
+await page.waitForFunction(() => window.__gameStore.getState().worldState.sim.nations.ESP.plans?.length > 0, null, { timeout: 20000 }).then(() => check(true, 'the plan button starts a plan'), () => check(false, 'the plan button starts a plan'))
+await idle()
+await open('regions')
+await page.locator('.hub-objective:has-text("Catalonia") button:has-text("Referendum")').click()
+await page.waitForFunction(() => window.__gameStore.getState().worldState.sim.movements.some((m) => m.name === 'Catalonia' && m.referendumTurn != null), null, { timeout: 20000 }).then(() => check(true, 'the referendum button calls a vote'), () => check(false, 'the referendum button calls a vote'))
+await idle()
+check((await nation()).plans[0].status === 'active', 'the plan keeps running')
+await open('documentary')
+await page.click('button:has-text("Play the documentary")')
+await page.waitForTimeout(5000)
+check((await page.locator('.hub-film-events li').count()) > 0, 'the documentary plays')
+await open('data')
+const [file] = await Promise.all([page.waitForEvent('download'), page.locator('button:has-text("Download spreadsheet")').first().click()])
+check(fs.readFileSync(await file.path(), 'utf8').split('\r\n').length > 190, `exported ${file.suggestedFilename()}`)
+await page.selectOption('select[aria-label="Page"]', 'climate')
+await page.click('button:has-text("Save view")')
+await page.reload()
+check(await page.evaluate(() => JSON.parse(localStorage.getItem('historyawaits.preferences')).views.length === 1 && JSON.parse(localStorage.getItem('historyawaits.preferences')).minImportance === 'major'), 'views and settings survive a reload')
+check(errors.length === 0, `no page errors ${errors.join(' | ').slice(0, 300)}`)
+await browser.close()
+process.exit(failures ? 1 : 0)

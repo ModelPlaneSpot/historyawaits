@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { produce } from 'immer'
 import { fallbackParser } from './fallbackParser'
 import { createNewGame } from '@/simulation/newGame'
+import { advanceTurns } from '@/simulation/engine/turnEngine'
 import { validateAndApply, validateAndApplyPlan } from '@/simulation/validators/actionValidator'
 import type { ParseContext } from './types'
 
@@ -143,24 +144,26 @@ describe('actionValidator end-to-end via fallback parser', () => {
     expect(result.message).not.toContain('Palestinian Authority')
   })
 
-  it('takes Gaza governorate by governorate, then annexes it and dissolves Hamas, without touching the West Bank', async () => {
+  it('takes Gaza governorate by governorate, then dissolves Hamas, without touching the West Bank', async () => {
     const state = createNewGame('ISR')
     let s = validateAndApplyPlan(state, (await fallbackParser.parse('declare war on Gaza', ctx(state, 'ISR'))).plan!, 0).state
-    // Advance in stages: one governorate per phase.
-    const held = () => s.entities.GAZ.territoryRegionIds.length
-    for (let i = 0; i < 6 && held() > 1; i++) {
-      s = validateAndApplyPlan(s, (await fallbackParser.parse('advance into gaza', ctx(s, 'ISR'))).plan!, s.turn).state
-      s = { ...s, turn: s.turn + 6 }
+    const warId = Object.values(s.wars).find((w) => w.active && w.defenderIds.includes('GAZ'))!.id
+    const held = () => state.entities.GAZ.territoryRegionIds.filter((id) => s.regions[id].controllerId === 'ISR').length
+    let most = 0
+    for (let i = 0; i < 40 && s.wars[warId].active; i++) {
+      const before = held()
+      s = validateAndApplyPlan(s, (await fallbackParser.parse('keep advancing into gaza with 80% of our troops', ctx(s, 'ISR'))).plan!, s.turn).state
+      s = advanceTurns(s, 5, () => 0.3)
+      if (s.wars[warId].active) most = Math.max(most, held() - before) // a surrender hands over the rest at once
     }
-    expect(held()).toBeLessThanOrEqual(2)
-    const parsed = await fallbackParser.parse('Annex Gaza and dissolve Hamas', ctx(s, 'ISR'))
-    const result = validateAndApplyPlan(s, parsed.plan!, s.turn)
+    expect(s.wars[warId].active).toBe(false)
+    expect(most, 'at most two governorates fall in a fortnight').toBeLessThanOrEqual(2)
+    for (const id of state.entities.GAZ.territoryRegionIds) expect(s.regions[id].controllerId).toBe('ISR')
+    const result = validateAndApplyPlan(s, (await fallbackParser.parse('dissolve Hamas', ctx(s, 'ISR'))).plan!, s.turn)
     expect(result.ok).toBe(true)
-    for (const id of state.entities.GAZ.territoryRegionIds) expect(result.state.regions[id].controllerId).toBe('ISR')
     expect(result.state.organizations['ORG-HAMAS'].active).toBe(false)
     expect(result.state.regions['PSE-WBK'].controllerId).toBe('PSE')
     expect(Object.values(result.state.wars).some((w) => w.active && [...w.attackerIds, ...w.defenderIds].includes('PSE'))).toBe(false)
-    // Original state untouched.
     expect(state.regions['GAZ-CITY'].controllerId).toBe('GAZ')
   })
 
@@ -185,7 +188,7 @@ describe('actionValidator end-to-end via fallback parser', () => {
     expect(result.ok).toBe(false)
   })
 
-  it('allows annexing a region after winning a war', () => {
+  it('during a war, annexing a region makes it the objective of an offensive', () => {
     let state = createNewGame('USA')
     state = produce(state, (draft) => {
       draft.wars['WAR-1'] = {
@@ -209,8 +212,9 @@ describe('actionValidator end-to-end via fallback parser', () => {
       { actor: 'USA', action: 'annex', target: canadaRegion, organization: null, treatyType: null, quantity: null, unit: null, percent: null, note: null },
       2,
     )
+    // During a war a region is taken by fighting for it: it becomes the objective.
     expect(result.ok).toBe(true)
-    expect(result.state!.regions[canadaRegion].controllerId).toBe('USA')
+    expect(result.state!.wars['WAR-1'].offensive!.objectiveRegionIds).toContain(canadaRegion)
   })
 
   it('a compound plan continues past a failing step and reports partial success', () => {

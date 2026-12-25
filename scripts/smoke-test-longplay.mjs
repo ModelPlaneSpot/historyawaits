@@ -26,7 +26,8 @@ const newsText = await page.textContent('.side-panel')
 const newsMatches = (newsText.match(/T\d+/g) ?? []).length
 console.log(`News panel shows ${newsMatches} dated entries after ${TURNS} turns`)
 
-const gdp = await page.textContent('.stat-row:has-text("GDP") span:last-child')
+const gdp = await page.evaluate(() => { const s = window.__gameStore.getState().worldState; return s.entities[s.playerEntityId].economy.gdpUsd })
+if (!(gdp > 0)) errors.push(`GDP is ${gdp}`)
 console.log('Player GDP after long play:', gdp)
 
 console.log('CONSOLE ERRORS:', errors.length === 0 ? 'none' : JSON.stringify(errors, null, 2))

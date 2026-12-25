@@ -38,13 +38,16 @@ async function play(country, orders) {
 
 const isr = await play('Israel', ['attack hamas'])
 const gazaHeld = ['GAZ-NORTH', 'GAZ-CITY', 'GAZ-DEIR', 'GAZ-KHAN', 'GAZ-RAFAH'].filter((id) => isr.ws.regions[id].controllerId === 'ISR').length
-check(gazaHeld >= 1 && gazaHeld < 5, `"attack hamas" is war on Gaza, taken governorate by governorate (${gazaHeld} of 5 after the first push): ${isr.last.slice(0, 120)}`)
+const gazaWar = Object.values(isr.ws.wars).find((w) => w.active && w.defenderIds.includes('GAZ'))
+const gazaAssault = Object.values(gazaWar?.front?.progress ?? {}).some((p) => p.by === 'ISR' && p.pct > 0)
+check(!!gazaWar && gazaHeld < 5 && (gazaHeld >= 1 || gazaAssault), `"attack hamas" is war on Gaza, fought governorate by governorate (${gazaHeld} of 5 held, assault under way: ${gazaAssault}): ${isr.last.slice(0, 160)}`)
 check(isr.ws.regions['PSE-WBK'].controllerId === 'PSE' && !Object.values(isr.ws.wars).some((w) => w.active && [...w.attackerIds, ...w.defenderIds].includes('PSE')), 'the Palestinian Authority (West Bank) is a separate territory, untouched and not at war')
 
 const deu = await play('Germany', ['advance into austria', 'push deeper into austria', 'advance into austria'])
 const war = Object.values(deu.ws.wars).find((w) => w.defenderIds.includes('AUT'))
-const held = war.contestedRegionIds.filter((id) => deu.ws.regions[id].controllerId === 'DEU').length
-check(held >= 3 && war.active, `three vague "advance into Austria" orders: Germany holds ${held} of ${war.contestedRegionIds.length} regions, in stages`)
+const held = Object.values(deu.ws.regions).filter((r) => r.countryId === 'AUT' && r.controllerId === 'DEU').length
+const assaults = Object.values(war.front?.progress ?? {}).filter((p) => p.by === 'DEU').length
+check(war.active && held + assaults >= 2 && held < 9, `three vague "advance into Austria" orders: Germany holds ${held} Austrian regions and is attacking ${assaults} more, in stages`)
 check(errors.length === 0, `page errors: ${errors.length ? errors.join(' | ') : 'none'}`)
 await browser.close()
 process.exit(failed ? 1 : 0)

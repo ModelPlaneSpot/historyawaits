@@ -27,6 +27,21 @@ import { advanceCrises } from '../sim/crises'
 import { advanceResearch } from '../sim/research'
 import { advanceSpace } from '../sim/space'
 import { advanceInfra } from '../sim/infra'
+import { advanceFinance } from '../sim/finance'
+import { advanceSociety } from '../sim/society'
+import { advanceCompanies } from '../sim/companies'
+import { advanceInvestment } from '../sim/investment'
+import { advanceLending } from '../sim/lending'
+import { advanceFunds } from '../sim/funds'
+import { advanceLobbying } from '../sim/lobbying'
+import { advanceRegions } from '../sim/regions'
+import { advanceCulture } from '../sim/culture'
+import { advancePlans } from '../sim/plans'
+import { advanceLabor } from '../sim/labor'
+import { advanceEpidemics } from '../sim/epidemics'
+import { advanceClimate } from '../sim/climate'
+import { advanceLaws } from '../sim/laws'
+import { enactBill } from '../validators/actionValidator'
 
 /**
  * The turn processor. One tick is 3 in-game days; every tick processes the
@@ -74,6 +89,16 @@ export const STAGES: Stage[] = [
     advanceInfra(s)
   } },
   { id: 'markets', label: 'Production, global markets and international trade', cadence: 'month', run: (s, c) => advanceMarkets(s, c.turn, c.atWarIds) },
+  { id: 'climate', label: 'Emissions, warming, air and water', cadence: 'month', run: (s, c) => advanceClimate(s, c.turn, c.rng) },
+  { id: 'finance', label: 'Central banks, currencies, public debt and banks', cadence: 'month', run: (s, c) => advanceFinance(s, c.turn, c.rng) },
+  { id: 'investment', label: 'Foreign investment and capital flows', cadence: 'month', run: (s, c) => advanceInvestment(s, c.turn) },
+  { id: 'lending', label: 'IMF programmes and World Bank loans', cadence: 'month', run: (s, c) => advanceLending(s, c.turn) },
+  { id: 'funds', label: 'Wealth funds, development banks and economic zones', cadence: 'month', run: (s, c) => advanceFunds(s, c.turn) },
+  { id: 'companies', label: 'Companies and stock exchanges', cadence: 'month', run: (s, c) => advanceCompanies(s, c.turn, c.rng) },
+  { id: 'lobbying', label: 'Lobbying, company scandals and industrial clusters', cadence: 'month', run: (s, c) => advanceLobbying(s, c.turn, c.rng) },
+  { id: 'society', label: 'Births, deaths, migration and living conditions', cadence: 'month', run: (s, c) => advanceSociety(s, c.turn, c.atWarIds) },
+  { id: 'labor', label: 'Wages, unions and strikes', cadence: 'month', run: (s, c) => advanceLabor(s, c.turn, c.rng) },
+  { id: 'epidemics', label: 'Epidemics', cadence: 'tick', run: (s, c) => advanceEpidemics(s, c.turn, c.monthEnd, c.rng) },
   { id: 'population', label: 'Population and demographics', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) {
       const n = nationOf(s, e.id)
@@ -98,6 +123,9 @@ export const STAGES: Stage[] = [
     advancePeople(s, c.turn, c.rng)
     advancePolitics(s, c.turn, c.rng)
   } },
+  { id: 'regions', label: 'Regions, separatism and referendums', cadence: 'month', run: (s, c) => advanceRegions(s, c.turn, c.rng) },
+  { id: 'culture', label: 'Tourism, religion, language and influence abroad', cadence: 'month', run: (s, c) => advanceCulture(s, c.turn, c.atWarIds) },
+  { id: 'plans', label: 'National plans', cadence: 'month', run: (s, c) => advancePlans(s, c.turn, c.rng) },
   { id: 'diplomacy', label: 'Diplomatic relationships', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceDiplomacy(s, e)
   } },
@@ -119,6 +147,8 @@ export const STAGES: Stage[] = [
     if (!s.news.some((n) => n.turn === c.turn)) forceWorldEvent(s, c.turn, c.rng)
   } },
   { id: 'rankings', label: 'Global rankings snapshot', cadence: 'month', run: (s) => takeSnapshot(s) },
+  // Last: carrying out a law replaces parts of the state.
+  { id: 'laws', label: 'Votes in parliament', cadence: 'tick', run: (s, c) => advanceLaws(s, c.turn, enactBill) },
 ]
 
 /** Inserts a stage before another (by id); used by systems added later. */
@@ -126,35 +156,47 @@ export function stageIndex(id: string): number {
   return STAGES.findIndex((s) => s.id === id)
 }
 
+/** Advances `draft` (an immer draft, or a private plain copy) by one tick, in place. */
+function runTick(draft: WorldState, rng: () => number): void {
+  ensureSim(draft)
+  const nextTurn = draft.turn + 1
+  const atWarIds = new Set(
+    Object.values(draft.wars)
+      .filter((w) => w.active)
+      .flatMap((w) => [...w.attackerIds, ...w.defenderIds]),
+  )
+  // A country with no territory left (a defeated rebel state, an annexed
+  // nation) has nothing to govern; keep it for history, skip simulating.
+  const active = Object.values(draft.entities).filter((e) => e.territoryRegionIds.length > 0 || e.isPlayerControlled)
+  const sim = draft.sim!
+  const monthEnd = nextTurn - sim.lastMonthTurn >= MONTH_TICKS
+  const ctx: TickContext = { turn: nextTurn, rng, atWarIds, monthEnd, active }
+  for (const stage of STAGES) {
+    if (stage.cadence === 'month' && !monthEnd) continue
+    stage.run(draft, ctx)
+  }
+  // Read again: a law carried out this tick may have replaced draft.sim.
+  if (monthEnd) draft.sim!.lastMonthTurn = nextTurn
+  draft.turn = nextTurn
+}
+
 export function advanceTurn(state: WorldState, rng: () => number = Math.random): WorldState {
-  return produce(state, (draft) => {
-    ensureSim(draft)
-    const nextTurn = draft.turn + 1
-    const atWarIds = new Set(
-      Object.values(draft.wars)
-        .filter((w) => w.active)
-        .flatMap((w) => [...w.attackerIds, ...w.defenderIds]),
-    )
-    // A country with no territory left (a defeated rebel state, an annexed
-    // nation) has nothing to govern; keep it for history, skip simulating.
-    const active = Object.values(draft.entities).filter((e) => e.territoryRegionIds.length > 0 || e.isPlayerControlled)
-    const sim = draft.sim!
-    const monthEnd = nextTurn - sim.lastMonthTurn >= MONTH_TICKS
-    const ctx: TickContext = { turn: nextTurn, rng, atWarIds, monthEnd, active }
-    for (const stage of STAGES) {
-      if (stage.cadence === 'month' && !monthEnd) continue
-      stage.run(draft, ctx)
-    }
-    if (monthEnd) sim.lastMonthTurn = nextTurn
-    draft.turn = nextTurn
-  })
+  return produce(state, (draft) => runTick(draft, rng))
 }
 
 /** Advances `count` ticks (a multi-day player turn), stopping at the end of
  *  the campaign (100 years after its start; see gameDate.ts). Every AI country acts on every tick, after
- *  the player's commands for the turn have already been applied. */
+ *  the player's commands for the turn have already been applied.
+ *
+ *  Several ticks run on one private deep copy of the state instead of an
+ *  immer draft each: tracking every read and write through proxies cost more
+ *  than the simulation itself. The input is still never mutated, and the
+ *  result is identical (turnEngine.test.ts compares the two). */
 export function advanceTurns(state: WorldState, count: number, rng: () => number = Math.random): WorldState {
-  let next = state
-  for (let i = 0; i < count && next.turn < finalTick(); i++) next = advanceTurn(next, rng)
+  if (count <= 0 || state.turn >= finalTick()) return state
+  // JSON, not structuredClone: the state is plain save data, and this also
+  // separates any object referenced from two places, as a save and load does.
+  const next = JSON.parse(JSON.stringify(state)) as WorldState
+  for (let i = 0; i < count && next.turn < finalTick(); i++) runTick(next, rng)
   return next
 }

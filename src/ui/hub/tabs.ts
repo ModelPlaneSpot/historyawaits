@@ -1,0 +1,37 @@
+import type { HubTab } from '@/state/gameStore'
+
+/** The pages of the World window, in groups. */
+export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hint: string }[] }[] = [
+  { title: 'Your desk', tabs: [
+    { id: 'planning', label: 'Cabinet & Plans', hint: 'Advice from your ministers, national plans, and what-if futures' },
+    { id: 'newspaper', label: 'Newspaper', hint: "This turn's edition, written from what actually happened" },
+    { id: 'data', label: 'Data & Settings', hint: 'Exports, saved views and notifications' },
+  ] },
+  { title: 'Country', tabs: [
+    { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
+    { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
+    { id: 'society', label: 'Society', hint: 'Age structure, births, migration and living conditions' },
+    { id: 'climate', label: 'Climate & Health', hint: 'Emissions, air, water, disasters and epidemics' },
+    { id: 'infrastructure', label: 'Infrastructure', hint: 'Transport, power, construction and what they do for growth' },
+  ] },
+  { title: 'Economy', tabs: [
+    { id: 'economy', label: 'Economy & Finance', hint: 'Budget, central bank, debt, currency, banks and national accounts' },
+    { id: 'work', label: 'Work & Industry', hint: 'Wages, strikes, industrial clusters, zones and lobbying' },
+    { id: 'investment', label: 'Investment & Loans', hint: 'Foreign investment, the IMF, the World Bank and national funds' },
+    { id: 'companies', label: 'Companies', hint: 'Corporations, their accounts and the stock exchanges' },
+    { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },
+  ] },
+  { title: 'World', tabs: [
+    { id: 'rankings', label: 'Rankings', hint: 'Global statistics and comparisons' },
+    { id: 'diplomacy', label: 'Diplomacy', hint: 'International organizations, memberships, conferences and votes' },
+    { id: 'intelligence', label: 'Intelligence', hint: 'Your agency, what it knows, covert operations and reports' },
+    { id: 'crises', label: 'Crises', hint: 'Escalating confrontations, who backs whom, and your options' },
+    { id: 'research', label: 'Research', hint: 'The technology tree, research budgets and who leads' },
+    { id: 'space', label: 'Space', hint: 'Space agencies, missions, satellites and the space race' },
+  ] },
+  { title: 'History', tabs: [
+    { id: 'timeline', label: 'Timeline', hint: 'Everything that has happened, searchable' },
+    { id: 'documentary', label: 'Documentary', hint: 'The story of the campaign, chapter by chapter' },
+  ] },
+]
+export const ALL_TABS = HUB_GROUPS.flatMap((g) => g.tabs)

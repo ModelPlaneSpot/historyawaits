@@ -79,6 +79,12 @@ const WorldEntityBase = z.object({
   programSpendingPctGdp: z.number().optional(),
   /** Revenue beyond taxes (tariffs), % of GDP a year. */
   extraRevenuePctGdp: z.number().optional(),
+  /** Average interest on the public debt, % a year; set monthly by
+   *  sim/finance.ts from bond yields. */
+  debtInterestPct: z.number().optional(),
+  /** The tax level public services are sized for, % of GDP. Spending grows
+   *  or shrinks towards a new tax rate over years, not at once. */
+  servicesTaxPct: z.number().optional(),
   /** Units completed during the campaign, by project type. */
   built: z.record(z.string(), z.number()).optional(),
 })

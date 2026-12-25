@@ -135,6 +135,8 @@ export function printEdition(state: WorldState, fromTurn: number): Edition | nul
     picked.push(h)
     if (picked.length >= ARTICLES_PER_EDITION) break
   }
+  // News from home is favoured above, but the most important story leads.
+  picked.sort((a, b) => RANK[b.importance] - RANK[a.importance])
   const edition: Edition = { id: nextSimId(state, 'ED'), turn: state.turn, fromTurn, articles: picked.map((h) => articleFrom(state, h, window)) }
   sim.editions.push(edition)
   if (sim.editions.length > EDITIONS_KEPT) sim.editions.splice(0, sim.editions.length - EDITIONS_KEPT)

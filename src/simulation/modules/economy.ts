@@ -8,31 +8,36 @@ import { policyCostPctOfGdp } from './policies'
  *  (CIVILIAN_SHARE_OF_TAX of revenue, plus a structural baseline), so the
  *  budget balance comes down to: a bit of revenue left over, minus the
  *  military budget, minus interest on the debt. */
-const CIVILIAN_SHARE_OF_TAX = 0.9
-const CIVILIAN_BASELINE_PCT = 1.5
+export const CIVILIAN_SHARE_OF_TAX = 0.9
+export const CIVILIAN_BASELINE_PCT = 1.5
 /** Kept below typical (nominal) growth, so a moderate deficit settles at a
  *  stable debt level instead of compounding without limit. */
-const DEBT_INTEREST_PCT = 2
+export const DEBT_INTEREST_PCT = 2
 /** Cash the treasury keeps on hand (fraction of GDP); a shortfall below it is
  *  borrowed, and anything well above it pays down debt. */
 const CASH_BUFFER = 0.01
 
 /** Annual primary + interest balance as % of GDP (negative = deficit). */
+/** Civilian spending, % of GDP: sized for the revenue of recent years. */
+export function civilianSpendingPct(entity: WorldEntity): number {
+  return (entity.servicesTaxPct ?? entity.economy.taxRatePct) * CIVILIAN_SHARE_OF_TAX + CIVILIAN_BASELINE_PCT
+}
+
 export function budgetBalancePct(entity: WorldEntity): number {
   const econ = entity.economy
-  const civilian = econ.taxRatePct * CIVILIAN_SHARE_OF_TAX + CIVILIAN_BASELINE_PCT
-  const interest = (econ.debtToGdpPct * DEBT_INTEREST_PCT) / 100
+  const civilian = civilianSpendingPct(entity)
+  const interest = (econ.debtToGdpPct * (entity.debtInterestPct ?? DEBT_INTEREST_PCT)) / 100
   return econ.taxRatePct - civilian - econ.militarySpendingPctOfGdp - interest - policyCostPctOfGdp(entity) - (entity.programSpendingPctGdp ?? 0) + (entity.extraRevenuePctGdp ?? 0)
 }
 
-/** The (nominal) growth rate a country's economy returns to between shocks:
- *  poorer countries have more room to catch up. */
+/** The real growth rate a country's economy returns to between shocks (GDP is
+ *  in constant prices): poorer countries have more room to catch up. */
 export function potentialGrowthPct(entity: WorldEntity): number {
   const econ = entity.economy
-  const catchUp = 2.5 * (1 - Math.min(1, econ.gdpPerCapitaUsd / 60000))
+  const catchUp = 3 * (1 - Math.min(1, econ.gdpPerCapitaUsd / 60000))
   // Debt is penalized through interest (budgetBalancePct), not here: a growth
   // penalty on top of interest made indebted rich economies spiral.
-  return 3 + catchUp
+  return 1.8 + catchUp
 }
 
 /** Booms and recessions (worldEvents.ts) knock growth away from potential;
@@ -75,7 +80,8 @@ export function advanceEconomy(entity: WorldEntity, nation?: NationSim): void {
   // Unemployment and inflation drift slowly toward a growth-linked equilibrium.
   const targetUnemployment = clamp(8 - econ.growthRatePct + (econ.taxRatePct - 25) * 0.05, 2, 35)
   econ.unemploymentRatePct = drift(econ.unemploymentRatePct, targetUnemployment, 0.02 * WEEK_FRACTION)
-  const targetInflation = 2 + Math.max(0, econ.growthRatePct - 2) * 0.5 + (b?.inflationAdd ?? 0)
+  // The central bank's credibility anchors inflation (sim/finance.ts).
+  const targetInflation = (b?.inflationAnchor ?? 2) + Math.max(0, econ.growthRatePct - (nation?.finance ? potentialGrowthPct(entity) : 2)) * 0.5 + (b?.inflationAdd ?? 0)
   econ.inflationPct = drift(econ.inflationPct, targetInflation, 0.02 * WEEK_FRACTION)
 
   // High taxes fuel public unrest; low taxes (within reason) ease it.
@@ -89,6 +95,7 @@ export function applySetMilitarySpending(entity: WorldEntity, percent: number): 
 }
 
 export function applySetTaxRate(entity: WorldEntity, percent: number): void {
+  entity.servicesTaxPct ??= entity.economy.taxRatePct
   entity.economy.taxRatePct = clamp(percent, 0, 80)
 }
 

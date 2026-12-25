@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import type { Person, WorldState } from '@/domain/schemas'
+import type { Bill, Person, WorldState } from '@/domain/schemas'
+import { useGameStore } from '@/state/gameStore'
+import { leaning } from '@/simulation/sim/parties'
+import { countVotes, publicVote } from '@/simulation/sim/laws'
 import { ageOf, peopleOf, politicalSystem, leaderOffice } from '@/simulation/sim/people'
 import { approvalFactors } from '@/simulation/sim/politics'
 import { OBJECTIVE_LABEL } from '@/simulation/sim/strategy'
@@ -28,6 +31,7 @@ const FACTOR_LABEL: Record<string, string> = {
   corruption: 'Corruption',
   stability: 'Stability',
   decisions: 'Recent decisions',
+  living: 'Living conditions',
 }
 
 const rating = (v: number) => (v >= 75 ? 'excellent' : v >= 60 ? 'good' : v >= 45 ? 'average' : 'poor')
@@ -129,21 +133,29 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
                   <span>
                     <span className="hub-swatch" style={{ background: g.color }} />
                     {g.label}
-                    {pol.coalition.includes(g.id) ? ' · in government' : ''}
+                    {pol.coalition.includes(g.id) ? ' · governs or supports the government' : ''}
                   </span>
-                  <span>{g.v}% of seats</span>
+                  <span>{e.parties.find((p) => p.id === g.id) ? `${leaning(e.parties.find((p) => p.id === g.id)!)} · ` : ''}{g.v}% of seats</span>
                 </div>
               ))}
             </>
           ) : (
             <div className="hub-muted">{e.government.partyNote ?? 'No elected legislature with party seats.'}</div>
           )}
+          {seats.length > 0 && <div className="hub-muted hub-hint">Left or right is an estimate, mostly from the party&apos;s name.</div>}
           <div className="hub-subtitle">Elections</div>
           <div className="hub-pair"><span>Next election</span><span>{e.government.electionDueTurn != null ? formatGameDate(e.government.electionDueTurn) : 'None scheduled'}</span></div>
           <div className="hub-pair"><span>Last election</span><span>{pol.lastElectionTurn != null ? formatGameDate(pol.lastElectionTurn) : 'Before the campaign'}</span></div>
           <div className="hub-pair"><span>Term limit</span><span>{pol.termLimitsAbolishedTurn != null ? `Abolished ${formatShortGameDate(pol.termLimitsAbolishedTurn)}` : pol.termLimit != null ? `${pol.termLimit} terms (${pol.termsServed} served)` : 'None'}</span></div>
         </section>
       </div>
+
+      {(n.bills?.length ?? 0) > 0 && (
+        <section className="hub-card">
+          <div className="hub-card-title">Laws before parliament</div>
+          {[...n.bills!].reverse().map((b) => <BillRow key={b.id} b={b} state={state} id={id} />)}
+        </section>
+      )}
 
       <section className="hub-card">
         <div className="hub-card-title">Cabinet</div>
@@ -231,6 +243,42 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
           ))}
         </section>
       </div>
+    </div>
+  )
+}
+
+const BILL_STATUS = { pending: 'Vote pending', passed: 'Passed', rejected: 'Rejected', withdrawn: 'Withdrawn', decreed: 'Enacted by decree' }
+
+function BillRow({ b, state, id }: { b: Bill; state: WorldState; id: string }) {
+  const submit = useGameStore((s) => s.submitCommand)
+  const close = useGameStore((s) => s.closeHub)
+  const e = state.entities[id]
+  const n = state.sim!.nations[id]
+  const now = b.status === 'pending' ? (b.popular ? { votes: {}, forPct: publicVote(n, b) } : countVotes(e, n, b.lean, b.deals, b.id)) : null
+  const votes = now?.votes ?? b.votes
+  const pct = now?.forPct ?? b.forPct
+  const order = (text: string) => { close(); void submit(text) }
+  return (
+    <div className="hub-objective hub-bill">
+      <div className="hub-pair">
+        <span><strong>{b.title}</strong></span>
+        <span>{BILL_STATUS[b.status]}{b.status === 'pending' ? ` · ${formatShortGameDate(b.voteTurn)}` : ''}</span>
+      </div>
+      {pct != null && (
+        <>
+          <div className="hub-bar hub-bar-half" title="A majority needs more than half"><div style={{ width: `${pct}%` }} /></div>
+          <div className="hub-muted">{b.status === 'pending' ? 'Expected' : 'Voted'} for: {pct}% of {b.popular ? 'voters' : 'seats'}. {Object.entries(votes).map(([pid, v]) => `${e.parties.find((p) => p.id === pid)?.name ?? pid} ${Math.round(v)} of ${Math.round(n.politics.seats[pid] ?? v)}`).slice(0, 5).join(', ')}</div>
+        </>
+      )}
+      {b.outcome && <div className="hub-muted">{b.outcome}</div>}
+      {b.status === 'pending' && id === state.playerEntityId && (
+        <div className="hub-row">
+          {!b.popular && <button className="hub-btn" onClick={() => order('negotiate with the opposition')}>Negotiate for votes</button>}
+          {!b.popular && <button className="hub-btn" onClick={() => order('put the bill to a referendum')}>Ask the voters</button>}
+          <button className="hub-btn" onClick={() => order('withdraw the bill')}>Withdraw</button>
+          <button className="hub-btn" onClick={() => order('pass it by decree')}>Pass by decree</button>
+        </div>
+      )}
     </div>
   )
 }

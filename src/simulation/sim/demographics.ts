@@ -54,16 +54,20 @@ export function advanceDemography(entity: WorldEntity, n: NationSim, atWar: bool
   const d = n.demo
   const pop = entity.population
   const perTick = 1 / TICKS_PER_YEAR
-  const healthBonus = n.bonuses.lifeExpectancy ?? 0
-  const hospitalsPerM = pop.total > 0 ? n.infra.hospitals / (pop.total / 1e6) : 0
+  // With an age model (sim/society.ts) the rates come from the cohorts each
+  // month; without one they drift with income.
+  if (!n.society) {
+    const healthBonus = n.bonuses.lifeExpectancy ?? 0
+    const hospitalsPerM = pop.total > 0 ? n.infra.hospitals / (pop.total / 1e6) : 0
 
-  d.birthRate = drift(d.birthRate, targetBirthRate(entity), 0.02 * perTick)
-  d.lifeExpectancy = drift(d.lifeExpectancy, targetLifeExpectancy(entity, hospitalsPerM, healthBonus), 0.08 * perTick)
-  const deathTarget = d.lifeExpectancy > 76 ? 9.5 + (d.lifeExpectancy - 76) * 0.25 : 7 + (76 - d.lifeExpectancy) * 0.12
-  d.deathRate = drift(d.deathRate, deathTarget + (atWar ? 1.5 : 0), (atWar ? 0.5 : 0.05) * perTick)
-  const migrationTarget = atWar ? -4 : entity.economy.gdpPerCapitaUsd > 25000 ? 2.5 : entity.population.unrest > 60 ? -2 : 0
-  d.migrationRate = drift(d.migrationRate, migrationTarget, 0.3 * perTick)
-  d.workingAgeShare = clamp(drift(d.workingAgeShare, 0.66 - (d.birthRate - 10) * 0.0045 - (d.lifeExpectancy > 80 ? 0.04 : 0), 0.02 * perTick), 0.45, 0.75)
+    d.birthRate = drift(d.birthRate, targetBirthRate(entity), 0.02 * perTick)
+    d.lifeExpectancy = drift(d.lifeExpectancy, targetLifeExpectancy(entity, hospitalsPerM, healthBonus), 0.08 * perTick)
+    const deathTarget = d.lifeExpectancy > 76 ? 9.5 + (d.lifeExpectancy - 76) * 0.25 : 7 + (76 - d.lifeExpectancy) * 0.12
+    d.deathRate = drift(d.deathRate, deathTarget + (atWar ? 1.5 : 0), (atWar ? 0.5 : 0.05) * perTick)
+    const migrationTarget = atWar ? -4 : entity.economy.gdpPerCapitaUsd > 25000 ? 2.5 : entity.population.unrest > 60 ? -2 : 0
+    d.migrationRate = drift(d.migrationRate, migrationTarget, 0.3 * perTick)
+    d.workingAgeShare = clamp(drift(d.workingAgeShare, 0.66 - (d.birthRate - 10) * 0.0045 - (d.lifeExpectancy > 80 ? 0.04 : 0), 0.02 * perTick), 0.45, 0.75)
+  }
 
   const annualPct = (d.birthRate - d.deathRate + d.migrationRate) / 10
   pop.growthRatePct = Math.round(annualPct * 100) / 100

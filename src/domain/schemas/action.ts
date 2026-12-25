@@ -76,6 +76,21 @@ export const ActionType = z.enum([
   'set_intel_budget',
   'intel_operation',
   'crisis_response',
+  // Public finance, society and companies. note = the budget line, company
+  // id or sector; percent = % of GDP, the interest rate or openness 0-100;
+  // quantity = the retirement age.
+  'set_budget_line',
+  'set_interest_rate',
+  'set_bank_independence',
+  'set_immigration_policy',
+  'set_retirement_age',
+  'set_tax_type',
+  'nationalize_company',
+  'privatize_company',
+  'bail_out_company',
+  'subsidize_industry',
+  // Orders of the newer systems: note = "kind" or "kind|detail" (sim/civicOrders.ts).
+  'civic_order',
   // Meta
   'end_turn',
   /** Understood the player's intent (and which category it falls in) but this

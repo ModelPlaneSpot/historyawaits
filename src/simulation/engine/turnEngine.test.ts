@@ -63,7 +63,8 @@ describe('war module', () => {
   })
 
   it('a decisively stronger attacker eventually wins and annexes contested regions', () => {
-    let state = createNewGame('USA')
+    // An AI attacker (the player orders its own offensives; the AI fights on its own).
+    let state = createNewGame('FRA')
     state = produce(state, (draft) => {
       // Make USA overwhelmingly stronger than a tiny, weak target.
       draft.entities.USA.military.equipment = { tanks: 5000, aircraft: 3000, ships: 500, artillery: 5000 }
@@ -77,7 +78,7 @@ describe('war module', () => {
     let turn = 1
     let war = state.wars['WAR-USA-SOL-1']
     const rng = fixedRng(42)
-    while (war.active && turn < 200) {
+    while (war.active && turn < 400) {
       turn++
       state = produce(state, (draft) => {
         advanceWars(draft, turn, rng)

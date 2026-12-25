@@ -67,7 +67,7 @@ export function pushNews(
     turn,
     headline,
     body,
-    entityIds,
+    entityIds: [...entityIds], // a copy: a story's own country list grows as others join it
     category: opts.category,
     importance: opts.importance,
     locationEntityId: opts.locationEntityId ?? entityIds[0] ?? null,

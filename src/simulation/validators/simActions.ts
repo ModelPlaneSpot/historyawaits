@@ -8,6 +8,7 @@ import { ensureSim } from '../sim'
 import type { ValidationResult } from './actionValidator'
 import type { Portfolio } from '@/domain/schemas'
 import { ALL_PORTFOLIOS, appointMinister, careerNote, minister, peopleOf } from '../sim/people'
+import { validateEconomyAction } from './economyActions'
 import { nudgeMood } from '../sim/politics'
 
 /**
@@ -35,8 +36,7 @@ export function validateSimAction(state: WorldState, actorId: string, a: Structu
     case 'constitutional_reform':
       return validateConstitutionalReform(state, actorId, a.note, turn)
     default:
-      void turn
-      return null
+      return validateEconomyAction(state, { ...a, actor: actorId }, turn)
   }
 }
 

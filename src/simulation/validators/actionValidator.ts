@@ -1,5 +1,10 @@
-import { produce } from 'immer'
-import type { ExecutedAction, StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
+import { current, isDraft, produce } from 'immer'
+import type { ExecutedAction, StructuredPlan, WorldState } from '@/domain/schemas'
+import { StructuredAction } from '@/domain/schemas'
+import { describeAction } from '@/command/describePlan'
+import { Refused, civicOf } from '../sim/civicOrders'
+import { composeBonuses, updateProgramsFor } from '../sim/budget'
+import { type Enact, billLean, decreedBill, hasParliament, introduceBill, pendingBill } from '../sim/laws'
 import { recordExecutedAction } from '../executedAction'
 import { applySetMilitarySpending, applySetTaxRate, applyResearchTech, applySendAid } from '../modules/economy'
 import { applyBuildUnits, applyMobilize, applyDemobilize, applySetReadiness } from '../modules/military'
@@ -13,7 +18,8 @@ import {
   applyWithdrawRecognition,
   applyImproveRelations,
 } from '../modules/diplomacy'
-import { applyDeclareWar, applyLaunchOffensive, applyProposePeace, attackerHeldShare, phaseTicks, pushFront, sideBalance } from '../modules/war'
+import { applyDeclareWar, applyProposePeace, attackerHeldShare } from '../modules/war'
+import { validateAirStrike, validateOffensive, validateTakeRegion } from './warOrders'
 import { applyAnnex, applyCedeTerritory, applyGrantIndependence } from '../modules/territory'
 import { applyDissolveOrganization, applyCallElection } from '../modules/government'
 import {
@@ -41,7 +47,7 @@ import { PROJECTS, applyCancelProject, applyStartProject, completionEffects, pro
 import { ProjectType } from '@/domain/schemas'
 import { daysToTicks, formatGameDate } from '../gameDate'
 import { PolicyId } from '@/domain/schemas'
-import { validateSimAction, reshuffleSim } from './simActions'
+import { validateSimAction, reshuffleSim, withSim } from './simActions'
 import { validateTechAction } from './techActions'
 import { validateDiplomacyAction } from './diplomacyActions'
 import { validateIntelAction } from './intelActions'
@@ -74,7 +80,8 @@ export function validateAndApplyPlan(state: WorldState, plan: StructuredPlan, tu
   let current = state
   const stepResults: ValidationResult[] = []
   const executed: ExecutedAction[] = []
-  for (const step of plan.steps) {
+  for (const asked of plan.steps) {
+    const step = asBill(current, asked)
     const result = validateAndApply(current, step, turn)
     stepResults.push(result)
     const after = result.ok && result.state ? result.state : current
@@ -84,6 +91,62 @@ export function validateAndApplyPlan(state: WorldState, plan: StructuredPlan, tu
   const message = stepResults.map((r) => r.message).join(' ')
   const ok = stepResults.some((r) => r.ok)
   return { ok, state: current, message, stepResults, executed }
+}
+
+/** A big decision of the player's democracy becomes a bill (sim/laws.ts), if
+ *  the order itself would be valid. */
+function asBill(state: WorldState, a: StructuredAction): StructuredAction {
+  const e = state.entities[a.actor]
+  const n = state.sim?.nations[a.actor]
+  if (!e?.isPlayerControlled || !n || !hasParliament(e, n)) return a
+  const lean = billLean(state, a)
+  if (lean === null || !validateAndApply(state, a, state.turn).ok) return a
+  return { ...a, action: 'civic_order', note: `bill|${describeAction(a, state)}`, unit: null, target: null, percent: lean, organization: JSON.stringify(a) }
+}
+
+function validateCivicOrder(state: WorldState, actorId: string, a: StructuredAction, turn: number): ValidationResult {
+  const c = civicOf(a)
+  if (!c) return { ok: false, message: "I couldn't understand what you wanted to do." }
+  let message = ''
+  if (c.order.kind === 'bill') {
+    const inner = StructuredAction.safeParse(JSON.parse(a.organization ?? 'null'))
+    const n = state.sim?.nations[actorId]
+    if (!inner.success) return { ok: false, message: 'Order the change itself; it becomes a bill if it needs one.' }
+    if (pendingBill(n)) return { ok: false, message: `Parliament is already working on "${pendingBill(n)!.title}". Wait for that vote (about a month), "withdraw the bill" or "pass it by decree".` }
+    return { ok: true, state: withSim(state, (d) => { message = introduceBill(d, inner.data, c.p.detail, c.p.percent ?? 0, turn) }), message }
+  }
+  let next: WorldState
+  try {
+    next = withSim(state, (d) => {
+      message = c.order.apply(d, actorId, c.p, turn)
+      // The budget and growth on screen reflect the decision at once.
+      const n = d.sim!.nations[actorId]
+      if (n && d.entities[actorId]) {
+        composeBonuses(n)
+        updateProgramsFor(d, d.entities[actorId], n)
+      }
+    })
+  } catch (err) {
+    if (err instanceof Refused) return { ok: false, message: err.message }
+    throw err
+  }
+  const decreed = decreedBill(next.sim?.nations[actorId])
+  if (decreed) {
+    const r = validateAndApply(next, decreed.action, turn)
+    next = produce(r.ok && r.state ? r.state : next, (d) => {
+      d.sim!.nations[actorId].bills!.find((b) => b.id === decreed.id)!.outcome = r.message
+    })
+    message += ` ${r.message}`
+  }
+  return { ok: true, state: next, message }
+}
+
+/** Lets the engine carry out a bill parliament has passed: the validators
+ *  return a new state, which is copied back into the one being advanced. */
+export const enactBill: Enact = (state, action, turn) => {
+  const r = validateAndApply(isDraft(state) ? current(state) : (JSON.parse(JSON.stringify(state)) as WorldState), action, turn)
+  if (r.ok && r.state) Object.assign(state, JSON.parse(JSON.stringify(r.state)))
+  return { ok: r.ok, message: r.message }
 }
 
 /**
@@ -104,10 +167,16 @@ export function validateAndApply(state: WorldState, action: StructuredAction, tu
 
 function dispatch(state: WorldState, actorId: string, action: StructuredAction, turn: number): ValidationResult {
   switch (action.action) {
+    case 'civic_order':
+      return validateCivicOrder(state, actorId, action, turn)
     case 'declare_war':
+      if (action.note === 'air') return validateAirStrike(state, actorId, regionOwner(state, action.target), state.regions[action.target ?? ''] ? action.target : null, turn)
+      if (state.regions[action.target ?? ''] && state.entities[state.regions[action.target!].controllerId]) return validateRegionAttack(state, actorId, action.target!, action.percent, turn)
       if (isAtWar(state, actorId, action.target ?? '')) return validateOffensive(state, actorId, action.target, action.percent, turn)
       return action.note === 'invade' ? validateInvasion(state, actorId, action.target, action.percent, turn) : validateDeclareWar(state, actorId, action.target, turn)
     case 'launch_offensive':
+      if (action.note === 'air') return validateAirStrike(state, actorId, regionOwner(state, action.target), state.regions[action.target ?? ''] ? action.target : null, turn)
+      if (state.regions[action.target ?? ''] && state.entities[state.regions[action.target!].controllerId]) return validateRegionAttack(state, actorId, action.target!, action.percent, turn)
       return validateOffensive(state, actorId, action.target, action.percent, turn)
     case 'propose_peace':
       return validateProposePeace(state, actorId, action.target, turn)
@@ -815,92 +884,29 @@ function validateCancelProject(state: WorldState, actorId: string, projectId: st
 
 // --- Staged warfare -------------------------------------------------------------
 
-function warBetween(state: WorldState, a: string, b: string) {
-  return Object.values(state.wars).find((w) => w.active && ((w.attackerIds.includes(a) && w.defenderIds.includes(b)) || (w.attackerIds.includes(b) && w.defenderIds.includes(a))))
-}
-
-/** "Attack X" while already at war: commit a share of the armed forces to an
- *  offensive for 60 days. It strengthens your side and shortens the phases,
- *  but the front still moves one region per phase. */
-function validateOffensive(state: WorldState, actorId: string, targetId: string | null, percent: number | null, turn: number): ValidationResult {
-  if (!targetId || !state.entities[targetId]) return { ok: false, message: 'Launch an offensive against whom?' }
-  const war = warBetween(state, actorId, targetId)
-  if (!war) return { ok: false, message: `You are not at war with ${state.entities[targetId].name} -- declare war first.` }
-  const pct = Math.round(percent ?? 50)
-  if (pct < 10 || pct > 100) return { ok: false, message: 'Commit between 10% and 100% of your forces to an offensive.' }
-  const actor = state.entities[actorId]
-  const mySide = war.attackerIds.includes(actorId) ? war.attackerIds : war.defenderIds
-  const objectives = war.contestedRegionIds.filter((id) => !mySide.includes(state.regions[id]?.controllerId ?? ''))
-  if (objectives.length === 0) return { ok: false, message: `There is no contested ground left to take from ${state.entities[targetId].name}.` }
-  const firstObjectives = objectives.slice(0, 3)
-  const continuing = !!war.offensive && war.offensive.byId === actorId && war.offensive.untilTurn >= turn
-  let taken: string[] = []
-  let balance = 0
-  let nextDue = turn
-  const next = produce(state, (draft) => {
-    const w = draft.wars[war.id]
-    applyLaunchOffensive(draft, w, actorId, pct, firstObjectives, turn)
-    balance = sideBalance(draft, w, actorId, turn)
-    const phase = phaseTicks(w, balance, turn)
-    const due = w.lastCaptureTurn === undefined || turn - w.lastCaptureTurn >= phase
-    // The push goes in at once when a phase is due and the side has the
-    // upper hand; an overwhelming advantage takes two regions in one push.
-    if (due && balance > 0) taken = pushFront(draft, w, actorId, balance >= 0.5 ? 2 : 1, turn)
-    nextDue = (w.lastCaptureTurn ?? turn) + phase
-  })
-  const troops = Math.round((actor.military.personnelActive * pct) / 100)
-  const held = war.contestedRegionIds.length - objectives.length + taken.length
-  const push = taken.length
-    ? `The first push took ${taken.join(' and ')}.`
-    : balance > 0
-      ? `The front holds for now; the next phase can begin on ${formatGameDate(nextDue)}.`
-      : `${state.entities[targetId].name}'s defences are holding: your side lacks the strength to break through yet.`
-  return {
-    ok: true,
-    state: next,
-    message: `${continuing ? `The offensive against ${state.entities[targetId].name} presses on with ${pct}% of the armed forces (about ${troops.toLocaleString()} troops), extended for 60 days.` : `Offensive launched against ${state.entities[targetId].name}: ${pct}% of the armed forces (about ${troops.toLocaleString()} troops) committed for 60 days.`} ${push} You hold ${held} of ${war.contestedRegionIds.length} contested regions; the front keeps moving in phases (at most one region every ${phaseTicks(next.wars[war.id], balance, turn) * 3} days) while the offensive lasts.`,
-  }
-}
-
 /** "Invade X" / "advance into X": declare war and go straight on the offensive. */
-function validateInvasion(state: WorldState, actorId: string, targetId: string | null, percent: number | null, turn: number): ValidationResult {
+function validateInvasion(state: WorldState, actorId: string, targetId: string | null, percent: number | null, turn: number, objectiveRegionId: string | null = null): ValidationResult {
+  if (targetId && isAtWar(state, actorId, targetId)) return validateOffensive(state, actorId, targetId, percent, turn, objectiveRegionId)
   const declared = validateDeclareWar(state, actorId, targetId, turn)
   if (!declared.ok || !declared.state) return declared
-  const offensive = validateOffensive(declared.state, actorId, targetId, percent, turn)
+  const offensive = validateOffensive(declared.state, actorId, targetId, percent, turn, objectiveRegionId)
   if (!offensive.ok || !offensive.state) return declared
   return { ok: true, state: offensive.state, message: `${declared.message} ${offensive.message}` }
 }
 
-/** "Annex <region>" during a war: taken in this phase if one is due and your
- *  side has the upper hand; otherwise it becomes the next objective. */
-function validateTakeRegion(state: WorldState, actorId: string, enemyId: string, regionId: string, turn: number): ValidationResult {
-  const war = warBetween(state, actorId, enemyId)
+/** The country a region (or a country id) belongs to the controller of. */
+function regionOwner(state: WorldState, id: string | null): string | null {
+  if (!id) return null
+  if (state.entities[id]) return id
+  return state.regions[id]?.controllerId ?? null
+}
+
+/** "Attack / take / march on <region>": an offensive aimed at it -- or, if
+ *  not at war with whoever holds it, an invasion aimed at it. */
+function validateRegionAttack(state: WorldState, actorId: string, regionId: string, percent: number | null, turn: number): ValidationResult {
   const region = state.regions[regionId]
-  if (!war || !region) return { ok: false, message: 'You must be at war to take that region.' }
-  const mine = war.attackerIds.includes(actorId)
-  const myScore = mine ? war.warScore : -war.warScore
-  if (myScore < -20) return { ok: false, message: `Your forces are being pushed back -- ${region.name} cannot be taken now. Strengthen the army or launch an offensive first.` }
-  const offensiveOn = !!war.offensive && war.offensive.untilTurn >= turn && war.offensive.byId === actorId
-  const phase = phaseTicks(war, sideBalance(state, war, actorId, turn), turn)
-  const dueTurn = war.lastCaptureTurn === undefined ? turn : war.lastCaptureTurn + phase
-  if (dueTurn <= turn && myScore >= 0) {
-    const next = produce(state, (draft) => {
-      const w = draft.wars[war.id]
-      if (!w.contestedRegionIds.includes(regionId)) w.contestedRegionIds.push(regionId)
-      applyAnnex(draft, actorId, regionId, turn)
-      w.lastCaptureTurn = turn
-    })
-    return { ok: true, state: next, message: `${region.name} has been taken in this phase of the war. The next region can fall from ${formatGameDate(turn + phase)}.` }
-  }
-  const next = produce(state, (draft) => {
-    const w = draft.wars[war.id]
-    if (!w.contestedRegionIds.includes(regionId)) w.contestedRegionIds.push(regionId)
-    if (offensiveOn && w.offensive) w.offensive.objectiveRegionIds = [regionId, ...w.offensive.objectiveRegionIds.filter((id) => id !== regionId)]
-    else applyLaunchOffensive(draft, w, actorId, 30, [regionId], turn)
-  })
-  return {
-    ok: true,
-    state: next,
-    message: `${region.name} is now the objective of ${offensiveOn ? 'the offensive' : 'a new offensive (30% of the armed forces)'}. Wars move a region at a time: it can fall from ${formatGameDate(Math.max(dueTurn, turn + 1))} if your forces keep the upper hand.`,
-  }
+  const holder = region.controllerId
+  if (holder === actorId) return { ok: false, message: `${region.name} is already in your hands.` }
+  if (isAtWar(state, actorId, holder)) return validateTakeRegion(state, actorId, holder, regionId, turn, percent)
+  return validateInvasion(state, actorId, holder, percent, turn, regionId)
 }

@@ -48,6 +48,11 @@ export function LineChart({ series, formatX, formatY, height = 200, title, zeroB
   const sy = (y: number) => pad.t + (1 - (y - minY) / Math.max(1e-9, maxY - minY)) * (height - pad.t - pad.b)
   const ticks = [0, 0.5, 1].map((f) => minY + (maxY - minY) * f)
 
+  // Labels at the line ends keep a line's height apart.
+  const labelY = series.map((s) => (s.points.length ? sy(s.points[s.points.length - 1].y) : 0))
+  const byHeight = series.map((_, i) => i).sort((a, b) => labelY[a] - labelY[b])
+  for (let k = 1; k < byHeight.length; k++) labelY[byHeight[k]] = Math.max(labelY[byHeight[k]], labelY[byHeight[k - 1]] + 14)
+
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - rect.left) / rect.width) * width
@@ -123,7 +128,7 @@ export function LineChart({ series, formatX, formatY, height = 200, title, zeroB
                 <g key={s.id}>
                   <path d={d} fill="none" stroke={SERIES_COLORS[i]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
                   {last && series.length <= 4 && (
-                    <text x={sx(last.x) + 6} y={sy(last.y) + 4} className="hub-end-label">
+                    <text x={sx(last.x) + 6} y={labelY[i] + 4} className="hub-end-label">
                       {s.label}
                     </text>
                   )}

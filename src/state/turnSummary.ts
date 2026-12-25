@@ -8,6 +8,8 @@ export interface TurnSummary {
   /** What IGPT decided for the player's country this turn (autopilot). */
   autopilotDecisions: string[]
   worldEvents: NewsEvent[]
+  /** News left out by the player's notification settings. */
+  hiddenEvents?: number
 }
 
 export function buildTurnSummary(prev: WorldState, next: WorldState): TurnSummary {

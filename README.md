@@ -63,6 +63,8 @@ Player command → Local AI (WebGPU, in-browser) → Structured action → Valid
 - Real starting values: each country's system of government (`REAL_GOVERNMENT_TYPES` in the generator), and urbanization, population growth, inflation, unemployment and trade balance from the CIA World Factbook (via `public/data/country-facts.json`; run `gen:facts` before `gen:data`).
 - All generated data is committed as static JSON under `src/data/generated/` and `public/geo/` — no runtime network calls for game data.
 
+Status and backlog of the larger expansion: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Development
 
 ```bash
@@ -80,6 +82,7 @@ npm run gen:data  # rebuilds src/data/generated/*.json
 npm run gen:leaders # rebuilds scripts/data/leaders.json (current heads of state/government: Wikidata plus reviewed corrections in scripts/build-leaders.ts); then run gen:data
 npm run gen:facts # rebuilds public/data/*-facts.json (cities, airports, ports, bases, Factbook figures; downloads sources)
 npm run gen:site  # rebuilds public/data/site-map.json (the website's snapshot of a new game)
+npm run gen:society # rebuilds src/data/generated/society-seed.json (age structure, health, education, inequality, currencies: CIA World Factbook)
 npm run gen:areas # rebuilds src/data/generated/regionAreas.json (region land areas, from the geo topology)
 ```
 
@@ -127,6 +130,8 @@ node scripts/smoke-test-world-hub.mjs [baseUrl]    # World window: timeline filt
 node scripts/smoke-test-markets.mjs [baseUrl]      # Markets & Trade tab; trade orders from the chat (tariffs, embargoes, deals)
 node scripts/smoke-test-politics.mjs [baseUrl]     # Politics & People tab; cabinet, elections and political orders
 node scripts/smoke-test-tech.mjs [baseUrl]         # Research, Infrastructure and Space tabs and their orders
+node scripts/smoke-test-economy.mjs [baseUrl]      # Economy & Finance, Society and Companies tabs and their orders
+node scripts/smoke-test-systems.mjs [baseUrl]      # cabinet, plans, what-if, regions, climate, work, investment, documentary, data
 node scripts/smoke-test-diplomacy.mjs [baseUrl]    # Diplomacy tab: organizations, applications, conferences and votes
 node scripts/smoke-test-intel.mjs [baseUrl]        # Intelligence and Crises tabs, covert orders (not in the news), crisis responses, fog of war
 node scripts/smoke-test-newspaper.mjs [baseUrl]    # one newspaper edition per turn from that turn's history; map data layers and legend
@@ -136,6 +141,9 @@ Headless simulation checks (no browser; each runs the whole world on AI):
 
 ```bash
 npx tsx scripts/soak-test.ts [years=10] [player=USA]   # long campaign: NaN, runaway debt, duplicate leaders, repeated articles, contradictory relations, saves round-trip; speed and save size
+npx tsx scripts/stress-test.ts [years=5] [id...]        # ten campaign types: speed, memory, save size, events, save and reload
+npx tsx scripts/economy-report.ts [years=10] [id...]    # finance, society and companies, year by year
+npx tsx scripts/debt-report.ts [years=5] [id...]        # what moves public debt and growth in each country
 npx tsx scripts/market-report.ts [months]               # prices, shortages and trade flows
 npx tsx scripts/people-report.ts [years] [id...]        # people and politics
 npx tsx scripts/strategy-report.ts [years]              # objectives and strategic AI moves

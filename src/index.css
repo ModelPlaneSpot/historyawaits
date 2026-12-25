@@ -3660,3 +3660,117 @@ h4.dispatch-headline {
 .np-item { border-top: 1px solid #2a3442; padding: 6px 0; display: grid; gap: 4px; }
 .np-headline { display: flex; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; }
 .np-headline:hover span:first-child { text-decoration: underline; }
+
+/* Economy, society and company tabs (ui/hub/EconomyTabs.tsx) */
+.hub-economy { padding: 12px 16px; }
+.hub-economy > * { flex-shrink: 0; }
+.hub-economy .hub-card-title:not(:first-child) { margin-top: 14px; }
+.hub-budget-line .hub-pair { align-items: center; }
+.hub-budget-line { margin-bottom: 6px; }
+.hub-step {
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+  line-height: 1;
+  vertical-align: middle;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.hub-step:hover { border-color: var(--accent); }
+.hub-pyramid-head,
+.hub-pyramid-row {
+  display: grid;
+  grid-template-columns: 1fr 34px 1fr;
+  align-items: center;
+  font-size: 11px;
+}
+.hub-pyramid-head span,
+.hub-pyramid-row span { text-align: center; }
+.hub-pyramid-row i {
+  display: block;
+  height: 9px;
+  margin: 1px 0;
+}
+.hub-pyramid-row i.m { margin-left: auto; background: #338ced; border-radius: 2px 0 0 2px; }
+.hub-pyramid-row i.f { background: #e76624; border-radius: 0 2px 2px 0; }
+.hub-economy .hub-table-wrap { max-height: 420px; }
+
+/* Bills in parliament */
+.hub-bill .hub-row { margin-top: 6px; flex-wrap: wrap; }
+.hub-bar-half { position: relative; }
+.hub-bar-half::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: currentColor; opacity: 0.6; }
+
+.hub-nav-group {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+.hub-nav-group button {
+  padding: 5px 10px;
+}
+.hub-nav-heading {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 4px 10px 2px;
+}
+.hub-advice .hub-row {
+  margin-top: 6px;
+}
+.hub-whatif {
+  flex: 1 1 280px;
+}
+.hub-economy input[type='number'] {
+  width: 64px;
+}
+.hub-economy .hub-row {
+  flex-wrap: wrap;
+}
+.hub-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 8px;
+}
+.hub-chapters {
+  flex-wrap: wrap;
+}
+.hub-film h3 {
+  font-size: 24px;
+  margin: 2px 0 6px;
+}
+.hub-film-years {
+  color: var(--accent);
+  font-weight: 700;
+}
+.hub-film-events {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.hub-film-events li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  animation: hub-film-in 0.5s ease-out;
+}
+.hub-film-events p {
+  margin: 3px 0 0;
+}
+@keyframes hub-film-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-film-events li {
+    animation: none;
+  }
+}

@@ -11,7 +11,7 @@ const MIN_REGIONS_FOR_CIVIL_WAR = 2
 /** A country can't fall into a new civil war while one is running, or within
  *  RECOVERY_YEARS of the last one ending -- otherwise a fragile state cycles
  *  straight from one rebellion into the next. */
-const RECOVERY_YEARS = 3
+const RECOVERY_YEARS = 8
 
 function alreadyInCivilWar(state: WorldState, entityId: string, turn: number): boolean {
   return Object.values(state.wars).some(

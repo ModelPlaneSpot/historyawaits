@@ -2,9 +2,12 @@ import { LEGACY_START_YEAR } from './gameDate'
 import { produce } from 'immer'
 import { emptyIgptState, type WorldEntity, type WorldState } from '@/domain/schemas'
 import entitiesData from '@/data/generated/entities.json'
+import regionsData from '@/data/generated/regions.json'
 import { ensureSim } from './sim'
+import { migrateGaza } from './migrateGaza'
 
 const BASELINE = entitiesData as unknown as Record<string, WorldEntity>
+const BASE_REGIONS = regionsData as unknown as Record<string, { isCapitalRegion: boolean }>
 
 /** Names the old generator gave parties; a save whose parties are all from
  *  this list predates real party data. */
@@ -37,6 +40,14 @@ export function migrateSave(saved: WorldState): WorldState {
     // The living-world layer: built from the country data for saves from
     // before it, upgraded for saves from before its latest systems.
     ensureSim(draft)
+    // Gaza as its own territory, separate from the Palestinian Authority.
+    migrateGaza(draft)
+    // Which region holds the capital is a fact of geography, corrected in
+    // the data (Dec 2026: Vienna in Wien, London in Lambeth...).
+    for (const r of Object.values(draft.regions)) {
+      const base = BASE_REGIONS[r.id]
+      if (base && r.isCapitalRegion !== base.isCapitalRegion) r.isCapitalRegion = base.isCapitalRegion
+    }
     for (const entity of Object.values(draft.entities)) {
       // Map colors are fixed per country, so palette changes reach old saves.
       const mapColor = BASELINE[entity.id]?.mapColor

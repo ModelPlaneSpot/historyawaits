@@ -1,9 +1,11 @@
-import type { NationSim, Person, PoliticalParty, Portfolio, WorldEntity, WorldState } from '@/domain/schemas'
+import type { NationSim, Person, Portfolio, WorldEntity, WorldState } from '@/domain/schemas'
 import { pushNews } from '../modules/news'
 import { createStory } from '../modules/story'
 import { yearsToTicks, formatGameDate } from '../gameDate'
 import { budgetBalancePct } from '../modules/economy'
 import { clamp, drift, hash01, round } from './ids'
+import { ideologyDistance } from './parties'
+import { livingFactor } from './society'
 import { ENERGY_GOODS } from './goods'
 import { importDependence } from './markets'
 import { addPerson, ageOf, appointMinister, careerNote, leaderOffice, minister, peopleOf, politicalSystem, succeedHeadOfGovernment } from './people'
@@ -45,6 +47,7 @@ export function approvalFactors(state: WorldState, e: WorldEntity, n: NationSim)
     corruption: round(clamp(-(n.politics.corruption - 40) * 0.15, -9, 5), 1),
     stability: round(clamp((e.government.stability - 50) * 0.12, -7, 6), 1),
     decisions: round(clamp(n.politics.decisionMood, -15, 15), 1),
+    living: livingFactor(n),
   }
 }
 
@@ -71,7 +74,7 @@ export function advancePolitics(state: WorldState, turn: number, rng: () => numb
     // Approval.
     const f = approvalFactors(state, e, n)
     pol.factors = f
-    const sum = f.economy + f.employment + f.inflation + f.services + f.security + f.corruption + f.stability + f.decisions
+    const sum = f.economy + f.employment + f.inflation + f.services + f.security + f.corruption + f.stability + f.decisions + (f.living ?? 0)
     const leader = leaderId(n) ? sim.people[leaderId(n)!] : null
     const charisma = leader ? (leader.popularity - 50) * 0.08 : 0
     const target = clamp(35 + sum + charisma, 3, 92)
@@ -121,6 +124,7 @@ function topComplaint(f: NationSim['politics']['factors']): string {
     ['corruption', f.corruption],
     ['political instability', f.stability],
     ['unpopular government decisions', f.decisions],
+    ['housing costs, inequality and crime', f.living ?? 0],
   ]
   const worst = entries.sort((a, b) => a[1] - b[1])[0]
   return `The main grievance is ${worst[0]}.`
@@ -166,9 +170,6 @@ const TERM_YEARS: Record<string, number> = { USA: 4, GBR: 5, FRA: 5, DEU: 4, ITA
 
 export const termYears = (id: string) => TERM_YEARS[id] ?? 4
 
-function ideologyDistance(a: PoliticalParty, b: PoliticalParty): number {
-  return Math.abs(a.ideology.economicLeft - b.ideology.economicLeft) + Math.abs(a.ideology.socialLiberal - b.ideology.socialLiberal) + Math.abs(a.ideology.nationalism - b.ideology.nationalism) * 0.6
-}
 
 export interface ElectionResult {
   shares: Record<string, number>

@@ -136,7 +136,10 @@ describe('crises', () => {
     expect(await parse(s, 'hunt for foreign spies')).toMatchObject({ action: 'intel_operation', note: 'counterintel' })
     expect(await parse(s, 'raise the intelligence budget to 0.1% of GDP')).toMatchObject({ action: 'set_intel_budget', percent: 0.1 })
     expect(await parse(s, 'mediate between India and Pakistan')).toMatchObject({ action: 'crisis_response', note: 'India and Pakistan|mediate' })
-    expect(await parse(s, 'seek an IMF bailout')).toMatchObject({ action: 'crisis_response', note: '|seek_bailout' })
+    expect(await parse(s, 'seek an IMF bailout')).toMatchObject({ action: 'civic_order', note: 'imf_ask' })
+    // During a financial crisis it is the answer to that crisis.
+    const debt = produce(s, (d) => { startCrisis(d, 'financial_crisis', [d.playerEntityId], d.turn, 'Debt.', [], 40) })
+    expect(await parse(debt, 'seek an IMF bailout')).toMatchObject({ action: 'crisis_response', note: '|seek_bailout' })
     expect(await parse(s, 'attack Russia')).toMatchObject({ action: 'declare_war', target: 'RUS' })
   })
 })

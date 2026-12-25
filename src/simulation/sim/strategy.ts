@@ -1,11 +1,15 @@
-import type { IgptMove, NationSim, Objective, ObjectiveKind, WorldEntity, WorldState } from '@/domain/schemas'
+import type { BudgetLine, IgptMove, NationSim, Objective, ObjectiveKind, WorldEntity, WorldState } from '@/domain/schemas'
 import { buildWorldIndex, effectiveDefense, isAlive, type WorldIndex } from '@/igpt/context'
 import { budgetBalancePct } from '../modules/economy'
 import { applyCallElection } from '../modules/government'
 import { pushNews } from '../modules/news'
+import { BUDGET_LINES } from '@/domain/schemas'
+import { updateProgramsFor } from './budget'
+import { budgetLinePct, setBudgetLine } from './finance'
 import { ENERGY_GOODS, FOOD_GOODS, GOOD_INDEX, GOOD_INFO } from './goods'
-import { clamp, round } from './ids'
+import { clamp, hash01, round } from './ids'
 import { importDependence } from './markets'
+import { parliamentAgrees } from './laws'
 import { appointMinister, minister, politicalSystem } from './people'
 import { releaseReserves, setBilateralTariff, stockpileGood } from './tradePolicy'
 import { yearsToTicks } from '../gameDate'
@@ -200,6 +204,7 @@ export function advanceStrategy(state: WorldState, turn: number, rng: () => numb
       n.ai.lastEvalTurn = turn
     }
     if (isPlayer) continue
+    fiscalPolicy(state, e, n, turn, atWar(index, e.id))
     moves.push(...candidateMoves(state, index, e, n, turn, tariffs))
   }
   // The world event budget: the best moves first, one per country.
@@ -213,6 +218,77 @@ export function advanceStrategy(state: WorldState, turn: number, rng: () => numb
     done.add(m.actorId)
     made++
   }
+}
+
+/** The yearly budget round of an AI government: savings when the deficit is
+ *  too large to last, support in a recession it can afford, and the slow
+ *  problems (aging, few births, a labour shortage) once there is room.
+ *  Only decisions of large countries make the news. */
+export function fiscalPolicy(state: WorldState, e: WorldEntity, n: NationSim, turn: number, war: boolean): void {
+  const f = n.finance
+  const s = n.society
+  // Every six months, each country in its own month.
+  if (!f || !s || (Math.round(turn / 10) + Math.floor(hash01(e.id) * 6)) % 6 !== 0) return
+  // Kept apart from ai.cooldowns, which counts moves of the event budget.
+  const due = (key: string, years: number) => n.bonuses[`turn_${key}`] == null || turn - n.bonuses[`turn_${key}`] >= yearsToTicks(years)
+  const ec = e.economy
+  const balance = budgetBalancePct(e)
+  // What it can sustain: with growth near 2%, debt settles near fifty
+  // times the deficit, so high debt calls for a small deficit and then a surplus.
+  // Issuers of a reserve currency get more patience from their lenders.
+  const limit = -clamp(3 - Math.max(0, ec.debtToGdpPct - 40) * 0.03 + (f.currency === 'USD' || f.currency === 'JPY' ? 1 : 0), -1, 3) - (war ? 2 : 0)
+  const change = (line: BudgetLine, by: number) => setBudgetLine(n, e, line, budgetLinePct(e, n, line) + by)
+  const big = ec.gdpUsd > 1e12
+  const news = (key: string, headline: string, body: string, causes: string[], consequences: string[]) => {
+    if (!big || !due(`news_${key}`, 4)) return
+    n.bonuses[`turn_news_${key}`] = turn
+    pushNews(state, turn, headline, body, [e.id], { category: 'economy', importance: 'minor', historyCategory: 'government', causes, consequences })
+  }
+  if (s.agingPressure > 1.08 + (n.bonuses.retireRaised ?? 0) * 0.08 && s.retirementAge < 70 && due('retirement', 5) && due('retireBill', 1) && (parliamentAgrees(state, e, n, 'Pension Reform', -0.6, turn, big) || ((n.bonuses.turn_retireBill = turn), false))) {
+    s.retirementAge += 1
+    n.bonuses.retireRaised = (n.bonuses.retireRaised ?? 0) + 1
+    n.bonuses.turn_retirement = turn
+    n.politics.decisionMood -= 3
+    news('retirement', `${e.name} Raises Retirement Age to ${s.retirementAge}`, `With ${Math.round((s.agingPressure - 1) * 100)}% more pensioners per worker than in 2027, ${e.name} is raising its retirement age to ${s.retirementAge}. Unions are furious.`, ['An aging population'], ['More people at work', 'Lower approval'])
+  }
+  if (balance < limit - 0.5) {
+    const cut = clamp((limit - balance) * 0.35, 0.2, 1.5)
+    // Small savings are in every budget; a harsh package needs a vote.
+    if (cut > 1 && !parliamentAgrees(state, e, n, 'Spending Cuts', -0.6, turn, big)) return
+    change('administration', -cut * 0.25)
+    change('infrastructure', -cut * 0.25)
+    change('welfare', -cut * 0.25)
+    change('pensions', -cut * 0.15)
+    change('healthcare', -cut * 0.1)
+    updateProgramsFor(state, e, n)
+    if (cut > 0.8) news('austerity', `${e.name} Announces Spending Cuts`, `Facing a deficit of ${(-balance).toFixed(1)}% of GDP and debt at ${Math.round(ec.debtToGdpPct)}%, ${e.name} is cutting public spending by ${cut.toFixed(1)}% of GDP, mostly in welfare, public works and administration.`, [`A deficit of ${(-balance).toFixed(1)}% of GDP`], ['Slower growth for now', 'A smaller deficit', 'Poorer public services'])
+    return
+  }
+  const room = balance - limit
+  if (f.realGrowthPct < 0.3 && ec.unemploymentRatePct > 6 && room > 1 && f.rating > 55) {
+    change('infrastructure', 0.4)
+    change('welfare', 0.3)
+    news('stimulus', `${e.name} Launches Stimulus Plan`, `With the economy ${f.realGrowthPct < 0 ? 'shrinking' : 'stagnant'} and unemployment at ${ec.unemploymentRatePct.toFixed(1)}%, ${e.name} is spending an extra 0.7% of GDP a year on public works and support for the jobless.`, ['A weak economy'], ['More demand and jobs', 'More public debt'])
+  } else if (room > 1) {
+    // Undo old cuts first, then deal with the slow problems.
+    let restored = false
+    BUDGET_LINES.forEach((_, i) => {
+      if (f.adj[i] < -0.05) {
+        f.adj[i] = round(f.adj[i] * 0.85, 4)
+        restored = true
+      }
+    })
+    if (!restored && s.tfr < 1.5 && f.adj[BUDGET_LINES.indexOf('family')] < 1.2) {
+      change('family', 0.2)
+      news('family', `${e.name} Expands Support for Families`, `Women in ${e.name} now have ${s.tfr.toFixed(2)} children on average. The government is spending more on childcare and child benefits in the hope of more births.`, [`Fertility of ${s.tfr.toFixed(2)}`], ['Births may rise over the coming years'])
+    } else if (!restored && s.education0 < 45 && f.adj[BUDGET_LINES.indexOf('education')] < 1.5) change('education', 0.2)
+  } else if (room < 0.5) {
+    BUDGET_LINES.forEach((_, i) => { if (f.adj[i] > 0.05) f.adj[i] = round(f.adj[i] * 0.9, 4) })
+  }
+  // Countries short of workers open up; high unemployment closes doors.
+  const labor = n.bonuses.laborGrowth ?? 0
+  if (e.government.type !== 'failed_state') s.immigrationPolicy = Math.round(clamp(s.immigrationPolicy + (labor < -0.25 && ec.unemploymentRatePct < 7 ? 1 : 0) - (ec.unemploymentRatePct > 9 || n.demo.migrationRate > 9 ? 1 : 0), 5, 90))
+  updateProgramsFor(state, e, n)
 }
 
 function cooled(n: NationSim, kind: string, turn: number, ticks: number): boolean {

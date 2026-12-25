@@ -1,4 +1,5 @@
 import type { WorldState } from '@/domain/schemas'
+import { medianAge } from '@/simulation/sim/society'
 import { transportIndex } from '@/simulation/sim/infra'
 
 /**
@@ -9,7 +10,7 @@ import { transportIndex } from '@/simulation/sim/infra'
  * an orange ramp by escalation. The ramp poles were checked for contrast
  * and colour-blind separation against the map's ocean (#0c1418).
  */
-export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'crises'
+export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'crises'
 
 export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: string }[] = [
   { id: 'political', label: 'Political', low: '', high: '' },
@@ -21,6 +22,18 @@ export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: strin
   { id: 'infrastructure', label: 'Infrastructure', low: 'Poor', high: 'Advanced' },
   { id: 'technology', label: 'Technology', low: 'Fewer', high: 'More' },
   { id: 'population', label: 'Population', low: 'Smaller', high: 'Larger' },
+  { id: 'growth', label: 'Economic growth', low: 'Shrinking', high: 'Booming' },
+  { id: 'debt', label: 'Public debt (% of GDP)', low: 'Low', high: 'High' },
+  { id: 'inflation', label: 'Inflation', low: 'Low', high: 'High' },
+  { id: 'age', label: 'Median age', low: 'Young', high: 'Old' },
+  { id: 'popgrowth', label: 'Population growth', low: 'Shrinking', high: 'Growing' },
+  { id: 'migration', label: 'Net migration', low: 'People leave', high: 'People arrive' },
+  { id: 'emissions', label: 'CO2 per person', low: 'Low', high: 'High' },
+  { id: 'air', label: 'Air pollution', low: 'Clean', high: 'Dirty' },
+  { id: 'water', label: 'Water stress', low: 'Plenty', high: 'Scarce' },
+  { id: 'tourism', label: 'Foreign visitors', low: 'Few', high: 'Many' },
+  { id: 'softpower', label: 'Cultural influence', low: 'Little', high: 'Great' },
+  { id: 'separatism', label: 'Support for independence movements', low: 'Low', high: 'High' },
   { id: 'crises', label: 'Crises', low: 'Tension', high: 'Breaking point' },
 ]
 
@@ -94,6 +107,18 @@ export function computeLayer(state: WorldState, layer: MapLayer): LayerData | nu
       case 'trade': if (n) { const t = n.trade; v = Math.min(200, ((t.importsUsd + t.exportsUsd) / Math.max(1, e.economy.gdpUsd)) * 100); label = `Trade ${Math.round(v)}% of GDP` } break
       case 'infrastructure': if (n) { v = transportIndex(n.infra); label = `Transport index ${v.toFixed(1)}` } break
       case 'technology': if (n) { v = n.tech.done.length; label = `${v} technologies` } break
+      case 'growth': v = n?.finance?.realGrowthPct ?? e.economy.growthRatePct; label = `Growth ${v.toFixed(1)}% a year`; break
+      case 'debt': v = e.economy.debtToGdpPct; label = `Debt ${Math.round(v)}% of GDP`; break
+      case 'inflation': v = e.economy.inflationPct; label = `Inflation ${v.toFixed(1)}%`; break
+      case 'age': if (n?.society) { v = medianAge(n.society); label = `Median age ${v.toFixed(0)}` } break
+      case 'popgrowth': v = e.population.growthRatePct; label = `Population ${v > 0 ? '+' : ''}${v.toFixed(2)}% a year`; break
+      case 'migration': if (n) { v = n.demo.migrationRate; label = `Net migration ${v > 0 ? '+' : ''}${v.toFixed(1)} per 1,000 a year` } break
+      case 'emissions': if (n?.climate) { v = (n.climate.co2Mt * 1e6) / Math.max(1, e.population.total); label = `${v.toFixed(1)} tonnes of CO2 per person` } break
+      case 'air': if (n?.climate) { v = n.climate.pm25; label = `${v.toFixed(0)} µg/m³ of fine dust` } break
+      case 'water': if (n?.climate) { v = Math.min(120, n.climate.waterStress); label = `${v.toFixed(0)}% of renewable water used` } break
+      case 'tourism': if (n?.culture) { v = log(n.culture.visitorsM * 1e6); label = `${n.culture.visitorsM.toFixed(1)} million visitors a year` } break
+      case 'softpower': if (n?.culture) { v = n.culture.softPower; label = `Influence ${v.toFixed(0)} out of 100` } break
+      case 'separatism': { const m = (sim?.movements ?? []).filter((x) => x.countryId === e.id && x.status === 'active').sort((a, b) => b.support - a.support)[0]; if (m) { v = m.support; label = `${m.name}: ${Math.round(m.support)}% want independence` } break }
       case 'population': v = log(e.population.total); label = `${(e.population.total / 1e6).toFixed(1)} million people`; break
     }
     if (v != null && Number.isFinite(v)) raw.set(e.id, { v, label })

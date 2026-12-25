@@ -57,7 +57,10 @@ export function considerProtest(state: WorldState, entity: WorldEntity, turn: nu
 export function considerEconomicShift(state: WorldState, entity: WorldEntity, turn: number, rng: () => number): void {
   const econ = entity.economy
 
-  if (econ.growthRatePct > -1 && rng() < 0.004 + Math.max(0, (econ.debtToGdpPct - 80) * 0.0002)) {
+  // About one recession in eight years, one in five for heavily indebted
+  // countries. (The chance used to rise so fast with debt that Japan had
+  // several a year, which kept its growth down and its debt climbing.)
+  if (econ.growthRatePct > -1 && rng() < 0.001 + clamp((econ.debtToGdpPct - 80) * 0.000006, 0, 0.0007)) {
     econ.growthRatePct -= 2 + rng() * 2
     econ.unemploymentRatePct = clamp(econ.unemploymentRatePct + 2, 0, 60)
     const narrative = buildEconomicCrisisNarrative(entity)
@@ -77,7 +80,7 @@ export function considerEconomicShift(state: WorldState, entity: WorldEntity, tu
     return
   }
 
-  if (econ.growthRatePct < 6 && rng() < 0.003) {
+  if (econ.growthRatePct < 6 && rng() < 0.0012) {
     econ.growthRatePct += 1.5 + rng() * 1.5
     pushNews(state, turn, `Economic boom in ${entity.name}`, `${entity.name} is experiencing rapid economic expansion.`, [entity.id], {
       category: 'economy',

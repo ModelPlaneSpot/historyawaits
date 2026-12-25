@@ -1,4 +1,5 @@
 import type { WorldState } from '@/domain/schemas'
+import { nationalAccounts } from './finance'
 import { isAlive } from '@/igpt/context'
 
 /**
@@ -67,9 +68,10 @@ export function soakReport(start: WorldState, end: WorldState): { lines: string[
   // --- history and news
   const sim = end.sim
   if (sim) {
-    const newsIds = new Set(sim.history.map((h) => h.newsId).filter(Boolean))
+    // The same event reported twice in a turn shares one record.
+    const newsIds = new Set(sim.history.flatMap((h) => [h.newsId, `${h.turn} ${h.title}`]))
     const recent = end.news.filter((n) => n.turn > end.turn - 30)
-    const unsaved = recent.filter((n) => !newsIds.has(n.id)).length
+    const unsaved = recent.filter((n) => !newsIds.has(n.id) && !newsIds.has(`${n.turn} ${n.headline}`)).length
     if (unsaved > 0) problems.push(`${unsaved} recent news items have no history record`)
     lines.push(`history: ${sim.history.length} records, ${sim.snapshots.length} snapshots`)
 
@@ -96,6 +98,33 @@ export function soakReport(start: WorldState, end: WorldState): { lines: string[
     let stuck = 0
     for (const e of alive) for (const p of e.projects ?? []) if (p.status === 'in_progress' && end.turn - p.startTurn > 121.75 * 12) stuck++
     if (stuck) problems.push(`${stuck} construction projects running for over 12 years`)
+
+    // Finance, society and companies must reconcile.
+    let netMigration = 0
+    let emigrants = 0
+    let badAccounts = 0
+    let badCohorts = 0
+    let deepSlump = 0
+    for (const e of alive) {
+      const n = sim.nations[e.id]
+      if (!n?.finance || !n.society || e.population.total <= 0) continue
+      const acc = nationalAccounts(e, n)
+      if (Math.abs(acc.consumption + acc.investment + acc.government + acc.exports - acc.imports - acc.gdp) > acc.gdp * 1e-6) badAccounts++
+      netMigration += (n.demo.migrationRate / 1000) * e.population.total
+      emigrants += n.society.emigrants
+      if (e.population.total > 1e6 && Math.abs(n.society.cohorts.reduce((x, y) => x + y, 0) / e.population.total - 1) > 0.05) badCohorts++
+      if (n.finance.realGrowthPct < -8) deepSlump++
+      for (const [k, v] of [...Object.entries(n.finance), ...Object.entries(n.society), ...Object.entries(n.bonuses)]) if (typeof v === 'number' && !Number.isFinite(v)) problems.push(`${e.id} ${k} is ${v}`)
+    }
+    if (badAccounts) problems.push(`${badAccounts} countries whose national accounts do not add up`)
+    if (badCohorts) problems.push(`${badCohorts} countries whose age groups do not add up to the population`)
+    if (deepSlump > 15) problems.push(`${deepSlump} economies shrinking by more than 8% a year`)
+    if (emigrants > 0 && Math.abs(netMigration) > emigrants * 0.05) problems.push(`world net migration is ${Math.round(netMigration).toLocaleString()}, not zero`)
+    const firms = Object.values(sim.companies ?? {})
+    const active = firms.filter((c) => c.status === 'active')
+    const wrong = active.filter((c) => Math.abs(c.revenue - c.inputs - c.wages - c.interest - c.tax - c.profit) > 5).length
+    if (wrong) problems.push(`${wrong} companies whose accounts do not add up`)
+    if (active.length) lines.push(`companies: ${active.length} active, ${firms.filter((c) => c.status === 'bankrupt').length} recently bankrupt, ${active.filter((c) => c.profit < 0).length} losing money`)
 
     // Markets stay within sane bounds.
     for (const [g, m] of Object.entries(sim.markets)) if (m.price < 0.2 || m.price > 5) problems.push(`${g} price index ${m.price.toFixed(2)} out of range`)

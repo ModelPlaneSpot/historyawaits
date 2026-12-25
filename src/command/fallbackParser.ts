@@ -1,3 +1,5 @@
+import { economyOrder } from './economyRules'
+import { parseCivic } from '@/simulation/sim/civicOrders'
 import type { PolicyId, ProjectType } from '@/domain/schemas'
 import { findTech } from '@/simulation/sim/techTree'
 import { findMission } from '@/simulation/sim/space'
@@ -180,9 +182,40 @@ function resolveEntityLike(text: string, ctx: ParseContext, index: ResolverIndex
  *  war doesn't apply to a non-state actor -- instead of the resolver
  *  pretending the name doesn't exist at all when it plainly does. */
 function resolveWarTarget(text: string, ctx: ParseContext, index: ResolverIndex): ResolveResult {
+  const capital = capitalRegion(text, ctx)
+  if (capital) return { id: capital, confidence: 1, ambiguous: false, alternatives: [] } as unknown as ResolveResult
   const entityResult = resolveEntityLike(text, ctx, index)
   if (entityResult.id !== null || entityResult.ambiguous) return entityResult
   return resolveRegionOrOrganizationOrEntity(text, index)
+}
+
+/** A capital city named in an order ("attack Vienna", "take Kyiv") means
+ *  the region that holds it -- region names often differ from the city's
+ *  (Wien, Lambeth, Moskva), and a near-miss would pick a wrong region. */
+function capitalRegion(text: string, ctx: ParseContext): string | null {
+  const want = text.trim().toLowerCase().replace(/^(?:the\s+)?(?:city|capital)\s+of\s+/, '').replace(/^the\s+/, '')
+  if (!want) return null
+  for (const e of Object.values(ctx.worldState.entities)) {
+    if (!e.capital || e.capital.toLowerCase() !== want) continue
+    const r = Object.values(ctx.worldState.regions).find((x) => x.countryId === e.id && x.isCapitalRegion)
+    if (r) return r.id
+  }
+  return null
+}
+
+/** The enemy in the player's war, for orders that name none ("keep
+ *  advancing", "invade deeper"): the only war, or the one the last order
+ *  was about, or the one the player is attacking in. */
+function currentWarEnemy(ctx: ParseContext): { target: string; fuzzy: boolean } | BuildClarify | null {
+  const me = ctx.playerEntityId
+  const wars = Object.values(ctx.worldState.wars).filter((w) => w.active && (w.attackerIds.includes(me) || w.defenderIds.includes(me)))
+  if (!wars.length) return clarify('You are not at war with anyone. Who do you want to attack? (e.g. "invade Austria")')
+  const enemyOf = (w: (typeof wars)[number]) => (w.attackerIds.includes(me) ? w.defenderIds : w.attackerIds).find((id) => ctx.worldState.entities[id]) ?? null
+  const last = ctx.lastEntityId ? wars.find((w) => (w.attackerIds.includes(ctx.lastEntityId!) || w.defenderIds.includes(ctx.lastEntityId!))) : null
+  const pick = wars.length === 1 ? wars[0] : (last ?? wars.find((w) => w.offensive?.byId === me) ?? null)
+  if (!pick) return clarify(`You are fighting more than one war -- against ${wars.map((w) => ctx.worldState.entities[enemyOf(w) ?? '']?.name).filter(Boolean).join(' and ')}. Which front? (e.g. "keep advancing into ${ctx.worldState.entities[enemyOf(wars[0]) ?? '']?.name}")`)
+  const t = enemyOf(pick)
+  return t ? { target: t, fuzzy: false } : null
 }
 
 function currentEntity(ctx: ParseContext) {
@@ -343,6 +376,14 @@ type Rule = {
 }
 
 const RULES: Rule[] = [
+  // --- Budgets, money, migration and companies (economyRules.ts) ---
+  {
+    pattern: /^.+$/s,
+    build: (m, _idx, ctx) => {
+      const o = economyOrder(m[0], ctx.worldState, ctx.playerEntityId, (t) => { const r = resolveEntity(t, _idx); return r.confidence >= 0.85 ? r.id : null })
+      return o ? ok(o) : null
+    },
+  },
   // --- Intelligence and crises (sim/intel.ts, sim/crises.ts). First, so
   // "launch a cyber attack on X" is not read as an attack (a war). ---
   {
@@ -888,6 +929,61 @@ const RULES: Rule[] = [
         action: 'set_readiness',
         percent: Math.min(100, entity.military.mobilizationLevel + 20),
       })
+    },
+  },
+
+  // --- Military: air campaigns ---
+  {
+    pattern: /^(?:bomb|carpet[- ]bomb|bombard|shell|air[- ]?strike(?:s)?(?:\s+on)?|(?:launch|order|conduct)\s+(?:an?\s+)?(?:air\s*strikes?|air\s+(?:campaign|strike|raid)s?|bombing\s+(?:campaign|raid)s?)\s+(?:on|against)|air\s+raids?\s+on)\s+(.+)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveWarTarget(m[1], ctx, idx))
+      if (!r) return null
+      if (isClarify(r)) return r
+      return ok({ action: 'declare_war', target: r.target, note: 'air' }, r.fuzzy)
+    },
+  },
+  {
+    pattern: /^(?:bomb|bombard|shell)\s+(?:them|the enemy|their (?:positions|lines|forces|army))$/i,
+    build: (_m, _idx, ctx) => {
+      const r = currentWarEnemy(ctx)
+      if (!r || isClarify(r)) return r
+      return ok({ action: 'declare_war', target: r.target, note: 'air' })
+    },
+  },
+
+  // --- Military: keep the war going (no target named: the current war) ---
+  {
+    pattern: /^(?:(?:keep|continue|carry\s+on|go\s+on)\s+(?:with\s+)?(?:advancing|attacking|pushing|fighting|the\s+(?:offensive|attack|advance|push|invasion|assault))|(?:invade|push|advance|go|move|drive|attack)\s+(?:deeper|further|farther|forward|on|ahead)|advance|attack|charge|press\s+(?:on|forward|the\s+(?:attack|advantage|offensive))|resume\s+the\s+(?:offensive|attack|advance)|(?:launch|start|begin)\s+(?:an?\s+new\s+|an?\s+|the\s+|another\s+)?(?:offensive|attack|assault|push)|(?:all[- ]out|full[- ]scale|general)\s+(?:attack|offensive|assault))(?:\s+(?:in|into|on|against|toward|towards)\s+(.+?))?$/i,
+    build: (m, idx, ctx) => {
+      const r = m[1] ? targetOutcome(resolveWarTarget(m[1], ctx, idx)) : currentWarEnemy(ctx)
+      if (!r || isClarify(r)) return r
+      return ok({ action: 'declare_war', target: r.target, note: 'invade' }, r.fuzzy)
+    },
+  },
+  {
+    // More of the army: a bigger share committed to the offensive.
+    pattern: /^(?:escalate|intensify|step\s+up)\s+(?:the\s+)?(?:war|offensive|attack|fighting|assault|invasion)(?:\s+(?:in|on|against|with)\s+(.+?))?$|^(?:send|commit|throw|deploy|bring)\s+(?:in\s+)?(?:more|extra|additional)\s+(?:troops|forces|soldiers|divisions|units|tanks)(?:\s+(?:in|into|to|on|against|toward|towards)\s+(?:the\s+(?:front|war)\s+(?:in|with|against)\s+)?(.+?))?$/i,
+    build: (m, idx, ctx) => {
+      const named = m[1] ?? m[2]
+      const r = named && !/^(?:the\s+)?(?:front|war|fight|battle)$/i.test(named) ? targetOutcome(resolveWarTarget(named, ctx, idx)) : currentWarEnemy(ctx)
+      if (!r || isClarify(r)) return r
+      const target = r.target
+      const me = ctx.playerEntityId
+      const w = Object.values(ctx.worldState.wars).find((x) => x.active && x.offensive?.byId === me && (x.attackerIds.includes(target ?? '') || x.defenderIds.includes(target ?? '')))
+      const pct = Math.min(100, (w?.offensive?.commitmentPct ?? 50) + 25)
+      return ok({ action: 'declare_war', target, note: 'invade', percent: pct }, r.fuzzy)
+    },
+  },
+  {
+    // Taking a place by force: a region becomes the objective; a country is invaded.
+    pattern: /^(?:capture|seize|conquer|occupy|take(?:\s+over)?|storm|besiege|siege|lay\s+siege\s+to|encircle|surround|overrun|liberate|retake|recapture|take\s+back)\s+(?:the\s+(?:city|region|province|capital)\s+of\s+)?(.+)$/i,
+    build: (m, idx, ctx) => {
+      const r = targetOutcome(resolveWarTarget(m[1], ctx, idx))
+      if (!r || isClarify(r)) return r
+      if (r.fuzzy && /^take/i.test(m[0])) return null // "take" is common: only an exact place name
+      const t = r.target ?? ''
+      if (ctx.worldState.regions[t] || ctx.worldState.entities[t]) return ok({ action: 'declare_war', target: t, note: 'invade' }, r.fuzzy)
+      return null
     },
   },
 
@@ -1519,7 +1615,22 @@ function splitClauses(text: string): string[] {
     .filter(Boolean)
 }
 
+/** "... with 70 percent of our troops": the share of the armed forces, wherever it is said. */
+const FORCE_SHARE = /\s+(?:with|using)\s+([\d.]+)\s*percent\s+of\s+(?:our\s+|the\s+|my\s+)?(?:troops|forces|army|armed\s+forces|military|soldiers)\b/i
+const WAR_ACTIONS = new Set(['declare_war', 'launch_offensive'])
+
 function parseClause(text: string, index: ResolverIndex, ctx: ParseContext): BuildOutcome {
+  const share = text.match(FORCE_SHARE)
+  const core = share ? text.replace(FORCE_SHARE, '').trim() : text
+  const outcome = parseRules(core, index, ctx)
+  if (share && outcome && !isClarify(outcome) && WAR_ACTIONS.has(outcome.partial.action ?? '')) {
+    outcome.partial = { ...outcome.partial, percent: Number(share[1]), note: outcome.partial.note === 'air' ? 'air' : 'invade' }
+  }
+  if (outcome || !share) return outcome
+  return parseRules(text, index, ctx)
+}
+
+function parseRules(text: string, index: ResolverIndex, ctx: ParseContext): BuildOutcome {
   for (const rule of RULES) {
     const match = text.match(rule.pattern)
     if (!match) continue
@@ -1630,8 +1741,18 @@ export class FallbackParser implements CommandParser {
     const clauses = splitClauses(corrected).flatMap((c) => expandCountryList(c, index))
     const steps: ParsedStep[] = []
     let clarificationQuestion: string | null = null
+    // Orders of the newer systems are read as typed: spelling correction only
+    // knows the older vocabulary and would turn their words into others.
+    const asTyped = splitClauses(normalizeInput(workingInput))
+    const countryIn = (t: string) => { const r = resolveEntity(t, index); return r.confidence >= 0.85 ? r.id : null }
 
-    for (const clause of clauses) {
+    for (const [i, clause] of clauses.entries()) {
+      const me = ctx.worldState.entities[ctx.playerEntityId]
+      const civic = asTyped.length === clauses.length && me && !NEGATION_LEAD.test(asTyped[i]) ? parseCivic(asTyped[i].replace(/[.!]+$/, ''), { world: ctx.worldState, me, country: countryIn }) : null
+      if (civic) {
+        steps.push({ action: emptyAction({ actor: ctx.playerEntityId, ...civic }), fuzzy: false })
+        continue
+      }
       const negated = clause.match(NEGATION_LEAD)
       if (negated) {
         const rest = clause.slice(negated[0].length)
@@ -1737,7 +1858,8 @@ export class FallbackParser implements CommandParser {
 
     let confidence: number
     if (!anyRecognized) confidence = 0.6
-    else if (anyFuzzy || anySpellingFixed) confidence = 0.65
+    // Civic orders are read as typed, so spelling fixes don't touch them.
+    else if (anyFuzzy || (anySpellingFixed && steps.some((s) => s.action.action !== 'civic_order'))) confidence = 0.65
     else confidence = 0.92
 
     return {

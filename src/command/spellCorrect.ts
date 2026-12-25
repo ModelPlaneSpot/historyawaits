@@ -131,7 +131,18 @@ const COMPOUND_SPLITS: [RegExp, string][] = [
   [/\bceasefire\b/gi, 'cease fire'],
 ]
 
+/** Words of the budget, money and company orders (economyRules.ts) that are
+ *  spelled right and must be left alone. Unlike VOCABULARY they are never a
+ *  correction for something else: "policy" must not become "police". */
+const LEAVE_ALONE = new Set([
+  'take', 'make', 'spend', 'more', 'less', 'back', 'state', 'tanks', 'independent', 'control', 'central', 'bank', 'banks', 'interest', 'rate', 'rates', 'retirement', 'pension', 'pensions', 'immigration', 'immigrants', 'migration', 'migrants',
+  'open', 'borders', 'welcome', 'restrict', 'subsidize', 'subsidise', 'subsidies', 'bail', 'rescue', 'stake', 'shares', 'welfare', 'education', 'healthcare', 'housing',
+  'income', 'corporate', 'corporation', 'payroll', 'consumption', 'property', 'wealth', 'sales', 'contributions', 'taxes',
+  'family', 'families', 'police', 'foreign', 'social', 'schools', 'semiconductor', 'automotive', 'telecom', 'farming', 'banking', 'mining',
+])
+
 export function correctWord(word: string): string {
+  if (LEAVE_ALONE.has(word.toLowerCase())) return word
   const lower = word.toLowerCase()
   if (VOCABULARY_SET.has(lower) || lower.length < 4) return word
 

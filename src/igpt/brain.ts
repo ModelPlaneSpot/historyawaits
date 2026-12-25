@@ -6,7 +6,7 @@ import { LESSONS, type Candidate, type Situation } from './lessons'
 import { learnedBias } from './memory'
 import { yearsToTicks } from '@/simulation/gameDate'
 import { budgetBalancePct } from '@/simulation/modules/economy'
-import { DEFENDER_ADVANTAGE } from '@/simulation/modules/war'
+import { DEFENDER_ADVANTAGE } from '@/simulation/modules/front'
 import { objectiveBias } from '@/simulation/sim/strategy'
 
 /** A scored, explained decision IGPT would make for a country. */
@@ -48,7 +48,7 @@ export function think(index: WorldIndex, actorId: string, opts: ThinkOptions = {
   const self = index.state.entities[actorId]
   if (!self || !isAlive(self)) return []
   const sit = situation(index, self)
-  const candidates = [...targetedCandidates(index, sit), ...internalCandidates(sit)]
+  const candidates = [...targetedCandidates(index, sit), ...internalCandidates(index, sit)]
 
   const decisions = candidates.map((c) => {
     let score = c.base
@@ -241,16 +241,21 @@ export function wouldAcceptPeace(index: WorldIndex, id: string, w: { attackerIds
   return theirScore < 25 || (years > 3 && theirScore < 60)
 }
 
-function internalCandidates(sit: Situation): Candidate[] {
+function internalCandidates(index: WorldIndex, sit: Situation): Candidate[] {
   const { self, doctrine, threat, wars } = sit
   const econ = self.economy
   const mil = self.military
   const out: Candidate[] = []
   const atWar = wars.length > 0
   const debtDrag = Math.max(0, (econ.debtToGdpPct - 100) / 400)
+  const balance = budgetBalancePct(self)
+  // The treasury refills to 1% of GDP by borrowing (economy.ts), so only cash
+  // well above that is the country's own to spend.
+  const savings = econ.treasuryUsd > econ.gdpUsd * 0.015
+  const justDid = (move: IgptMove) => index.state.igpt.memory[self.id]?.pending.some((p) => p.move === move) ?? false
 
   const spendCap = 1 + doctrine.militaryFocus * 7 + (atWar ? 5 : 0)
-  if (econ.militarySpendingPctOfGdp + 0.5 <= spendCap && (threat > 0.6 || atWar || (doctrine.militaryFocus > 0.7 && sit.ranks.military <= 5))) {
+  if (econ.militarySpendingPctOfGdp + 0.5 <= spendCap && (atWar || (balance > -4 && !justDid('cut_military') && (threat > 0.6 || (doctrine.militaryFocus > 0.7 && sit.ranks.military <= 5 && balance > -2))))) {
     out.push({
       move: 'raise_military',
       targetId: null,
@@ -267,7 +272,7 @@ function internalCandidates(sit: Situation): Candidate[] {
       base: 0.3 + Math.max(0, (econ.debtToGdpPct - 60) / 300),
       reasons: [`Military spending (${econ.militarySpendingPctOfGdp.toFixed(1)}% of GDP) is more than we can sustain${atWar ? '' : ' in peacetime'}.`],
     })
-  } else if (econ.militarySpendingPctOfGdp > 1.5 && !atWar && (threat < 0.6 || budgetBalancePct(self) < -3)) {
+  } else if (econ.militarySpendingPctOfGdp > 1.5 && !atWar && !justDid('raise_military') && (threat < 0.6 || balance < -4)) {
     out.push({
       move: 'cut_military',
       targetId: null,
@@ -276,7 +281,6 @@ function internalCandidates(sit: Situation): Candidate[] {
       reasons: ['No serious threat on the horizon; the money is better spent elsewhere.'],
     })
   }
-  const balance = budgetBalancePct(self)
   if (econ.debtToGdpPct > 90 && econ.taxRatePct < 40 && balance < -1) {
     out.push({
       move: 'raise_taxes',
@@ -295,7 +299,7 @@ function internalCandidates(sit: Situation): Candidate[] {
       reasons: [self.population.unrest > 50 ? `Unrest is high (${self.population.unrest.toFixed(0)}).` : 'Growth has stalled.'],
     })
   }
-  if (econ.treasuryUsd >= econ.gdpUsd * 0.005 && mil.techLevel < 40 + doctrine.militaryFocus * 60) {
+  if (savings && mil.techLevel < 40 + doctrine.militaryFocus * 60) {
     out.push({
       move: 'research',
       targetId: null,
@@ -305,8 +309,10 @@ function internalCandidates(sit: Situation): Candidate[] {
     })
   }
   // Hardware beyond what the budget can maintain just rusts (see military.ts).
+  // In peacetime new weapons come out of the military budget's yearly
+  // procurement; extra orders need savings, or a war (a few times a year).
   const canMaintainMore = equipmentValueUsd(self) < maintainableEquipmentUsd(self)
-  if (canMaintainMore && econ.treasuryUsd >= econ.gdpUsd * 0.005 && (threat > 1.2 || atWar)) {
+  if (canMaintainMore && !justDid('build_army') && (atWar || (savings && threat > 1.2))) {
     const budget = Math.min(econ.treasuryUsd * 0.5, econ.gdpUsd * 0.002)
     const unit = budget > UNIT_COST_USD.aircraft * 20 ? 'aircraft' : 'tanks'
     const quantity = Math.floor(budget / UNIT_COST_USD[unit])

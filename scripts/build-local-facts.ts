@@ -27,6 +27,7 @@ import { feature } from 'topojson-client'
 import type { Topology, GeometryCollection } from 'topojson-specification'
 import type { Feature, Geometry } from 'geojson'
 import RBush from 'rbush'
+import { FACTBOOK_NAME_FIXES } from './factbook-names'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const CACHE = path.join(ROOT, 'scripts/geo-src/facts-cache')
@@ -279,38 +280,6 @@ function clean(s: string): string {
 }
 
 /** Factbook short names that don't match the game's names. */
-const FACTBOOK_NAME_FIXES: Record<string, string> = {
-  'Bahamas, The': 'BHS',
-  'Gambia, The': 'GMB',
-  'Korea, South': 'KOR',
-  'Korea, North': 'PRK',
-  'Congo, Democratic Republic of the': 'COD',
-  'Congo, Republic of the': 'COG',
-  'Micronesia, Federated States of': 'FSM',
-  Burma: 'MMR',
-  'Holy See (Vatican City)': 'VAT',
-  'Turkey (Turkiye)': 'TUR',
-  Turkiye: 'TUR',
-  Turkey: 'TUR',
-  "Cote d'Ivoire": 'CIV',
-  'Cabo Verde': 'CPV',
-  Czechia: 'CZE',
-  Eswatini: 'SWZ',
-  'Timor-Leste': 'TLS',
-  'West Bank': 'PSE',
-  'Gaza Strip': 'GAZ',
-  Kosovo: 'XKX',
-  Taiwan: 'TWN',
-  'Western Sahara': 'ESH',
-  'Sao Tome and Principe': 'STP',
-  'Saint Kitts and Nevis': 'KNA',
-  'Saint Vincent and the Grenadines': 'VCT',
-  'Saint Lucia': 'LCA',
-  'North Macedonia': 'MKD',
-  'United States': 'USA',
-  'United Kingdom': 'GBR',
-  Russia: 'RUS',
-}
 
 function normalize(s: string): string {
   return s

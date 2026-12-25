@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NewsImportance } from './news'
+import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
 
 /**
  * The "living world" layer: everything the geopolitical overhaul added on top
@@ -204,6 +205,8 @@ export const ApprovalFactors = z.object({
   corruption: z.number(),
   stability: z.number(),
   decisions: z.number(),
+  /** Housing, inequality, crime and care (absent in older saves). */
+  living: z.number().optional(),
 })
 export type ApprovalFactors = z.infer<typeof ApprovalFactors>
 
@@ -356,7 +359,184 @@ export type NationAI = z.infer<typeof NationAI>
 export const Portfolio = z.enum(['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science'])
 export type Portfolio = z.infer<typeof Portfolio>
 
+// ---------------------------------------------------------------- public finance and money
+/** Civilian budget lines (sim/finance.ts). Defence, research, space,
+ *  intelligence and debt service have their own settings elsewhere. */
+export const BUDGET_LINES = ['pensions', 'healthcare', 'education', 'welfare', 'infrastructure', 'administration', 'housing', 'family', 'aid'] as const
+export const BudgetLine = z.enum(BUDGET_LINES)
+export type BudgetLine = z.infer<typeof BudgetLine>
+
+export const PRICE_GROUPS = ['food', 'housing', 'energy', 'transport', 'healthcare', 'education', 'consumer_goods', 'industrial_inputs'] as const
+export type PriceGroup = (typeof PRICE_GROUPS)[number]
+
+export const TAX_TYPES = ['income', 'payroll', 'corporate', 'consumption', 'property'] as const
+export const TaxType = z.enum(TAX_TYPES)
+export type TaxType = z.infer<typeof TaxType>
+
+export const NationFinance = z.object({
+  /** Share of baseline civilian spending per line, in BUDGET_LINES order (sums to 1). */
+  shares: z.array(z.number()),
+  /** Government decisions on top of the baseline, % of GDP, same order. */
+  adj: z.array(z.number()),
+  /** Where currencies are shared, the id of the zone ("EUR"); else the currency code. */
+  currency: z.string(),
+  currencyName: z.string(),
+  regime: z.enum(['float', 'managed', 'peg', 'shared']),
+  /** Real starting rate, units per US dollar. */
+  fx0: z.number(),
+  /** Units per dollar relative to the start (1 = unchanged, 2 = halved in value). */
+  fx: z.number(),
+  /** Real exchange rate: value against purchasing-power parity (1 = starting level). */
+  reer: z.number(),
+  fxHistory: z.array(z.number()),
+  policyRatePct: z.number(),
+  inflationTargetPct: z.number(),
+  /** 0 (run by the government) to 1 (fully independent). */
+  independence: z.number(),
+  /** Sovereign credit score, 0-100 (ratingLabel turns it into AAA...D). */
+  rating: z.number(),
+  bondYieldPct: z.number(),
+  /** Starting yield: average interest moves with changes from it. */
+  yield0Pct: z.number(),
+  foreignDebtShare: z.number(),
+  defaultTurn: z.number().int().nullable(),
+  /** Consumer price level (1 at the start) and the PRICE_GROUPS indices. */
+  cpi: z.number(),
+  prices: z.array(z.number()),
+  /** GDP at starting prices. */
+  realGdpUsd: z.number(),
+  realGrowthPct: z.number(),
+  bankCapitalPct: z.number(),
+  badLoansPct: z.number(),
+  creditPctGdp: z.number(),
+  bankCrisisTurn: z.number().int().nullable(),
+  /** Slow average of the budget balance: the gap to it is the fiscal impulse. */
+  balanceAvgPct: z.number(),
+  /** Share of each tax in economy.taxRatePct, in TAX_TYPES order (sums to 1). */
+  taxMix: z.array(z.number()).optional(),
+  /** What each tax raised at the start, % of GDP, same order. */
+  taxes0: z.array(z.number()).optional(),
+})
+export type NationFinance = z.infer<typeof NationFinance>
+
+// ---------------------------------------------------------------- society
+/** Five-year age groups 0-4 ... 75-79, 80+. */
+export const AGE_GROUPS = 17
+export const NationSociety = z.object({
+  /** People by age group: AGE_GROUPS males, then AGE_GROUPS females. */
+  cohorts: z.array(z.number()),
+  /** Children per woman. */
+  tfr: z.number(),
+  /** Match the model's births and deaths to the real starting rates. */
+  birthCal: z.number(),
+  deathCal: z.number(),
+  lifeExp0: z.number(),
+  lifeOffset: z.number(),
+  infantMortality: z.number(),
+  /** Base emigration and attraction, per 1,000 people a year. */
+  outBase: z.number(),
+  inBase: z.number(),
+  push0: z.number(),
+  pull0: z.number(),
+  /** People a year, as of last month. */
+  births: z.number(),
+  deaths: z.number(),
+  immigrants: z.number(),
+  emigrants: z.number(),
+  /** Refugees hosted, by country of origin. */
+  refugees: z.record(z.string(), z.number()),
+  /** 0 (closed borders) to 100 (open). */
+  immigrationPolicy: z.number(),
+  retirementAge: z.number(),
+  gini: z.number(),
+  gini0: z.number(),
+  povertyPct: z.number(),
+  poverty0: z.number(),
+  educationQuality: z.number(),
+  education0: z.number(),
+  literacyPct: z.number(),
+  physiciansPer1000: z.number(),
+  bedsPer1000: z.number(),
+  healthAccess: z.number(),
+  health0: z.number(),
+  /** Homes missing, % of households. */
+  housingShortagePct: z.number(),
+  housePriceIndex: z.number(),
+  crime: z.number(),
+  /** Worker-to-pensioner pressure relative to the start (1 = unchanged). */
+  agingPressure: z.number(),
+  laborGrowth0: z.number(),
+  /** Which starting figures were estimated, not sourced. */
+  estimated: z.boolean(),
+})
+export type NationSociety = z.infer<typeof NationSociety>
+
+// ---------------------------------------------------------------- companies
+export const SECTORS = ['energy', 'mining', 'industrials', 'automotive', 'semiconductors', 'technology', 'pharmaceuticals', 'food', 'consumer', 'defense', 'banking', 'telecom', 'construction', 'retail', 'logistics'] as const
+export const Sector = z.enum(SECTORS)
+export type Sector = z.infer<typeof Sector>
+
+export const Company = z.object({
+  id: z.string(),
+  name: z.string(),
+  countryId: z.string(),
+  sector: Sector,
+  foundedYear: z.number().int(),
+  ceo: z.string(),
+  /** Share of the country's output in the sector, 0-1. */
+  share: z.number(),
+  /** 0-100: products, technology and management. */
+  quality: z.number(),
+  employees: z.number(),
+  /** Annual accounts, USD: profit = revenue - inputs - wages - interest - tax. */
+  revenue: z.number(),
+  inputs: z.number(),
+  wages: z.number(),
+  interest: z.number(),
+  tax: z.number(),
+  profit: z.number(),
+  cash: z.number(),
+  debt: z.number(),
+  /** Plant, equipment and other fixed assets. */
+  fixed: z.number(),
+  /** Input cost share that gave the company its starting margin. */
+  inputShare: z.number(),
+  marketCap: z.number(),
+  /** Market value per starting share, index (100 at the start or listing). */
+  priceHistory: z.array(z.number()),
+  stateShare: z.number(),
+  foreignShare: z.number(),
+  status: z.enum(['active', 'bankrupt', 'acquired']),
+  ownerId: z.string().nullable(),
+  lossMonths: z.number().int(),
+  log: z.array(z.object({ turn: z.number().int(), text: z.string() })),
+})
+export type Company = z.infer<typeof Company>
+
 export const NationSim = z.object({
+  /** Added by later upgrades (ensureSim fills them in for older saves). */
+  finance: NationFinance.optional(),
+  society: NationSociety.optional(),
+  /** Stock market: capitalization-weighted index, monthly, newest last. */
+  stockIndex: z.array(z.number()).optional(),
+  /** Industrial support, % of GDP a year by sector. */
+  subsidies: z.record(z.string(), z.number()).optional(),
+  /** Bills before parliament and the latest decided ones. */
+  bills: z.array(Bill).optional(),
+  labor: NationLabor.optional(),
+  epidemic: NationEpidemic.nullable().optional(),
+  climate: NationClimate.optional(),
+  investment: NationInvestment.optional(),
+  rescue: RescueProgramme.nullable().optional(),
+  devLoans: z.array(DevelopmentLoan).optional(),
+  fund: NationFund.nullable().optional(),
+  devBank: DevelopmentBank.nullable().optional(),
+  zones: z.array(EconomicZone).optional(),
+  lobby: z.array(LobbyRequest).optional(),
+  scandals: z.array(CompanyScandal).optional(),
+  clusters: z.array(Cluster).optional(),
+  culture: NationCulture.optional(),
+  plans: z.array(NationPlan).optional(),
   trade: NationTrade,
   tech: NationTech,
   infra: NationInfra,
@@ -594,6 +774,10 @@ export const SimState = z.object({
   disruptions: z.array(
     z.object({ id: z.string(), goods: z.array(Good), severity: z.number(), sourceId: z.string().nullable(), cause: z.string(), untilTurn: z.number().int() }),
   ),
+  companies: z.record(z.string(), Company).optional(),
+  epidemics: z.array(Epidemic).optional(),
+  climate: WorldClimate.optional(),
+  movements: z.array(Movement).optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })

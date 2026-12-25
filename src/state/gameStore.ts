@@ -7,6 +7,7 @@ import { confidenceTier } from '@/command/types'
 import { localAiEngine, type AiEngineStatus } from '@/ai/localAiEngine'
 import type { InitProgressReport } from '@mlc-ai/web-llm'
 import { sendAdvisorMessage, emptyAdvisorState, type AdvisorState } from '@/ai/advisorChat'
+import { usePreferences, wants } from './preferences'
 import { buildTurnSummary, type TurnSummary } from './turnSummary'
 import { DEFAULT_TURN_LENGTH_DAYS, LEGACY_START_YEAR, TURN_LENGTH_OPTIONS, formatGameDate, isGameOver, setActiveCalendarStartYear } from '@/simulation/gameDate'
 import { syncRollingCalendar, type RollingCalendar } from '@/simulation/rollingCalendar'
@@ -198,7 +199,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises'
+export type HubTab = 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -386,11 +387,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const adv = await workerClient.endTurn(days)
       if (adv.type !== 'STATE') return
       const events = adv.state.news
-        .filter((n) => n.turn > fromTurn)
+        .filter((n) => n.turn > fromTurn && wants(usePreferences.getState(), n, adv.state.playerEntityId))
         .sort((a, b) => IMPORTANCE_RANK[b.importance] - IMPORTANCE_RANK[a.importance])
         .slice(0, 3)
         .map((n) => ({ id: n.id, headline: n.headline, entityIds: n.entityIds, importance: n.importance }))
-      const count = adv.state.news.filter((n) => n.turn > fromTurn).length
+      const count = adv.state.news.filter((n) => n.turn > fromTurn && wants(usePreferences.getState(), n, adv.state.playerEntityId)).length
       set((s) => ({
         worldState: adv.state,
         log: [
@@ -446,7 +447,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ busy: true })
     const res = await workerClient.endTurn(get().turnLengthDays)
     if (res.type === 'STATE') {
-      const summary = buildTurnSummary(prevState, res.state)
+      const prefs = usePreferences.getState()
+      const all = buildTurnSummary(prevState, res.state)
+      const heard = all.worldEvents.filter((n) => wants(prefs, n, res.state.playerEntityId))
+      const summary: TurnSummary = { ...all, worldEvents: heard, hiddenEvents: all.worldEvents.length - heard.length }
       const gameOver = isGameOver(res.state.turn)
       set((s) => ({
         worldState: res.state,
@@ -460,7 +464,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           }),
         ],
         turnSummary: summary,
-        showTurnSummary: !gameOver,
+        showTurnSummary: !gameOver && prefs.turnReport,
         standingsOpen: gameOver,
       }))
 
@@ -471,7 +475,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         // A tour over the countries of the turn's major events (wars,
         // crises, summits); a lone critical event gets a direct fly-to.
         const major = res.state.news
-          .filter((n) => n.turn > prevState.turn && (n.importance === 'critical' || n.importance === 'major'))
+          .filter((n) => n.turn > prevState.turn && wants(prefs, n, res.state.playerEntityId) && (n.importance === 'critical' || n.importance === 'major'))
           .sort((a, b) => IMPORTANCE_RANK[b.importance] - IMPORTANCE_RANK[a.importance])
         const ids: string[] = []
         for (const n of major) {
@@ -591,7 +595,7 @@ if (typeof window !== 'undefined') {
 }
 
 // Dev-only handle for the Playwright smoke tests (scripts/smoke-test-*.mjs).
-if (import.meta.env.DEV) (window as unknown as { __gameStore: typeof useGameStore }).__gameStore = useGameStore
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __gameStore: typeof useGameStore }).__gameStore = useGameStore
 
 localAiEngine.onStatusChange((status, report) => {
   useGameStore.setState({ aiStatus: status, aiProgress: report ?? null })
@@ -601,7 +605,7 @@ export function isAutosave(save: SaveRecord): boolean {
   return save.id === AUTOSAVE_ID
 }
 // Browser tests: load a modified world (e.g. with a crisis under way) into the worker.
-if (import.meta.env.DEV)
+if (import.meta.env.DEV && typeof window !== 'undefined')
   (window as unknown as { __loadWorld: (s: WorldState) => Promise<void> }).__loadWorld = async (s: WorldState) => {
     const res = await workerClient.loadState(s)
     if (res.type === 'STATE') useGameStore.setState({ worldState: res.state })

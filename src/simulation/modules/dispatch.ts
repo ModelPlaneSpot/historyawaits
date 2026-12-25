@@ -61,11 +61,15 @@ function warStanding(s: WorldState, me: string, them: string | null): string | n
   const w = Object.values(s.wars).find((x) => (x.attackerIds.includes(me) && x.defenderIds.includes(them)) || (x.attackerIds.includes(them) && x.defenderIds.includes(me)))
   if (!w) return null
   const mine = w.attackerIds.includes(me) ? w.attackerIds : w.defenderIds
-  const held = w.contestedRegionIds.filter((r) => mine.includes(s.regions[r]?.controllerId ?? '')).length
   if (!w.active) return `The war between ${name(s, me)} and ${name(s, them)} is over.`
+  const theirs = Object.values(s.regions).filter((r) => r.countryId === them)
+  const held = theirs.filter((r) => mine.includes(r.controllerId)).length
+  const lost = Object.values(s.regions).filter((r) => r.countryId === me && !mine.includes(r.controllerId)).length
+  const fighting = Object.entries(w.front?.progress ?? {}).filter(([, p]) => mine.includes(p.by)).length
   const score = w.attackerIds.includes(me) ? w.warScore : -w.warScore
   const trend = score > 20 ? 'has the upper hand' : score < -20 ? 'is on the back foot' : 'is locked in a contest that could still go either way'
-  return `${name(s, me)} now holds ${held} of the ${w.contestedRegionIds.length} contested regions and ${trend}.`
+  const losses = w.front?.losses[me]?.personnel ?? 0
+  return `${name(s, me)} holds ${held} of ${name(s, them)}'s ${theirs.length} regions${lost ? ` and has lost ${lost} of its own` : ''}${fighting ? `, with assaults under way on ${fighting} more` : ''}, and ${trend}${losses ? `; about ${Math.round(losses).toLocaleString()} of its troops have been killed or wounded so far` : ''}.`
 }
 
 /** Opening sentence for one step: who did what, in the newsroom's voice. */

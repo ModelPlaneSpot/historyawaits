@@ -75,15 +75,19 @@ export function recordHistory(state: WorldState, input: RecordInput): string | n
   return id
 }
 
+/** Drops the oldest, least important records. The last year, which
+ *  the news links to, goes only if that is not enough. */
 function prune(state: WorldState): void {
   const h = state.sim!.history
   const excess = h.length - Math.floor(HISTORY_CAP * 0.95)
+  const lastYear = state.turn - 122
   let removed = 0
-  for (const level of ['minor', 'medium', 'major'] as NewsImportance[]) {
+  const levels: NewsImportance[] = ['minor', 'medium', 'major']
+  for (const [level, before] of [...levels.map((l) => [l, lastYear] as const), ...levels.map((l) => [l, Infinity] as const)]) {
     if (removed >= excess) break
     const keep: HistoryRecord[] = []
     for (const r of h) {
-      if (removed < excess && r.importance === level) removed++
+      if (removed < excess && r.importance === level && r.turn < before) removed++
       else keep.push(r)
     }
     h.splice(0, h.length, ...keep)

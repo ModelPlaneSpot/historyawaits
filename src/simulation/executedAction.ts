@@ -1,5 +1,6 @@
 import type { ActionType, ExecutedAction, StatChange, StructuredAction, WorldEntity, WorldState } from '@/domain/schemas'
 import { budgetBalancePct } from './modules/economy'
+import { civicOf } from './sim/civicOrders'
 import { PROJECTS, projectLabel } from './modules/projects'
 import { formatGameDate } from './gameDate'
 
@@ -72,6 +73,17 @@ export const ACTION_CATEGORY: Record<ActionType, ExecutedAction['category']> = {
   set_intel_budget: 'government',
   intel_operation: 'government',
   crisis_response: 'diplomacy',
+  set_budget_line: 'economy',
+  set_interest_rate: 'economy',
+  set_bank_independence: 'economy',
+  set_immigration_policy: 'government',
+  set_retirement_age: 'government',
+  set_tax_type: 'economy',
+  nationalize_company: 'economy',
+  privatize_company: 'economy',
+  bail_out_company: 'economy',
+  subsidize_industry: 'economy',
+  civic_order: 'government', // refined per order below
   end_turn: 'meta',
   unsupported: 'meta',
   unknown: 'meta',
@@ -206,7 +218,7 @@ export function recordExecutedAction(
   return {
     id: `ACT-${turn}-${Date.now().toString(36)}-${seq}`,
     action: step.action === 'declare_war' && result.ok && /^(?:Offensive launched|The offensive against)/.test(result.message) ? 'launch_offensive' : step.action,
-    category: ACTION_CATEGORY[step.action] ?? 'meta',
+    category: civicOf(step)?.order.category ?? ACTION_CATEGORY[step.action] ?? 'meta',
     actorId: step.actor,
     targetId: step.target,
     params: { quantity: step.quantity, unit: step.unit, percent: step.percent, treatyType: step.treatyType, note: step.note },

@@ -59,7 +59,8 @@ export function ensureSim(state: WorldState): void {
   }
   const sim = state.sim
   sim.disruptions ??= []
-  for (const e of Object.values(state.entities)) if (!sim.nations[e.id]) sim.nations[e.id] = initNation(e)
+  // Countries born mid-game get every per-country setup, not a bare record.
+  for (const id of Object.keys(state.entities)) nationOf(state, id)
   while (sim.version < registeredVersion) {
     for (const up of UPGRADES[sim.version] ?? []) up(state)
     sim.version += 1

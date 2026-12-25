@@ -1,3 +1,6 @@
+import { civicOf } from '@/simulation/sim/civicOrders'
+import { companyLabel } from '@/simulation/sim/companies'
+import { BUDGET_LABEL } from '@/simulation/sim/finance'
 import type { StructuredAction, StructuredPlan, WorldState } from '@/domain/schemas'
 import { TECH_BY_ID } from '@/simulation/sim/techTree'
 import { MISSION_BY_ID } from '@/simulation/sim/space'
@@ -16,7 +19,17 @@ function atWarWith(ws: WorldState, a: string, b: string | null): boolean {
 }
 
 const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> = {
-  declare_war: (a, ws) => (atWarWith(ws, a.actor, a.target) ? `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)` : a.note === 'invade' ? `Invade ${nameOf(ws, a.target)} (declare war and attack with ${a.percent ?? 50}% of the armed forces)` : `Declare war on ${nameOf(ws, a.target)}${a.percent ? ` and attack with ${a.percent}% of the armed forces` : ''}`),
+  declare_war: (a, ws) => {
+    // The target can be a country or, in a war, one of its regions.
+    const region = ws.regions[a.target ?? '']
+    const holder = region ? region.controllerId : a.target
+    const where = region ? `${region.name}, ${nameOf(ws, holder)}` : nameOf(ws, a.target)
+    const force = `${a.percent ?? 50}% of the armed forces`
+    if (a.note === 'air') return `Air strikes on ${where}`
+    if (atWarWith(ws, a.actor, holder)) return `${region ? 'Advance on' : 'Launch an offensive against'} ${where} (${force})`
+    if (a.note === 'invade') return `Invade ${nameOf(ws, holder)}${region ? `, aiming for ${region.name}` : ''} (declare war and attack with ${force})`
+    return `Declare war on ${where}${a.percent ? ` and attack with ${a.percent}% of the armed forces` : ''}`
+  },
   launch_offensive: (a, ws) => `Launch an offensive against ${nameOf(ws, a.target)} (${a.percent ?? 50}% of the armed forces)`,
   propose_peace: (a, ws) => `Propose peace with ${nameOf(ws, a.target)}`,
   mobilize: (a) => `Mobilize ${a.quantity?.toLocaleString() ?? 'additional'} troops`,
@@ -78,6 +91,17 @@ const PHRASES: Record<string, (a: StructuredAction, ws: WorldState) => string> =
   lift_embargo: (a, ws) => `Lift the trade embargo on ${nameOf(ws, a.target)}`,
   release_reserves: (a) => `Release strategic ${a.note ?? 'oil'} reserves`,
   stockpile_reserves: (a) => `Buy ${a.note ?? 'oil'} for the strategic reserve${a.quantity ? ` (${(a.quantity / 1e9).toFixed(1)}B)` : ''}`,
+  set_budget_line: (a) => `Set ${(BUDGET_LABEL[a.note as keyof typeof BUDGET_LABEL] ?? 'budget').toLowerCase()} spending to ${a.percent}% of GDP`,
+  set_interest_rate: (a) => `Set the central bank's interest rate to ${a.percent}%`,
+  set_bank_independence: (a) => (a.note === 'restore' ? 'Make the central bank independent' : 'Take control of the central bank'),
+  set_immigration_policy: (a) => `Set immigration openness to ${a.percent} out of 100`,
+  set_tax_type: (a) => `Set the average rate of ${a.note === 'consumption' ? 'VAT and sales taxes' : a.note === 'payroll' ? 'social contributions' : `${a.note} tax`} to ${a.percent}%`,
+  set_retirement_age: (a) => `Set the retirement age to ${a.quantity}`,
+  nationalize_company: (a, ws) => `Nationalize ${companyLabel(ws, a.note)}`,
+  privatize_company: (a, ws) => `Sell the state's shares in ${companyLabel(ws, a.note)}`,
+  bail_out_company: (a, ws) => `Bail out ${companyLabel(ws, a.note)}`,
+  subsidize_industry: (a, ws) => (a.percent === 0 ? `End subsidies for ${companyLabel(ws, a.note)}` : `Subsidize ${companyLabel(ws, a.note)} with ${a.percent}% of GDP a year`),
+  civic_order: (a, ws) => { const c = civicOf(a); return c ? c.order.label(c.p, ws) : 'Unrecognized order' },
   end_turn: () => 'End the turn',
   unsupported: (a) => a.note ?? 'Acknowledge (no simulated effect)',
   unknown: () => 'Unrecognized action',

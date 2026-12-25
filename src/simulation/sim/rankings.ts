@@ -1,3 +1,5 @@
+import { companiesOf } from './companies'
+import { medianAge } from './society'
 import type { NationSim, WorldEntity, WorldState } from '@/domain/schemas'
 import { GOODS } from '@/domain/schemas'
 import { budgetBalancePct } from '../modules/economy'
@@ -113,6 +115,9 @@ export const METRICS: MetricDef[] = [
   { id: 'reserves', group: 'economy', label: 'Foreign reserves', unit: 'usd', value: (_e, n) => n?.trade.foreignReservesUsd ?? 0 },
   { id: 'inflation', group: 'economy', label: 'Inflation', unit: 'pct', lowerIsBetter: true, value: (e) => e.economy.inflationPct },
   { id: 'unemployment', group: 'economy', label: 'Unemployment', unit: 'pct', lowerIsBetter: true, value: (e) => e.economy.unemploymentRatePct },
+  { id: 'rating', group: 'economy', label: 'Credit score (0-100)', unit: 'score', value: (_e, n) => n?.finance?.rating ?? 0 },
+  { id: 'bond_yield', group: 'economy', label: 'Government bond yield', unit: 'pct', lowerIsBetter: true, value: (_e, n) => n?.finance?.bondYieldPct ?? 0 },
+  { id: 'market_cap', group: 'economy', label: 'Stock market value', unit: 'usd', value: (e, _n, s) => companiesOf(s, e.id).reduce((a, c) => a + c.marketCap, 0) },
   // Military
   { id: 'defense', group: 'military', label: 'Defense spending', unit: 'usd', value: (e) => (e.economy.militarySpendingPctOfGdp / 100) * e.economy.gdpUsd },
   { id: 'strength', group: 'military', label: 'Overall military strength', unit: 'score', value: (e) => Math.round(militaryStrength(e)) },
@@ -129,6 +134,12 @@ export const METRICS: MetricDef[] = [
   { id: 'births', group: 'population', label: 'Birth rate', unit: 'per1000', value: (_e, n) => n?.demo.birthRate ?? 0 },
   { id: 'deaths', group: 'population', label: 'Death rate', unit: 'per1000', lowerIsBetter: true, value: (_e, n) => n?.demo.deathRate ?? 0 },
   { id: 'life', group: 'population', label: 'Life expectancy', unit: 'years', value: (_e, n) => n?.demo.lifeExpectancy ?? 0 },
+  { id: 'median_age', group: 'population', label: 'Median age', unit: 'years', value: (_e, n) => (n?.society ? medianAge(n.society) : 0) },
+  { id: 'fertility', group: 'population', label: 'Children per woman', unit: 'score', value: (_e, n) => n?.society?.tfr ?? 0 },
+  { id: 'migration', group: 'population', label: 'Net migration', unit: 'per1000', value: (_e, n) => n?.demo.migrationRate ?? 0 },
+  { id: 'schooling', group: 'population', label: 'Quality of schooling', unit: 'score', value: (_e, n) => n?.society?.educationQuality ?? 0 },
+  { id: 'health', group: 'population', label: 'Access to healthcare', unit: 'score', value: (_e, n) => n?.society?.healthAccess ?? 0 },
+  { id: 'inequality', group: 'population', label: 'Inequality (Gini)', unit: 'score', lowerIsBetter: true, value: (_e, n) => n?.society?.gini ?? 0 },
   { id: 'urban', group: 'population', label: 'Urbanization', unit: 'pct', value: (e) => e.population.urbanizationPct },
   { id: 'workforce', group: 'population', label: 'Workforce', unit: 'count', value: (e, n) => Math.round(workforce(e, n)) },
   // Technology

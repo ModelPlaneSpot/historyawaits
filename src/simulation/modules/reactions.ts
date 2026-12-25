@@ -1,4 +1,8 @@
-import type { ExecutedAction, NewsCategory, NewsImportance, Reaction, WorldEntity, WorldState } from '@/domain/schemas'
+import { civicOf } from '../sim/civicOrders'
+import { companyLabel } from '../sim/companies'
+import { BUDGET_LABEL } from '../sim/finance'
+import { TAX_LABEL } from '../sim/taxes'
+import type { ExecutedAction, NewsCategory, NewsImportance, Reaction, TaxType, WorldEntity, WorldState } from '@/domain/schemas'
 import { TECH_BY_ID } from '../sim/techTree'
 import { MISSION_BY_ID } from '../sim/space'
 import { adjustOpinion, applySanction, isSanctioning } from './diplomacy'
@@ -215,6 +219,24 @@ export function headlineForAction(s: WorldState, a: ExecutedAction): { headline:
     case 'lift_embargo': headline = `${A} Lifts Trade Embargo on ${T}`; category = 'economy'; break
     case 'release_reserves': headline = `${A} Releases Strategic ${titleCase(a.params.note ?? 'oil')} Reserves`; category = 'economy'; break
     case 'stockpile_reserves': headline = `${A} Builds Up Strategic ${titleCase(a.params.note ?? 'oil')} Reserves`; category = 'economy'; importance = 'minor'; break
+    case 'set_budget_line': headline = `${A} Sets ${titleCase(BUDGET_LABEL[a.params.note as keyof typeof BUDGET_LABEL] ?? 'Public')} Spending at ${a.params.percent}% of GDP`; category = 'economy'; importance = 'minor'; break
+    case 'set_interest_rate': headline = `${A}'s Government Sets Interest Rate at ${a.params.percent}%`; category = 'economy'; break
+    case 'set_bank_independence': headline = a.params.note === 'restore' ? `${A} Makes Its Central Bank Independent` : `${A}'s Government Takes Control of the Central Bank`; category = 'economy'; importance = 'major'; break
+    case 'set_immigration_policy': headline = `${A} Changes Its Immigration Rules`; break
+    case 'set_tax_type': headline = `${A} Sets ${TAX_LABEL[a.params.note as TaxType] ?? 'Tax'} at ${a.params.percent}%`; category = 'economy'; break
+    case 'set_retirement_age': headline = `${A} Sets Retirement Age at ${a.params.quantity}`; break
+    case 'nationalize_company': headline = `${A} Nationalizes ${companyLabel(s, a.params.note)}`; category = 'economy'; importance = 'major'; break
+    case 'privatize_company': headline = `${A} Privatizes ${companyLabel(s, a.params.note)}`; category = 'economy'; break
+    case 'bail_out_company': headline = `${A} Bails Out ${companyLabel(s, a.params.note)}`; category = 'economy'; break
+    case 'subsidize_industry': headline = a.params.percent === 0 ? `${A} Ends Subsidies for ${companyLabel(s, a.params.note)}` : `${A} Subsidizes ${companyLabel(s, a.params.note)}`; category = 'economy'; break
+    case 'civic_order': {
+      const c = civicOf({ ...a.params, target: a.targetId })
+      if (!c) break
+      headline = c.order.headline?.(c.p, s, A) ?? null
+      category = c.order.category === 'economy' ? 'economy' : c.order.category === 'diplomacy' ? 'diplomacy' : 'politics'
+      importance = c.order.importance ?? 'medium'
+      break
+    }
     case 'research_tech': headline = `${A} Funds Military Research`; category = 'technology'; importance = 'minor'; break
     case 'recognize': headline = `${A} Establishes Diplomatic Relations With ${T}`; category = 'diplomacy'; importance = 'minor'; break
     case 'improve_relations': headline = `${A} Reaches Out to ${T}`; category = 'diplomacy'; importance = 'minor'; break

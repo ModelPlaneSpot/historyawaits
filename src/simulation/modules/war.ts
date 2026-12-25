@@ -1,86 +1,14 @@
 import type { WorldState, War, NewsCategory, NewsImportance, StoryStatus } from '@/domain/schemas'
-import { militaryStrength } from './military'
 import { setRelationStatus, adjustOpinion } from './diplomacy'
 import { transferRegion } from './territory'
 import { pushNews } from './news'
 import { createStory, appendStoryStage } from './story'
 import { buildWarNarrative } from './storyTemplates'
 import { WEEK_FRACTION } from '../gameDate'
+import { armyLeft, capitalHeldBy, ensureFront, heldPopShare, scoreWar, stepFront } from './front'
 
-export const DEFENDER_ADVANTAGE = 1.5
-
-/** Wars move in phases: at most one region changes hands per phase, so even
- *  an overwhelming attacker takes a country a few regions at a time. */
-export const CAPTURE_PHASE_TICKS = 5 // 15 days
-/** An offensive tightens the phases (more pressure, more often). */
-export const OFFENSIVE_PHASE_TICKS = 3 // 9 days
-export const OFFENSIVE_TICKS = 20 // 60 days
-/** Capitulation: the defender gives up once the attacker holds this share of
- *  the contested regions and clearly has the upper hand. */
-const CAPITULATION_SHARE = 0.6
-const CAPITULATION_SCORE = 70
-
-/** Balance of the war from `sideOf`'s side: -1 (hopeless) .. +1 (overwhelming). */
-export function sideBalance(state: WorldState, war: War, sideOf: string, turn: number): number {
-  const att = sumStrength(state, war.attackerIds) * offensiveBoost(war, war.attackerIds, turn)
-  const def = sumStrength(state, war.defenderIds) * DEFENDER_ADVANTAGE * offensiveBoost(war, war.defenderIds, turn)
-  const total = att + def
-  if (total <= 0) return 0
-  const b = (att - def) / total
-  return war.attackerIds.includes(sideOf) ? b : -b
-}
-
-/** Phase length for the war right now: an offensive tightens it, and an
- *  overwhelming advantage tightens it further -- but there are always phases. */
-export function phaseTicks(war: War, balance: number, turn: number): number {
-  const offensiveOn = !!war.offensive && war.offensive.untilTurn >= turn
-  const base = offensiveOn ? OFFENSIVE_PHASE_TICKS : CAPTURE_PHASE_TICKS
-  return Math.abs(balance) >= 0.5 ? Math.max(2, base - 2) : base
-}
-
-/** An immediate push by `byId`'s side: takes up to `count` contested
- *  regions (objectives first), records the phase, and reports each capture.
- *  Returns the names of the regions taken. */
-export function pushFront(state: WorldState, war: War, byId: string, count: number, turn: number): string[] {
-  const mySide = war.attackerIds.includes(byId) ? war.attackerIds : war.defenderIds
-  const objectives = war.offensive?.byId === byId ? war.offensive.objectiveRegionIds : []
-  const open = war.contestedRegionIds.filter((id) => {
-    const c = state.regions[id]?.controllerId
-    return c && !mySide.includes(c)
-  })
-  const ordered = [...open.filter((id) => objectives.includes(id)), ...open.filter((id) => !objectives.includes(id))]
-  const taken: string[] = []
-  const winner = state.entities[byId]
-  for (const regionId of ordered.slice(0, count)) {
-    const region = state.regions[regionId]
-    transferRegion(state, regionId, byId)
-    taken.push(region.name)
-    if (war.offensive) war.offensive.objectiveRegionIds = war.offensive.objectiveRegionIds.filter((x) => x !== regionId)
-    reportWarEvent(state, war, turn, {
-      headline: `${winner?.name ?? byId} Captures ${region.name}`,
-      body: `${winner?.name ?? byId}'s advancing forces have taken ${region.name}.`,
-      category: 'war',
-      importance: 'medium',
-      locationRegionId: regionId,
-    })
-  }
-  if (taken.length) {
-    war.lastCaptureTurn = turn
-    // The push costs men and machines.
-    if (winner) {
-      winner.military.personnelActive = Math.max(0, Math.round(winner.military.personnelActive * (1 - 0.003 * taken.length)))
-      winner.military.equipment.tanks = Math.max(0, Math.round(winner.military.equipment.tanks * (1 - 0.008 * taken.length)))
-    }
-  }
-  return taken
-}
-
-/** Strength multiplier for a side whose member is running an offensive. */
-function offensiveBoost(war: War, sideIds: string[], turn: number): number {
-  const o = war.offensive
-  if (!o || o.untilTurn < turn || !sideIds.includes(o.byId)) return 1
-  return 1 + 0.6 * (o.commitmentPct / 100)
-}
+/** How long an offensive lasts unless renewed. */
+const OFFENSIVE_TICKS = 20 // 60 days
 
 /** Share of the contested regions held by the attackers. */
 export function attackerHeldShare(state: WorldState, war: War): number {
@@ -243,17 +171,26 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
   let partners: Map<string, Set<string>> | null = null
   for (const war of Object.values(state.wars)) {
     if (!war.active) continue
-    const attackerStrength = sumStrength(state, war.attackerIds) * offensiveBoost(war, war.attackerIds, turn)
-    // Defenders fight from prepared positions on home ground.
-    const defenderStrength = sumStrength(state, war.defenderIds) * DEFENDER_ADVANTAGE * offensiveBoost(war, war.defenderIds, turn)
-    const total = attackerStrength + defenderStrength
-    if (total <= 0) continue
-    const balance = (attackerStrength - defenderStrength) / total // -1..1
-    war.warScore = clamp(war.warScore + balance * 5 * WEEK_FRACTION, -100, 100)
+    if (!war.attackerIds.some((id) => state.entities[id]) || !war.defenderIds.some((id) => state.entities[id])) continue
+    // The ground war (front.ts): assaults, captures, losses, weariness.
+    const tick = stepFront(state, war, turn, rng)
+    for (const c of tick.captures) reportCapture(state, war, c.regionId, c.byId, turn)
+    if (tick.offensiveStarted) {
+      const by = state.entities[tick.offensiveStarted]
+      const foe = state.entities[(war.attackerIds.includes(tick.offensiveStarted) ? war.defenderIds : war.attackerIds)[0]]
+      reportWarEvent(state, war, turn, {
+        headline: `${by?.name} Launches an Offensive Against ${foe?.name}`,
+        body: `${by?.name} has gone on the attack against ${foe?.name}, committing ${war.offensive?.commitmentPct ?? 50}% of its armed forces.`,
+        category: war.isCivilWar ? 'civil_conflict' : 'war',
+        importance: 'medium',
+        locationEntityId: foe?.id ?? null,
+      })
+    }
+    // The score follows the ground held, the capital and the losses.
+    war.warScore = clamp(war.warScore + (scoreWar(state, war) - war.warScore) * 0.25, -100, 100)
 
     for (const a of war.attackerIds) for (const d of war.defenderIds) adjustOpinion(state, a, d, -1)
 
-    advanceFrontline(state, war, balance, turn, rng)
     partners ??= buildAlliancePartners(state)
     considerAllyDrawIn(state, war, partners, turn, rng)
     updateWarLevel(war)
@@ -269,12 +206,23 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
       war.offensive = null
     }
 
-    // No instant victories: the defender capitulates only once the attacker
-    // actually holds most of the contested territory and has the upper hand.
-    if (attackerControlsAllContested(state, war) || (war.warScore >= CAPITULATION_SCORE && attackerHeldShare(state, war) >= CAPITULATION_SHARE)) {
-      resolveWar(state, war, war.attackerIds[0], turn)
-    } else if (war.warScore <= -90) {
-      resolveWar(state, war, war.defenderIds[0], turn)
+    // How wars end: the defender gives up when its capital has fallen and
+    // half its people are under occupation, when most of the country is
+    // held, or when its army is broken; the same in reverse for the
+    // attacker. A worn-out AI attacker getting nowhere settles for peace.
+    const f = ensureFront(state, war)
+    const defLead = war.defenderIds.find((id) => state.entities[id]) ?? war.defenderIds[0]
+    const attLead = war.attackerIds.find((id) => state.entities[id]) ?? war.attackerIds[0]
+    const occupied = heldPopShare(state, [defLead], war.attackerIds)
+    const invaded = heldPopShare(state, [attLead], war.defenderIds)
+    const defenderBroken = (capitalHeldBy(state, defLead, war.attackerIds) && occupied >= 0.5) || occupied >= 0.85 || armyLeft(state, war, war.defenderIds) < 0.15 || attackerControlsAllContested(state, war)
+    const attackerBroken = (capitalHeldBy(state, attLead, war.defenderIds) && invaded >= 0.5) || invaded >= 0.85 || armyLeft(state, war, war.attackerIds) < 0.15 || war.warScore <= -90
+    if (defenderBroken && !attackerBroken) {
+      resolveWar(state, war, attLead, turn, occupied >= 0.85)
+    } else if (attackerBroken) {
+      resolveWar(state, war, defLead, turn, invaded >= 0.85)
+    } else if (!state.entities[attLead]?.isPlayerControlled && (f.weariness[attLead] ?? 0) >= 85 && war.warScore < 15 && turn - war.startTurn > 60) {
+      whitePeace(state, war, turn)
     }
   }
 }
@@ -287,54 +235,38 @@ function attackerControlsAllContested(state: WorldState, war: War): boolean {
   })
 }
 
-/** Flips at most one contested region per turn toward whichever side is
- *  currently winning -- this is what makes the front visibly creep instead of
- *  the whole war resolving in one instant flip at a score threshold. */
-function advanceFrontline(state: WorldState, war: War, balance: number, turn: number, rng: () => number): void {
-  if (war.contestedRegionIds.length === 0) return
-  const offensiveOn = !!war.offensive && war.offensive.untilTurn >= turn
-  const phase = phaseTicks(war, balance, turn)
-  if (war.lastCaptureTurn !== undefined && turn - war.lastCaptureTurn < phase) return
-  const leadingSide = balance > 0 ? war.attackerIds : war.defenderIds
-  const losingSide = balance > 0 ? war.defenderIds : war.attackerIds
-  const flippable = war.contestedRegionIds.filter((id) => {
-    const controller = state.regions[id]?.controllerId
-    return controller && losingSide.includes(controller)
-  })
-  if (flippable.length === 0) return
-
-  // Once a phase is due, the stronger side has a fair chance to take ground;
-  // overwhelming strength makes it near certain -- but still one region.
-  const flipChance = Math.min(0.85, 0.15 + Math.abs(balance) * 0.9)
-  if (rng() >= flipChance) return
-
-  // An offensive goes for its objectives first.
-  const o = offensiveOn ? war.offensive : null
-  const preferred = o && leadingSide.includes(o.byId) ? flippable.filter((id) => o.objectiveRegionIds.includes(id)) : []
-  const pool = preferred.length ? preferred : flippable
-  const regionId = pool[Math.floor(rng() * pool.length)]
+/** News of a region changing hands. */
+export function reportCapture(state: WorldState, war: War, regionId: string, byId: string, turn: number): void {
   const region = state.regions[regionId]
-  const winnerId = leadingSide[0]
-  const winner = state.entities[winnerId]
-  const recaptured = region.countryId === winnerId
-  transferRegion(state, regionId, winnerId)
+  const winner = state.entities[byId]
+  if (!region) return
   war.lastCaptureTurn = turn
-  if (o) {
-    o.objectiveRegionIds = o.objectiveRegionIds.filter((id) => id !== regionId)
-    // Taking ground costs the attacking side men and machines.
-    const by = state.entities[o.byId]
-    if (by && leadingSide.includes(o.byId)) {
-      const loss = o.commitmentPct / 100
-      by.military.personnelActive = Math.max(0, Math.round(by.military.personnelActive * (1 - 0.004 * loss)))
-      by.military.equipment.tanks = Math.max(0, Math.round(by.military.equipment.tanks * (1 - 0.01 * loss)))
-    }
-  }
+  const recaptured = region.countryId === byId
   reportWarEvent(state, war, turn, {
-    headline: recaptured ? `${winner?.name ?? winnerId} Recaptures ${region.name}` : `${winner?.name ?? winnerId} Captures ${region.name}`,
-    body: `${winner?.name ?? winnerId} has ${recaptured ? 'recaptured' : 'captured'} ${region.name} on the front line.`,
+    headline: `${winner?.name ?? byId} ${recaptured ? 'Recaptures' : 'Captures'} ${region.name}`,
+    body: `${winner?.name ?? byId}'s forces have ${recaptured ? 'recaptured' : 'taken'} ${region.name}${region.isCapitalRegion && !recaptured ? ', the capital region' : ''} after days of fighting.`,
     category: war.isCivilWar ? 'civil_conflict' : 'war',
-    importance: 'medium',
+    importance: region.isCapitalRegion ? 'major' : 'medium',
     locationRegionId: regionId,
+  })
+}
+
+/** Both sides stop where they are and give back occupied ground. */
+export function whitePeace(state: WorldState, war: War, turn: number): void {
+  war.active = false
+  war.endTurn = turn
+  const sides = [...war.attackerIds, ...war.defenderIds]
+  for (const r of Object.values(state.regions)) if (sides.includes(r.countryId) && sides.includes(r.controllerId) && r.controllerId !== r.countryId) transferRegion(state, r.id, r.countryId)
+  for (const a of war.attackerIds) for (const d of war.defenderIds) setRelationStatus(state, a, d, 'hostile')
+  const A = state.entities[war.attackerIds[0]]?.name ?? war.attackerIds[0]
+  const D = state.entities[war.defenderIds[0]]?.name ?? war.defenderIds[0]
+  reportWarEvent(state, war, turn, {
+    headline: `${A} and ${D} Agree to End the War`,
+    body: `Exhausted by the fighting, ${A} has agreed to peace with ${D}; occupied ground is to be returned on both sides.`,
+    category: 'war',
+    importance: 'major',
+    locationEntityId: war.defenderIds[0],
+    status: 'resolved',
   })
 }
 
@@ -394,11 +326,20 @@ function updateWarLevel(war: War): void {
   else war.level = 4
 }
 
-function resolveWar(state: WorldState, war: War, winnerId: string, turn: number): void {
+function resolveWar(state: WorldState, war: War, winnerId: string, turn: number, conquest = false): void {
   war.active = false
   war.endTurn = turn
-  for (const regionId of war.contestedRegionIds) {
-    transferRegion(state, regionId, winnerId)
+  const winners = war.attackerIds.includes(winnerId) ? war.attackerIds : war.defenderIds
+  const losers = war.attackerIds.includes(winnerId) ? war.defenderIds : war.attackerIds
+  if (war.isCivilWar) {
+    for (const regionId of war.contestedRegionIds) transferRegion(state, regionId, winnerId)
+  } else {
+    // The winner keeps the ground it holds and gets its own back; a
+    // country almost wholly overrun is annexed outright.
+    for (const r of Object.values(state.regions)) {
+      if (losers.includes(r.controllerId) && winners.includes(r.countryId)) transferRegion(state, r.id, r.countryId)
+      if (conquest && losers.includes(r.countryId) && !winners.includes(r.controllerId) && losers.includes(r.controllerId)) transferRegion(state, r.id, winnerId)
+    }
   }
   for (const a of war.attackerIds) for (const d of war.defenderIds) setRelationStatus(state, a, d, 'hostile')
   const winner = state.entities[winnerId]
@@ -406,20 +347,15 @@ function resolveWar(state: WorldState, war: War, winnerId: string, turn: number)
     headline: war.isCivilWar ? `Civil War in ${winner?.name ?? winnerId} Ends` : `${winner?.name ?? winnerId} Wins the War`,
     body: war.isCivilWar
       ? `The civil war has ended with ${winner?.name ?? winnerId} in control.`
-      : `${winner?.name ?? winnerId} has prevailed and annexed contested territory.`,
+      : conquest
+        ? `${winner?.name ?? winnerId} has prevailed: ${losers.map((id) => state.entities[id]?.name ?? id).join(' and ')} has been overrun and annexed.`
+        : `${winner?.name ?? winnerId} has prevailed: ${losers.map((id) => state.entities[id]?.name ?? id).join(' and ')} has accepted defeat, and the ground ${winner?.name ?? winnerId} holds is now its territory.`,
     category: war.isCivilWar ? 'civil_conflict' : 'war',
     importance: 'critical',
     locationEntityId: winnerId,
     consequences: `Reconstruction and reintegration of contested territory are expected to dominate ${winner?.name ?? winnerId}'s agenda in the coming turns.`,
     status: 'resolved',
   })
-}
-
-function sumStrength(state: WorldState, ids: string[]): number {
-  return ids.reduce((sum, id) => {
-    const e = state.entities[id]
-    return sum + (e ? militaryStrength(e) : 0)
-  }, 0)
 }
 
 function clamp(v: number, min: number, max: number) {
