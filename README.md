@@ -122,6 +122,27 @@ node scripts/smoke-test-website.mjs [baseUrl]      # website: map click/drag/zoo
 node scripts/smoke-test-main-menu.mjs [baseUrl]    # menu: continent filters, country preview, start, save cards, delete confirm, mobile
 node scripts/smoke-test-map-info.mjs [baseUrl]     # map box shows Selected and Hovering separately
 node scripts/smoke-test-topbar.mjs [baseUrl]       # top-bar controls stay on screen from 1920px to phone width; More menu works
+node scripts/smoke-test-living-world.mjs [baseUrl] # several turns as the US; World News fills with the world's own history
+node scripts/smoke-test-world-hub.mjs [baseUrl]    # World window: timeline filters by country, live rankings and trend chart
+node scripts/smoke-test-markets.mjs [baseUrl]      # Markets & Trade tab; trade orders from the chat (tariffs, embargoes, deals)
+node scripts/smoke-test-politics.mjs [baseUrl]     # Politics & People tab; cabinet, elections and political orders
+node scripts/smoke-test-tech.mjs [baseUrl]         # Research, Infrastructure and Space tabs and their orders
+node scripts/smoke-test-diplomacy.mjs [baseUrl]    # Diplomacy tab: organizations, applications, conferences and votes
+node scripts/smoke-test-intel.mjs [baseUrl]        # Intelligence and Crises tabs, covert orders (not in the news), crisis responses, fog of war
+node scripts/smoke-test-newspaper.mjs [baseUrl]    # one newspaper edition per turn from that turn's history; map data layers and legend
+```
+
+Headless simulation checks (no browser; each runs the whole world on AI):
+
+```bash
+npx tsx scripts/soak-test.ts [years=10] [player=USA]   # long campaign: NaN, runaway debt, duplicate leaders, repeated articles, contradictory relations, saves round-trip; speed and save size
+npx tsx scripts/market-report.ts [months]               # prices, shortages and trade flows
+npx tsx scripts/people-report.ts [years] [id...]        # people and politics
+npx tsx scripts/strategy-report.ts [years]              # objectives and strategic AI moves
+npx tsx scripts/igpt-report.ts [years]                  # what IGPT decided with no player input
+npx tsx scripts/tech-report.ts [years]                  # research, space and infrastructure
+npx tsx scripts/diplomacy-report.ts [years]             # organizations and conferences
+npx tsx scripts/intel-crisis-report.ts [years] [player] # intelligence and crises
 ```
 
 ## Deployment
