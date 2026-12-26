@@ -1,3 +1,4 @@
+import { boundByPact, deterred } from '../sim/relations'
 import type { WorldState, WorldEntity } from '@/domain/schemas'
 import { pushNews } from './news'
 import { adjustOpinion, getOrCreateRelation } from './diplomacy'
@@ -262,7 +263,7 @@ export function considerDiplomaticEscalation(state: WorldState, turn: number, rn
             locationEntityId: a.id,
             situation: `${a.name}-${b.name} relations: ${rel.opinion.toFixed(0)}\nStatus: Active border clashes, no formal war declared`,
           })
-        } else if (rel.opinion <= -85 && stageCount >= 3 && rng() < 0.25) {
+        } else if (rel.opinion <= -85 && stageCount >= 3 && !boundByPact(state, a.id, b.id) && !deterred(state, a.id, b.id) && rng() < 0.25) {
           applyDeclareWar(state, a.id, b.id, turn, existing.id)
         }
       }

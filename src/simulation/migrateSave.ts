@@ -7,7 +7,7 @@ import { ensureSim } from './sim'
 import { migrateGaza } from './migrateGaza'
 
 const BASELINE = entitiesData as unknown as Record<string, WorldEntity>
-const BASE_REGIONS = regionsData as unknown as Record<string, { isCapitalRegion: boolean }>
+const BASE_REGIONS = regionsData as unknown as Record<string, { isCapitalRegion: boolean; countryId: string }>
 
 /** Names the old generator gave parties; a save whose parties are all from
  *  this list predates real party data. */
@@ -44,8 +44,14 @@ export function migrateSave(saved: WorldState): WorldState {
     migrateGaza(draft)
     // Which region holds the capital is a fact of geography, corrected in
     // the data (Dec 2026: Vienna in Wien, London in Lambeth...).
+    // Countries that gained or lost land in play keep the capital they have.
+    const changed = new Set<string>()
     for (const r of Object.values(draft.regions)) {
-      const base = BASE_REGIONS[r.id]
+      const was = BASE_REGIONS[r.id]?.countryId
+      if (was && was !== r.countryId) changed.add(was).add(r.countryId)
+    }
+    for (const r of Object.values(draft.regions)) {
+      const base = changed.has(r.countryId) ? undefined : BASE_REGIONS[r.id]
       if (base && r.isCapitalRegion !== base.isCapitalRegion) r.isCapitalRegion = base.isCapitalRegion
     }
     for (const entity of Object.values(draft.entities)) {

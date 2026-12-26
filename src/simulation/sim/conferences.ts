@@ -188,7 +188,7 @@ export function holdConference(state: WorldState, conf: Conference, turn: number
       const bothSides = w.attackerIds.some((x) => ids.includes(x)) && w.defenderIds.some((x) => ids.includes(x))
       const passed = majority(v) && bothSides && parties.every((x) => v[x] === 'yes')
       push('ceasefire', [a, d], `Calls for an immediate ceasefire between ${name(a)} and ${name(d)}`, v, passed)
-      if (passed && applyProposePeace(state, a, d, turn)) outcomes.push(`${name(a)} and ${name(d)} agreed to a ceasefire`)
+      if (passed && applyProposePeace(state, a, d, turn, a === state.playerEntityId || d === state.playerEntityId)) outcomes.push(`${name(a)} and ${name(d)} agreed to a ceasefire`)
       else if (!bothSides) outcomes.push(`no ceasefire: ${!ids.includes(a) ? name(a) : name(d)} was not at the table`)
       else outcomes.push(`no ceasefire: ${parties.filter((x) => v[x] !== 'yes').map(name).join(' and ') || 'the majority'} refused`)
     }

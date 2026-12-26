@@ -7,6 +7,8 @@ export type WorkerRequest =
   /** Advances the world by `days` (rounded to whole 3-day ticks). */
   | { type: 'END_TURN'; days: number; requestId: string }
   | { type: 'TOGGLE_FOLLOW_STORY'; storyId: string; requestId: string }
+  /** Something said to another government (empty: the player read its messages). */
+  | { type: 'TALK'; countryId: string; text: string; requestId: string }
   | { type: 'SET_IGPT_AUTOPILOT'; enabled: boolean; requestId: string }
 
 export type WorkerResponse =

@@ -14,11 +14,11 @@ export function MapLegend() {
       </div>
       <div className="map-legend-row">
         <span className="map-legend-swatch map-legend-hatch-occupied" />
-        Occupied territory
+        Occupied (not legally theirs)
       </div>
       <div className="map-legend-row">
         <span className="map-legend-swatch map-legend-hatch-contested" />
-        Contested territory
+        Contested (several claims)
       </div>
       <div className="map-legend-row">
         <span className="map-legend-swatch map-legend-hatch-rebel" />

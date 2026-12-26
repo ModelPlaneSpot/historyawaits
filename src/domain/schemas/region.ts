@@ -15,5 +15,8 @@ export const Region = z.object({
   disputed: z.boolean(),
   contestedByIds: z.array(z.string()),
   occupyingOrganizationId: z.string().nullable(),
+  /** Set when the land legally changed hands during the campaign. */
+  originCountryId: z.string().optional(),
+  acquired: z.object({ kind: z.enum(['annexation', 'cession', 'independence']), turn: z.number().int(), fromId: z.string() }).optional(),
 })
 export type Region = z.infer<typeof Region>

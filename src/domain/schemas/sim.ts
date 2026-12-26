@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NewsImportance } from './news'
+import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
 import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
 
 /**
@@ -537,6 +538,7 @@ export const NationSim = z.object({
   clusters: z.array(Cluster).optional(),
   culture: NationCulture.optional(),
   plans: z.array(NationPlan).optional(),
+  conduct: Conduct.optional(),
   trade: NationTrade,
   tech: NationTech,
   infra: NationInfra,
@@ -778,6 +780,13 @@ export const SimState = z.object({
   epidemics: z.array(Epidemic).optional(),
   climate: WorldClimate.optional(),
   movements: z.array(Movement).optional(),
+  ownership: z.array(OwnershipRecord).optional(),
+  memories: z.array(DiplomaticMemory).optional(),
+  /** "holder|about" -> opinion points memories add, updated monthly. */
+  grudges: z.record(z.string(), z.number()).optional(),
+  talks: z.record(z.string(), Talk).optional(),
+  proposals: z.array(ProposalRecord).optional(),
+  obligations: z.array(Obligation).optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })

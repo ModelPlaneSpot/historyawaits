@@ -34,5 +34,6 @@ export const workerClient = {
   submitAction: (plan: import('@/domain/schemas').StructuredPlan, label?: string) => send({ type: 'SUBMIT_ACTION', plan, label }),
   endTurn: (days: number) => send({ type: 'END_TURN', days }),
   toggleFollowStory: (storyId: string) => send({ type: 'TOGGLE_FOLLOW_STORY', storyId }),
+  talk: (countryId: string, text: string) => send({ type: 'TALK', countryId, text }),
   setIgptAutopilot: (enabled: boolean) => send({ type: 'SET_IGPT_AUTOPILOT', enabled }),
 }

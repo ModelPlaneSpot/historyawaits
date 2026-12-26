@@ -1,3 +1,4 @@
+import { boundByPact, deterred } from './relations'
 import type { Crisis, CrisisKind, WorldState } from '@/domain/schemas'
 import { doctrineFor } from '@/igpt/doctrines'
 import { adjustOpinion, applySanction, isSanctioning } from '../modules/diplomacy'
@@ -259,7 +260,7 @@ function topOfLadder(state: WorldState, c: Crisis, turn: number): void {
       return
     }
     const d = doctrineFor(ea)
-    if (d.aggression > 0.4 && !d.neutral && applyDeclareWar(state, a, b, turn)) return endCrisis(state, c, turn, 'war', `${ea.name} went to war with ${state.entities[b].name}.`)
+    if (d.aggression > 0.4 && !d.neutral && !boundByPact(state, a, b) && !deterred(state, a, b) && applyDeclareWar(state, a, b, turn)) return endCrisis(state, c, turn, 'war', `${ea.name} went to war with ${state.entities[b].name}.`)
     c.escalation = 60
     logCrisis(c, turn, `${ea.name} stepped back from the brink.`)
     return

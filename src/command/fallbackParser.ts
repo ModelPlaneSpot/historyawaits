@@ -1675,6 +1675,17 @@ export class FallbackParser implements CommandParser {
   }
 
   async parse(input: string, ctx: ParseContext): Promise<import('@/domain/schemas').ParseResult> {
+    // A message to another government is one order, whatever it says.
+    if (/^(?:please\s+)?(?:(?:tell|message|write\s+to|say\s+to|inform)|(?:offer|propose|demand)\s+(?:a\s+)?peace\s+(?:to|with|from))\s+[^:]{3,40}:/i.test(input.trim())) {
+      const me = ctx.worldState.entities[ctx.playerEntityId]
+      const idx = buildResolverIndex(ctx.worldState)
+      const said = me ? parseCivic(input.trim().replace(/^please\s+/i, ''), { world: ctx.worldState, me, country: (t) => { const r = resolveEntity(t, idx); return r.confidence >= 0.85 ? r.id : null } }) : null
+      if (said) {
+        const step = emptyAction({ actor: ctx.playerEntityId, ...said })
+        return { ok: true, plan: { steps: [step] }, confidence: 1, raw: input, error: null, clarificationQuestion: null, interpretedSummary: null }
+      }
+    }
+
     if (isQuestion(input)) {
       return {
         ok: false,

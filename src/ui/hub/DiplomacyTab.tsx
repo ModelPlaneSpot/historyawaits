@@ -6,6 +6,7 @@ import { CONFERENCE_LABEL, RESOLUTION_LABEL } from '@/simulation/sim/conferences
 import { ORG_DEFS, ORG_POLICY_LABEL, duesOf, theOrg } from '@/simulation/sim/organizations'
 import { CountryPicker } from './common'
 import { fmtUsd } from './format'
+import { StatecraftCards } from './StatecraftCards'
 
 interface TabProps {
   state: WorldState
@@ -66,6 +67,8 @@ export function DiplomacyTab({ state, entityId, setEntityId }: TabProps) {
           </div>
         )}
       </section>
+
+      <StatecraftCards state={state} entityId={id} setEntityId={setEntityId} />
 
       <section className="hub-card">
         <div className="hub-card-title">International organizations</div>

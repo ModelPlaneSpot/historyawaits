@@ -4,6 +4,17 @@ import { validateAndApplyPlan, type PlanResult } from './validators/actionValida
 import { headlineForAction, reactToAction } from './modules/reactions'
 import { buildDispatch, dispatchText, type Dispatch } from './modules/dispatch'
 import { pushNews } from './modules/news'
+import { talk } from './sim/talks'
+import { withSim } from './validators/simActions'
+
+/** The player says something to another government in the diplomacy window.
+ *  Whatever is agreed is carried out at once; time does not pass. */
+export function sayTo(state: WorldState, countryId: string, text: string): WorldState {
+  return withSim(state, (d) => {
+    if (text.trim()) talk(d, countryId, text, d.turn)
+    else if (d.sim!.talks?.[countryId]) d.sim!.talks[countryId].unread = false
+  })
+}
 
 /** Executes one player order end to end, the same way everywhere (the
  *  worker, tests): validate and apply each step, record what it changed,

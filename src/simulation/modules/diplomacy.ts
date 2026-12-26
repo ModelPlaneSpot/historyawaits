@@ -1,4 +1,4 @@
-import type { WorldState, WorldEntity, RelationStatus, TreatyKind } from '@/domain/schemas'
+import type { WorldState, WorldEntity, RelationStatus, TreatyType } from '@/domain/schemas'
 import { naturalEquilibrium } from '@/domain/geopolitics'
 import { WEEK_FRACTION } from '../gameDate'
 
@@ -25,7 +25,7 @@ export function advanceDiplomacy(state: WorldState, entity: WorldEntity): void {
   for (const rel of entity.relations) {
     if (rel.status === 'war') continue
     const other = state.entities[rel.otherEntityId]
-    const equilibrium = other ? naturalEquilibrium(entity.id, entity.government.type, other.id, other.government.type) : 0
+    const equilibrium = other ? restingOpinion(state, entity, other) : 0
     const drift = (equilibrium - rel.opinion) * 0.01 * WEEK_FRACTION
     // Skip negligible writes: every write makes immer copy the relation.
     if (Math.abs(drift) > 0.001) rel.opinion += drift
@@ -44,10 +44,18 @@ export function advanceDiplomacy(state: WorldState, entity: WorldEntity): void {
   if (prunable) {
     entity.relations = entity.relations.filter((rel) => {
       const other = state.entities[rel.otherEntityId]
-      const equilibrium = other ? naturalEquilibrium(entity.id, entity.government.type, other.id, other.government.type) : 0
+      const equilibrium = other ? restingOpinion(state, entity, other) : 0
       return !isForgettable(rel, other, equilibrium)
     })
   }
+}
+
+/** Where a relation settles by itself: ideology and old rivalries, plus
+ *  what the country remembers of the other (sim/relations.ts). */
+function restingOpinion(state: WorldState, entity: WorldEntity, other: WorldEntity): number {
+  const base = naturalEquilibrium(entity.id, entity.government.type, other.id, other.government.type)
+  const g = state.sim?.grudges?.[`${entity.id}|${other.id}`]
+  return g ? Math.max(-100, Math.min(100, base + g)) : base
 }
 
 function isForgettable(rel: WorldEntity['relations'][number], other: WorldEntity | undefined, equilibrium: number): boolean {
@@ -110,7 +118,7 @@ export function applySignTreaty(
   state: WorldState,
   actorId: string,
   targetId: string,
-  type: TreatyKind,
+  type: TreatyType,
   turn: number,
 ): string | null {
   const actor = state.entities[actorId]

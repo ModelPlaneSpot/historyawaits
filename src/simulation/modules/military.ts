@@ -1,4 +1,4 @@
-import type { WorldEntity, UnitType } from '@/domain/schemas'
+import type { Forces, WorldEntity, UnitType } from '@/domain/schemas'
 import { WEEK_FRACTION, TICKS_PER_YEAR } from '../gameDate'
 
 export const UNIT_COST_USD: Record<UnitType, number> = {
@@ -97,14 +97,86 @@ export function applyBuildUnits(entity: WorldEntity, unit: UnitType, quantity: n
   return true
 }
 
+/** Nuclear warheads (SIPRI Yearbook 2025, rounded). */
+const WARHEADS: Record<string, number> = { RUS: 5459, USA: 5177, CHN: 600, FRA: 290, GBR: 225, IND: 180, PAK: 170, ISR: 90, PRK: 50 }
+
+export const defenceBudgetUsd = (e: WorldEntity): number => (e.economy.gdpUsd * e.economy.militarySpendingPctOfGdp) / 100
+
+/** Money per soldier decides how well troops are trained and led: a small
+ *  professional army is worth more, man for man, than a large poor one. */
+export function trainingFor(e: WorldEntity): number {
+  const perSoldier = defenceBudgetUsd(e) / Math.max(1000, e.military.personnelActive)
+  return clamp(50 + 22 * Math.log10(Math.max(1000, perSoldier) / 60000), 15, 95)
+}
+
+/** What an army of this size, wealth and mix usually has besides its
+ *  tanks, guns, aircraft and ships. */
+export function usualForces(e: WorldEntity): Forces {
+  const eq = e.military.equipment
+  const training = trainingFor(e)
+  const rich = clamp(training / 60, 0.4, 1.5)
+  return {
+    ifv: Math.round(eq.tanks * 1.1 * rich),
+    apc: Math.round(eq.tanks * 1.2 + e.military.personnelActive * 0.004),
+    rocketArtillery: Math.round(eq.artillery * 0.12),
+    airDefence: Math.round(eq.aircraft * 0.2 * rich + e.military.personnelActive * 0.0005),
+    helicopters: Math.round(eq.aircraft * 0.4 * rich),
+    warheads: WARHEADS[e.id] ?? 0,
+    munitions: clamp(25 + training * 0.7, 20, 95),
+    training,
+    logistics: clamp(20 + training * 0.6 + e.government.stability * 0.15, 10, 95),
+    command: clamp(15 + training * 0.6 + e.government.stability * 0.25, 10, 95),
+  }
+}
+export const forcesOf = (e: WorldEntity): Forces => e.military.forces ?? usualForces(e)
+
+/** Monthly: the rest of the army follows the headline figures and the
+ *  budget; industry refills the ammunition stocks. */
+export function advanceForces(e: WorldEntity): void {
+  const goal = usualForces(e)
+  const f = (e.military.forces ??= goal)
+  for (const k of ['ifv', 'apc', 'rocketArtillery', 'airDefence', 'helicopters'] as const) f[k] = Math.max(0, Math.round(f[k] + (goal[k] - f[k]) * 0.05 + Math.sign(goal[k] - f[k]) * 0.5))
+  f.training = tenth(f.training + (goal.training - f.training) * 0.04)
+  f.logistics = tenth(f.logistics + (goal.logistics - f.logistics) * 0.05)
+  f.command = tenth(f.command + (goal.command - f.command) * 0.05)
+  f.munitions = tenth(clamp(f.munitions + Math.min(munitionsOutput(e), Math.max(0, Math.max(goal.munitions, 60) - f.munitions)), 0, 100))
+}
+/** Points of ammunition stock the defence industry can add a month. */
+export function munitionsOutput(e: WorldEntity): number {
+  const perSoldier = defenceBudgetUsd(e) / Math.max(1000, e.military.personnelActive)
+  return clamp(1 + 2 * Math.log10(Math.max(1, perSoldier / 5000)), 1, 6)
+}
+
+/** Fighting power from the whole force: every arm of it, times how modern,
+ *  trained, motivated, well led and well supplied it is. */
 export function militaryStrength(entity: WorldEntity): number {
   const eq = entity.military.equipment
-  const equipmentScore = eq.tanks * 3 + eq.aircraft * 8 + eq.ships * 12 + eq.artillery * 2
-  const personnelScore = entity.military.personnelActive * 0.01
-  const techMultiplier = 0.5 + entity.military.techLevel / 100
-  const moraleMultiplier = 0.5 + entity.military.morale / 100
-  return (equipmentScore + personnelScore) * techMultiplier * moraleMultiplier
+  const f = forcesOf(entity)
+  const ground = eq.tanks * 3 + f.ifv * 1.2 + f.apc * 0.4 + eq.artillery * 2 + f.rocketArtillery * 4 + f.airDefence * 3
+  const air = eq.aircraft * 8 + f.helicopters * 3
+  const people = entity.military.personnelActive * 0.01 + entity.military.personnelReserve * 0.001 * (0.5 + entity.military.mobilizationLevel / 100)
+  const tech = 0.5 + entity.military.techLevel / 100
+  const morale = 0.5 + entity.military.morale / 100
+  const quality = 0.4 + f.training / 100
+  const support = (0.7 + 0.2 * (f.logistics / 100) + 0.2 * (f.command / 100)) * (0.6 + 0.4 * Math.min(1, f.munitions / 60))
+  return (ground + air + eq.ships * 12 + people) * 0.75 * tech * morale * quality * support
 }
+
+/** Strength in the air alone: combat aircraft and ground-based defences. */
+export function airPower(e: WorldEntity): number {
+  const f = forcesOf(e)
+  return (e.military.equipment.aircraft * 8 + f.airDefence * 3) * (0.5 + e.military.techLevel / 100) * (0.4 + f.training / 100)
+}
+
+/** How lopsided a contest is. It decides how likely and how fast the
+ *  stronger side gains ground, never the whole war by itself. */
+export type Advantage = 'even' | 'edge' | 'major' | 'overwhelming' | 'decisive'
+export const ADVANTAGE_LABEL: Record<Advantage, string> = { even: 'Evenly matched', edge: 'Clear edge', major: 'Major military advantage', overwhelming: 'Overwhelming military advantage', decisive: 'Decisive military superiority' }
+export function advantageOf(ratio: number): Advantage {
+  return ratio >= 20 ? 'decisive' : ratio >= 10 ? 'overwhelming' : ratio >= 5 ? 'major' : ratio >= 1.6 ? 'edge' : 'even'
+}
+
+const tenth = (v: number) => Math.round(v * 10) / 10
 
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v))

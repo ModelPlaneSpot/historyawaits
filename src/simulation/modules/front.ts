@@ -3,8 +3,11 @@ import graphData from '@/data/generated/regionGraph.json'
 import terrainData from '@/data/generated/terrain.json'
 import areasData from '@/data/generated/regionAreas.json'
 import { doctrineFor } from '@/igpt/doctrines'
-import { militaryStrength } from './military'
+import { advantageOf, militaryStrength, type Advantage } from './military'
 import { homeRegions, transferRegion } from './territory'
+import { landOf } from './sovereignty'
+import { demilitarized } from './peace'
+import { TICK_DAYS } from '../gameDate'
 
 /**
  * The ground war. Each region is fought over: an assault builds up from 0
@@ -97,9 +100,39 @@ export function sideForce(state: WorldState, war: War, ids: string[]): number {
     if (!e) continue
     const mob = 0.6 + 0.4 * Math.min(100, e.military.mobilizationLevel) / 100
     const worn = 1 - 0.45 * Math.min(100, f?.weariness[id] ?? 0) / 100
-    total += militaryStrength(e) * mob * worn
+    // Knowing where the enemy is, from the intelligence service.
+    const enemy = (war.attackerIds.includes(id) ? war.defenderIds : war.attackerIds)[0]
+    const known = 1 + 0.08 * Math.min(1, (state.sim?.nations[id]?.intel.coverage[enemy] ?? 0) / 100)
+    total += militaryStrength(e) * mob * worn * known
   }
-  return total
+  // Whoever holds the skies sees more, moves freely and strikes first.
+  const air = (war.air ?? 0) * (war.attackerIds.includes(ids[0]) ? 1 : -1)
+  return total * (1 + 0.18 * air)
+}
+
+/** Superiority speeds an advance up; it never decides it alone. */
+const PACE: Record<Advantage, number> = { even: 1, edge: 1, major: 1.1, overwhelming: 1.2, decisive: 1.3 }
+
+/** Season and climate: how much of the usual pace is possible. */
+export function weatherAt(lat: number, turn: number): { pace: number; why: string | null } {
+  const month = Math.floor((((turn * TICK_DAYS) % 365.25) / 365.25) * 12)
+  const season = lat >= 0 ? month : (month + 6) % 12
+  const a = Math.abs(lat)
+  if (a >= 47 && (season <= 1 || season === 11)) return { pace: 0.8, why: 'winter weather' }
+  if (a >= 45 && (season === 2 || season === 3 || season === 9 || season === 10)) return { pace: 0.9, why: a >= 48 ? 'mud and rain' : null }
+  if (a <= 25 && season >= 5 && season <= 8) return { pace: 0.87, why: 'seasonal rains' }
+  return { pace: 1, why: null }
+}
+
+/** Capitals and bases abroad a country can supply its forces from. */
+function supplyPoints(state: WorldState, id: string): [number, number][] {
+  const home = capitalOf(state, id)
+  const out: [number, number][] = home ? [home] : []
+  for (const t of Object.values(state.treaties)) if (t.active && t.base?.operatorId === id) {
+    const c = capitalOf(state, t.base.hostId)
+    if (c) out.push(c)
+  }
+  return out
 }
 
 /** Enough navy or air force to fight where there is no land border. */
@@ -144,7 +177,7 @@ export function frontTargets(state: WorldState, war: War, ids: string[]): FrontT
 export function defenceOf(state: WorldState, war: War, regionId: string, turn: number): { mult: number; slow: number; why: string[] } {
   const r = state.regions[regionId]
   const why: string[] = []
-  const terrain = TERRAIN[r?.countryId ?? ''] ?? 1
+  const terrain = TERRAIN[landOf(r)] ?? 1
   if (terrain >= 1.25) why.push('mountains')
   else if (terrain > 1.05) why.push('rough ground')
   // Built-up ground: street fighting is slow, and worse the denser it is.
@@ -160,6 +193,11 @@ export function defenceOf(state: WorldState, war: War, regionId: string, turn: n
   const since = turn - (war.front?.takenTurn[regionId] ?? war.startTurn - 15)
   const dug = 1 + Math.min(0.5, Math.max(0, since) / 240)
   if (dug > 1.25) why.push('entrenched defenders')
+  // Ground its owner had to leave without fortifications.
+  if (r && demilitarized(state, regionId)) {
+    why.push('a demilitarised zone')
+    return { mult: terrain * urban * 0.75, slow: urban ** 1.4 * Math.sqrt(terrain), why }
+  }
   // Streets and mountains take time to clear whatever the odds.
   return { mult: terrain * urban * dug, slow: urban ** 1.4 * Math.sqrt(terrain), why }
 }
@@ -171,10 +209,11 @@ function sizeFactor(regionId: string): number {
 }
 
 function supplyFor(state: WorldState, byId: string, regionId: string, expedition: boolean): number {
-  const home = capitalOf(state, byId)
   const c = centre(state, regionId)
-  const d = home && c ? km(home, c) : 0
-  const s = Math.max(0.5, Math.min(1, 1.1 - d / 4000))
+  const points = c ? supplyPoints(state, byId).map((p) => km(p, c)) : []
+  const d = points.length ? Math.min(...points) : 0
+  const logistics = state.entities[byId]?.military.forces?.logistics ?? 60
+  const s = (0.9 + logistics / 600) * Math.max(0.5, Math.min(1, 1.1 - d / 4000))
   return expedition ? s * 0.45 : s
 }
 
@@ -207,6 +246,8 @@ function addLoss(state: WorldState, war: War, ids: string[], personnel: number):
     q.tanks = Math.max(0, q.tanks - t)
     q.artillery = Math.max(0, q.artillery - a)
     q.aircraft = Math.max(0, q.aircraft - air)
+    const rest = e.military.forces
+    if (rest) for (const k of ['ifv', 'apc', 'rocketArtillery', 'airDefence', 'helicopters'] as const) rest[k] = Math.max(0, Math.round(rest[k] * (1 - Math.min(0.9, frac * 1.2))))
     const l = (f.losses[e.id] ??= { personnel: 0, tanks: 0, artillery: 0, aircraft: 0 })
     l.personnel += p
     l.tanks += t
@@ -233,10 +274,14 @@ export function assault(state: WorldState, war: War, byId: string, target: Front
   const ratio = fd > 0 ? fa / fd : 10
   const p = f.progress[target.regionId]
   const before = p && mine.includes(p.by) ? p.pct : 0
-  const gain = BASE_PROGRESS * Math.max(-0.5, Math.min(2.5, (ratio - 0.9) / 1.1)) * sizeFactor(target.regionId) * intensity / slow
+  const sky = weatherAt(centre(state, target.regionId)?.[1] ?? 0, turn)
+  if (sky.why) why.push(sky.why)
+  const pace = PACE[advantageOf(sideForce(state, war, mine) / Math.max(1, sideForce(state, war, enemy)))] * sky.pace
+  const gain = BASE_PROGRESS * pace * Math.max(-0.5, Math.min(2.5, (ratio - 0.9) / 1.1)) * sizeFactor(target.regionId) * intensity / slow
   const after = Math.max(0, Math.min(100, before + gain))
   if (target.expedition) why.push('no land route (by sea and air)')
   if (supply < 0.8 && !target.expedition) why.push('long supply lines')
+  if ((state.entities[byId]?.military.forces?.munitions ?? 100) < 25) why.push('ammunition running short')
 
   // Casualties among the troops actually in contact; the side with the
   // worse odds bleeds more.

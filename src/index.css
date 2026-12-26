@@ -3774,3 +3774,25 @@ h4.dispatch-headline {
     animation: none;
   }
 }
+
+/* ---------- Talking to another government (ui/TalkWindow.tsx) */
+.talk-panel { width: min(520px, 100%); }
+.talk-panel .advisor-header { align-items: flex-start; }
+.talk-flag { font-size: 1.9rem; border-radius: 3px; }
+.talk-who { min-width: 0; }
+.talk-who h2 { margin: 0; font-size: 1.1rem; }
+.talk-who p { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--text-dim); }
+.talk-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+.talk-facts span { display: block; color: var(--text-dim); font-size: 0.72rem; }
+.talk-others { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border); }
+.talk-others button { flex: none; font-size: 0.75rem; padding: 0.25rem 0.55rem; }
+.talk-others button.unread { border-color: var(--accent); color: var(--accent); }
+.talk-date { align-self: center; font-size: 0.72rem; color: var(--text-dim); }
+.talk-record { align-self: stretch; border: 1px solid var(--success); border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.82rem; line-height: 1.4; }
+.talk-open { border-top: 1px solid var(--border); padding: 0.6rem 1rem; font-size: 0.82rem; }
+.talk-open p { margin: 0 0 0.5rem; }
+.talk-open div { display: flex; gap: 0.5rem; }
+.talk-topics { max-height: 7.4rem; overflow-y: auto; padding-top: 0.6rem; }
+.region-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+.cp-links .cp-talk { border-color: var(--accent); color: var(--accent); }
+.topbar-messages { border-color: var(--accent); color: var(--accent); }

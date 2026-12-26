@@ -128,3 +128,23 @@ Balance problems found and fixed earlier (use `scripts/debt-report.ts` to see wh
 - Earlier: stock prices rising without limit, food companies all losing money when food prices fall.
 
 Known weaknesses: world population reaches 10.5-10.7 billion after 50 years, somewhat above the UN's central projection; companies almost never go bankrupt (0-2 in 50 years); some countries start with a sales tax rate that is too high (India 34%); every run has about four bank crises in its first five years, more than later; saves keep growing with companies and history.
+
+## 4. Statecraft: annexation, talks, relations and war (December 2026)
+
+| System | Where | What it does |
+| --- | --- | --- |
+| Sovereignty | `modules/sovereignty.ts` | `countryId` is the legal owner, `controllerId` who holds the land. Six statuses are derived from the data. `incorporate` is the only way land changes legal owner: it clears claims, moves people, output, resources and sites, and files an ownership record. `settleIndependence` does the same for a region that is let go. |
+| Relations | `sim/relations.ts` | Score −100..100 with seven levels, a separate threat estimate with reasons, lasting memories, and each country's credibility, prestige and aggression. |
+| Reactions | `sim/worldReaction.ts` | Every government weighs a major act by its own interests and says nothing if it has no stake. |
+| Agreements | `sim/agreements.ts` | Weighs, counters, signs and carries out proposals. Only `signDeal` may lead to the word "signed". |
+| Talks | `sim/talks.ts`, `ui/TalkWindow.tsx` | Reads the player's message and answers by rules from the live state (no language model). Worker message `TALK`. |
+| Peace | `modules/peace.ts` | Peace terms, how a government judges them, and carrying them out. |
+| War | `modules/war.ts`, `front.ts`, `warSupport.ts` | Phases, air control, ammunition, advantage tiers, intervention, foreign aid. Defeat leaves land occupied, not annexed. |
+| Monthly stage | `sim/statecraft.ts` | Obligations, treaties, forces, nuclear programmes, and deals between AI countries. |
+
+Defence alliances do not admit a country that is at war, and AI countries do
+not sign defence pacts with one: before this rule, chains of new pacts turned
+one war into a world war in test runs.
+
+Tests: `sim/statecraft.test.ts` (the six scenarios of the brief) and
+`scripts/smoke-test-statecraft.mjs` (in the browser).

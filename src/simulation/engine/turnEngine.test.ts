@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createNewGame } from '@/simulation/newGame'
 import { advanceTurn, advanceTurns } from './turnEngine'
 import { applyDeclareWar, advanceWars } from '@/simulation/modules/war'
-import { applyAnnex } from '@/simulation/modules/territory'
+import { applyAnnex } from '@/simulation/modules/sovereignty'
 import { applyBuildUnits, applyMobilize, militaryStrength } from '@/simulation/modules/military'
 import { applyDissolveOrganization } from '@/simulation/modules/government'
 import { applyFormAlliance } from '@/simulation/modules/diplomacy'
@@ -62,7 +62,7 @@ describe('war module', () => {
     expect(relation?.status).toBe('war')
   })
 
-  it('a decisively stronger attacker eventually wins and annexes contested regions', () => {
+  it('a decisively stronger attacker eventually wins, and settles the war with a treaty instead of taking everything', () => {
     // An AI attacker (the player orders its own offensives; the AI fights on its own).
     let state = createNewGame('FRA')
     state = produce(state, (draft) => {
@@ -86,10 +86,13 @@ describe('war module', () => {
       war = state.wars[war.id]
     }
     expect(war.active).toBe(false)
-    // All contested regions should now be controlled by the winner, USA.
-    for (const regionId of war.contestedRegionIds) {
-      expect(state.regions[regionId].controllerId).toBe('USA')
-    }
+    expect(war.warScore).toBeGreaterThan(0)
+    // Victory is not annexation: the winner's terms are in the treaty, and
+    // no land is left in between.
+    const treaty = Object.values(state.treaties).find((t) => t.type === 'peace_treaty' && t.memberIds.includes('USA') && t.memberIds.includes('SOL'))
+    expect(treaty?.terms?.length).toBeGreaterThan(0)
+    expect(war.settled).toBe(true)
+    for (const id of war.contestedRegionIds) expect(state.regions[id].controllerId).toBe(state.regions[id].countryId)
   })
 
   it('starts every declared war at escalation level 4 (limited conflict)', () => {

@@ -148,6 +148,11 @@ interface GameStore {
   hubEntityId: string | null
   openHub: (tab: HubTab, entityId?: string | null) => void
   closeHub: () => void
+  /** The diplomacy window: which government the player is talking to. */
+  talkId: string | null
+  openTalk: (entityId: string) => void
+  closeTalk: () => void
+  sendTalk: (text: string) => Promise<void>
   /** Selects a country and flies the map to it (closing the World window). */
   goToCountry: (id: string) => void
 
@@ -565,6 +570,26 @@ export const useGameStore = create<GameStore>((set, get) => ({
   hubEntityId: null,
   openHub: (tab, entityId = null) => set({ hubTab: tab, hubEntityId: entityId }),
   closeHub: () => set({ hubTab: null }),
+  talkId: null,
+  openTalk: (entityId) => {
+    set({ talkId: entityId, hubTab: null })
+    if (get().worldState?.sim?.talks?.[entityId]?.unread) void workerClient.talk(entityId, '').then((res) => { if (res.type === 'STATE') set({ worldState: res.state }) })
+  },
+  closeTalk: () => set({ talkId: null }),
+  sendTalk: async (text) => {
+    const { talkId, busy } = get()
+    if (!talkId || busy || !text.trim()) return
+    set({ busy: true })
+    try {
+      const res = await workerClient.talk(talkId, text)
+      if (res.type !== 'STATE') return
+      set({ worldState: res.state })
+      // A signed treaty should not be lost with the browser tab.
+      await saveGame(res.state, 'Autosave', true)
+    } finally {
+      set({ busy: false })
+    }
+  },
   goToCountry: (id) => {
     set({ hubTab: null })
     get().selectEntity(id)

@@ -214,13 +214,19 @@ export interface VoteResult {
   vetoedBy: string[]
 }
 
+/** No alliance takes in a country that is already at war: its members would
+ *  be in that war the same day. */
+const wouldBringWar = (state: WorldState, org: IntlOrg, id: string) => org.kind === 'defense' && Object.values(state.wars).some((w) => w.active && !w.isCivilWar && [...w.attackerIds, ...w.defenderIds].includes(id))
+
 /** The members vote on admitting `applicantId`. */
 export function voteOnAdmission(state: WorldState, org: IntlOrg, applicantId: string, rng: () => number): VoteResult {
   const votes: Record<string, Vote> = {}
   const reasons: Record<string, string> = {}
   const weights: Record<string, number> = {}
+  const war = wouldBringWar(state, org, applicantId)
   for (const m of org.memberIds) {
     if (!state.entities[m]) continue
+    if (war) { votes[m] = 'no'; reasons[m] = 'it is at war, and admitting it would mean joining that war'; weights[m] = state.entities[m].economy.gdpUsd; continue }
     const s = stanceOn(state, m, { kind: 'admit', applicantId, orgId: org.id }, rng())
     votes[m] = s.vote
     reasons[m] = s.reason
@@ -403,7 +409,7 @@ function aiApplications(state: WorldState, turn: number, rng: () => number): voi
     for (const e of Object.values(state.entities)) {
       if (e.isPlayerControlled || e.kind !== 'country') continue
       const member = org.memberIds.includes(e.id)
-      if (!member && def && !def.eligible(state, e.id)) continue
+      if (!member && ((def && !def.eligible(state, e.id)) || wouldBringWar(state, org, e.id))) continue
       if (!member && !def && !org.memberIds.some((m) => geo(state.entities[m]).subregion === geo(e).subregion)) continue
       const avg = sample.reduce((a, m) => a + opinionOf(state, e.id, m), 0) / Math.max(1, sample.length)
       const d = doctrineFor(e)

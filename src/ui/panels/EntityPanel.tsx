@@ -397,8 +397,11 @@ function SocietySection({ entity, facts: f }: { entity: WorldEntity; facts: Coun
 /** Opens this country's pages in the World window. */
 function CountryLinks({ entity }: { entity: WorldEntity }) {
   const openHub = useGameStore((s) => s.openHub)
+  const openTalk = useGameStore((s) => s.openTalk)
+  const talk = useGameStore((s) => s.worldState?.sim?.talks?.[entity.id])
   return (
     <div className="cp-links">
+      {!entity.isPlayerControlled && <button className="cp-talk" onClick={() => openTalk(entity.id)}>Talk to {entity.name}{talk?.unread ? ' (new message)' : talk?.open ? ' (offer open)' : ''}</button>}
       <button onClick={() => openHub('timeline', entity.id)}>History</button>
       <button onClick={() => openHub('rankings', entity.id)}>Rankings</button>
       <button onClick={() => openHub('politics', entity.id)}>Politics</button>

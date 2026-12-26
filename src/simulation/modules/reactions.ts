@@ -10,6 +10,9 @@ import { pushNews, withArticles } from './news'
 import { PROJECTS, projectLabel } from './projects'
 import { POLICIES } from './policies'
 import { titleCase } from './dispatch'
+import { defenceBudgetUsd } from './military'
+import { remember } from '../sim/relations'
+import { reactWorld, type ActKind, type WorldAct } from '../sim/worldReaction'
 
 /** How the world answers the player's actions, and the news those actions
  *  make. Reactions are decided by the simulation (relations, relative power,
@@ -50,6 +53,60 @@ function statement(s: WorldState, turn: number, out: Reaction[], from: string, a
 
 /** Applies the responses to one executed player action. */
 export function reactToAction(s: WorldState, a: ExecutedAction, turn: number): Reaction[] {
+  const out = answers(s, a, turn)
+  if (a.status === 'executed') out.push(...worldAnswers(s, a, turn))
+  return out
+}
+
+/** Major acts are weighed by every government (sim/worldReaction.ts). */
+function worldAnswers(s: WorldState, a: ExecutedAction, turn: number): Reaction[] {
+  const actorId = a.actorId
+  const targetId = a.targetId && s.entities[a.targetId] ? a.targetId : null
+  const act = (kind: ActKind, extra: Partial<WorldAct> = {}) => reactWorld(s, { kind, actorId, targetId, ...extra }, turn)
+  const e = s.entities[actorId]
+  const owned = () => {
+    // One round of reactions per country that lost land today.
+    const mine = (s.sim?.ownership ?? []).filter((o) => o.turn === turn && o.toId === actorId && o.kind === 'annexation' && !o.recognizedBy.length && !o.rejectedBy.length)
+    return mine.flatMap((o) => reactWorld(s, { kind: 'annexation', actorId, targetId: o.fromId, regionIds: o.regionIds, record: o }, turn))
+  }
+  const help = (text: string, w: number) => { if (targetId) remember(s, targetId, actorId, 'aid', w, text, turn) }
+  switch (a.action) {
+    case 'annex': return owned()
+    case 'set_military_spending': {
+      const usual = s.sim?.nations[actorId]?.conduct?.usualSpendUsd ?? 0
+      const size = usual > 0 ? defenceBudgetUsd(e) / usual : 1
+      return size >= 1.35 ? act('military_spending', { size, targetId: null }) : []
+    }
+    case 'declare_war': {
+      const war = Object.values(s.wars).find((w) => w.active && w.startTurn === turn && w.attackerIds[0] === actorId && w.defenderIds.includes(targetId ?? ''))
+      const again = (s.sim?.memories ?? []).some((m) => m.kind === 'invasion' && m.aboutId === actorId && m.holderId === targetId && m.turn === turn)
+      return war && !again ? act('invasion') : []
+    }
+    case 'start_project': return a.params.note === 'aircraft_carrier' ? act('aircraft_carrier', { targetId: null }) : []
+    case 'sanction': return act('sanctions')
+    case 'impose_embargo': return act('tariffs', { what: 'the trade embargo' })
+    case 'set_tariff': return targetId && (a.params.percent ?? 0) >= 10 ? act('tariffs') : []
+    case 'form_alliance': return act('alliance')
+    case 'sign_treaty': return a.params.treatyType === 'defense_pact' ? act('alliance') : a.params.treatyType === 'trade_agreement' ? act('trade') : []
+    case 'mobilize': return (a.params.quantity ?? 0) >= e.military.personnelActive * 0.05 ? act('mobilization', { targetId: null }) : []
+    case 'military_exercise': return act('exercise', { targetId: null })
+    case 'send_aid': help('Sent us economic aid', 9); return []
+    case 'provide_loan': help('Lent us money', 6); return []
+    case 'invest_abroad': help('Invested in our economy', 6); return []
+    case 'transfer_equipment': help('Sent us weapons', 9); return []
+    case 'civic_order': {
+      const c = civicOf({ ...a.params, target: a.targetId })
+      if (c?.order.kind === 'annex_held') return owned()
+      if (c?.order.kind === 'nuclear' && c.p.detail === 'start') return act('nuclear_weapons', { targetId: null })
+      if (c?.order.kind === 'back_opposition') return act('support_opposition')
+      if (c?.order.kind === 'sphere') return act('sphere_of_influence')
+      return []
+    }
+  }
+  return []
+}
+
+function answers(s: WorldState, a: ExecutedAction, turn: number): Reaction[] {
   const out: Reaction[] = []
   const actor = a.actorId
   const target = a.targetId && s.entities[a.targetId] ? a.targetId : null

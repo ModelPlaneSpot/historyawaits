@@ -9,6 +9,7 @@ import { toggleFollowStory } from '../modules/story'
 import { executePlayerOrder } from '../playerOrders'
 import type { WorkerRequest, WorkerResponse } from './protocol'
 import { printEdition } from '../sim/newspaper'
+import { sayTo } from '../playerOrders'
 
 let state: WorldState | null = null
 
@@ -43,6 +44,12 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
           draft.turnsPlayed = (draft.turnsPlayed ?? 0) + 1
           printEdition(draft, fromTurn)
         })
+        post({ type: 'STATE', state, requestId: msg.requestId })
+        break
+      }
+      case 'TALK': {
+        if (!state) throw new Error('No active game')
+        state = sayTo(state, msg.countryId, msg.text)
         post({ type: 'STATE', state, requestId: msg.requestId })
         break
       }

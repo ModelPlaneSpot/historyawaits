@@ -1,6 +1,9 @@
 import type { Region, War, WorldState } from '@/domain/schemas'
 import { FACT_SOURCES, formatPopulation, useLocalFacts } from '@/data/localFacts'
 import { FactRow } from './FactRow'
+import { useOrder } from '../hub/kit'
+import { formatShortGameDate } from '@/simulation/gameDate'
+import { STATUS_HINT, STATUS_LABEL, TRANSFER_LABEL, landOf, ownershipHistory, regionStatus } from '@/simulation/modules/sovereignty'
 
 const UNAVAILABLE = 'Data unavailable'
 
@@ -16,12 +19,17 @@ function fmtUsd(n: number): string {
 
 export function RegionPanel({ region, worldState }: { region: Region; worldState: WorldState }) {
   const controller = worldState.entities[region.controllerId]
-  const originalOwner = worldState.entities[region.countryId]
+  const originalOwner = worldState.entities[region.countryId] // whose land it legally is
+  const status = regionStatus(worldState, region)
+  const player = worldState.playerEntityId
+  const order = useOrder()
+  const claimants = region.contestedByIds.map((id) => worldState.entities[id]?.name ?? id)
+  const record = ownershipHistory(worldState, region.id)
   const occupier = region.occupyingOrganizationId ? worldState.organizations[region.occupyingOrganizationId] : null
   const swatchColor = (controller ?? originalOwner)?.mapColor
 
-  const estimatedPopulation = controller ? Math.round(controller.population.total * region.populationShare) : null
-  const estimatedGdp = controller ? controller.economy.gdpUsd * region.gdpShare : null
+  const estimatedPopulation = originalOwner ? Math.round(originalOwner.population.total * region.populationShare) : null
+  const estimatedGdp = originalOwner ? originalOwner.economy.gdpUsd * region.gdpShare : null
 
   const activeWar = Object.values(worldState.wars).find(
     (w) => w.active && w.contestedRegionIds.includes(region.id),
@@ -45,17 +53,24 @@ export function RegionPanel({ region, worldState }: { region: Region; worldState
         <span>{occupier ? occupier.name : (controller?.name ?? UNAVAILABLE)}</span>
       </div>
       <div className="stat-row">
-        <span>Original owner</span>
+        <span>Legal owner</span>
         <span>{originalOwner?.name ?? UNAVAILABLE}</span>
       </div>
       <div className="stat-row">
-        <span>Occupation status</span>
-        <span>{occupier ? `Occupied by ${occupier.name}` : isForeignControlled ? 'Annexed by foreign power' : 'Not occupied'}</span>
+        <span>Status</span>
+        <span title={STATUS_HINT[status]}>{STATUS_LABEL[status]}{occupier ? ` by ${occupier.name}` : isForeignControlled && controller ? ` by ${controller.name}` : ''}</span>
       </div>
       <div className="stat-row">
-        <span>Contested / disputed</span>
-        <span>{region.disputed ? 'Yes' : 'No'}</span>
+        <span>Claimed by others</span>
+        <span>{claimants.length ? claimants.join(', ') : 'No'}</span>
       </div>
+      <div className="region-note">{STATUS_HINT[status]}</div>
+      {isForeignControlled && region.controllerId === player && (
+        <div className="region-actions">
+          <button className="primary" onClick={() => order(`annex ${region.name}`)}>Annex {region.name}</button>
+          <button onClick={() => order(`return the occupied land to ${originalOwner?.name}`)}>Return all occupied land</button>
+        </div>
+      )}
       <div className="stat-row">
         <span>Frontline status</span>
         <span>{activeWar ? 'Active frontline (contested in ongoing war)' : 'No active conflict'}</span>
@@ -87,6 +102,18 @@ export function RegionPanel({ region, worldState }: { region: Region; worldState
         <span>{(100 - region.unrest).toFixed(0)}/100</span>
       </div>
 
+      {record.length > 0 && (
+        <>
+          <h3>Ownership history</h3>
+          {record.slice(-8).reverse().map((o) => (
+            <div className="stat-row" key={o.id}>
+              <span>{formatShortGameDate(o.turn)}</span>
+              <span>{TRANSFER_LABEL[o.kind]}: {worldState.entities[o.fromId]?.name ?? o.fromId} → {worldState.entities[o.toId]?.name ?? o.toId}{o.kind === 'annexation' && (o.recognizedBy.length || o.rejectedBy.length) ? ` (recognized by ${o.recognizedBy.length}, rejected by ${o.rejectedBy.length})` : ''}{o.reversedTurn != null ? ' (reversed)' : ''}</span>
+            </div>
+          ))}
+        </>
+      )}
+
       <LocalDetail region={region} worldState={worldState} activeWar={activeWar ?? null} />
     </section>
   )
@@ -107,7 +134,8 @@ function LocalDetail({ region, worldState, activeWar }: { region: Region; worldS
     )
   }
   const local = facts.regions[region.id]
-  const national = facts.countries[region.countryId]
+  // Geography stays with the land, whoever owns it now.
+  const national = facts.countries[landOf(region)]
   const controller = worldState.entities[region.controllerId]
   const occupier = region.occupyingOrganizationId ? worldState.organizations[region.occupyingOrganizationId] : null
 
@@ -152,7 +180,7 @@ function LocalDetail({ region, worldState, activeWar }: { region: Region; worldS
       <FactRow label="Military forces present">{forces.join('. ')}</FactRow>
       <p className="region-note">
         {FACT_SOURCES}
-        {national?.coveredBy ? ` National figures are ${name(national.coveredBy)}'s, which the Factbook includes ${name(region.countryId)} in.` : ''}
+        {national?.coveredBy ? ` National figures are ${name(national.coveredBy)}'s, which the Factbook includes ${name(landOf(region))} in.` : ''}
       </p>
     </>
   )

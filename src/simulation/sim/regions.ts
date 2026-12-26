@@ -251,7 +251,9 @@ export function becomeCountry(state: WorldState, parent: WorldEntity, m: Movemen
   const oldCapital = parent.territoryRegionIds.map((r) => state.regions[r]).find((r) => r?.isCapitalRegion)
   for (const r of regions) {
     if (r.id !== largest.id) {
-      transferRegion(state, r.id, id)
+      transferRegion(state, r.id, id, turn, false)
+      r.originCountryId ??= r.countryId
+      r.acquired = { kind: 'independence', turn, fromId: parent.id }
       r.countryId = id
     }
     r.disputed = false

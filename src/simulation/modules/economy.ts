@@ -136,7 +136,7 @@ const MAX_TRADE_BONUS_PCT = 0.3
  *  stops the moment a sanction is lifted or a treaty lapses. */
 export function applySanctionsAndTrade(state: WorldState): void {
   const sanctions = Object.values(state.sanctions)
-  const tradeTreaties = Object.values(state.treaties).filter((t) => t.active && t.type === 'trade_agreement')
+  const tradeTreaties = Object.values(state.treaties).filter((t) => t.active && (t.type === 'trade_agreement' || t.type === 'economic_union'))
   if (sanctions.length === 0 && tradeTreaties.length === 0) return
 
   let worldGdp = 0

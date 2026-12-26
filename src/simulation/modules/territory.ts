@@ -2,6 +2,7 @@ import type { WorldState, WorldEntity, DisputedEntity } from '@/domain/schemas'
 import { pushNews } from './news'
 import { generateDistinguishableColor } from './colorGen'
 import { yearsToTicks } from '../gameDate'
+import { recordTransfer } from './sovereignty'
 
 /** Each country's home regions (by countryId) and capital region, built once
  *  per regions table: wars look these up many times a tick, and scanning
@@ -23,7 +24,14 @@ export function homeRegions(state: WorldState) {
   return idx
 }
 
-export function transferRegion(state: WorldState, regionId: string, newControllerId: string): void {
+/** Call after changing any region's countryId or capital flag. */
+export function forgetHomeRegions(state: WorldState): void {
+  homeIndex.delete(state.regions)
+}
+
+/** Changes who holds a region -- an occupation, or its end. Who it belongs
+ *  to (countryId) only changes in sovereignty.ts. */
+export function transferRegion(state: WorldState, regionId: string, newControllerId: string, turn = state.turn, log = true): void {
   const region = state.regions[regionId]
   if (!region) return
   const oldControllerId = region.controllerId
@@ -44,54 +52,9 @@ export function transferRegion(state: WorldState, regionId: string, newControlle
   }
   region.controllerId = newControllerId
   region.occupyingOrganizationId = null
-  region.disputed = true
-}
-
-/** Annexation outside of a war: only permitted by the validator when the
- *  target has no defended claim (see actionValidator) -- this function just
- *  performs the mechanical transfer once legality has already been checked. */
-export function applyAnnex(state: WorldState, actorId: string, targetId: string, turn: number): boolean {
-  const actor = state.entities[actorId]
-  const targetEntity = state.entities[targetId]
-  const targetRegion = state.regions[targetId]
-
-  if (targetRegion) {
-    transferRegion(state, targetId, actorId)
-    pushNews(state, turn, `${actor?.name ?? actorId} annexes ${targetRegion.name}`, `${actor?.name ?? actorId} has annexed ${targetRegion.name}.`, [actorId], {
-      category: 'territorial',
-      importance: 'major',
-      locationRegionId: targetId,
-    })
-    return true
-  }
-  if (targetEntity) {
-    for (const regionId of [...targetEntity.territoryRegionIds]) {
-      transferRegion(state, regionId, actorId)
-    }
-    pushNews(state, turn, `${actor?.name ?? actorId} annexes ${targetEntity.name}`, `${actor?.name ?? actorId} has annexed all territory of ${targetEntity.name}.`, [actorId, targetId], {
-      category: 'territorial',
-      importance: 'critical',
-      locationEntityId: targetId,
-    })
-    return true
-  }
-  return false
-}
-
-/** Peaceful transfer -- unlike applyAnnex this has already been validated to
- *  require no war, i.e. the actor is voluntarily giving up territory. */
-export function applyCedeTerritory(state: WorldState, actorId: string, regionId: string, toEntityId: string, turn: number): boolean {
-  const region = state.regions[regionId]
-  const actor = state.entities[actorId]
-  const to = state.entities[toEntityId]
-  if (!region || !actor || !to || region.controllerId !== actorId) return false
-  transferRegion(state, regionId, toEntityId)
-  pushNews(state, turn, `${actor.name} cedes ${region.name} to ${to.name}`, `${actor.name} has ceded ${region.name} to ${to.name}.`, [actorId, toEntityId], {
-    category: 'territorial',
-    importance: 'medium',
-    locationRegionId: regionId,
-  })
-  return true
+  // Back with its own country, only a standing claim keeps it contested.
+  region.disputed = newControllerId !== region.countryId || region.contestedByIds.length > 0
+  if (log) recordTransfer(state, newControllerId === region.countryId ? 'liberation' : 'occupation', [regionId], oldControllerId, newControllerId, turn)
 }
 
 function slugId(name: string, existing: Record<string, unknown>): string {
@@ -184,11 +147,15 @@ export function applyGrantIndependence(state: WorldState, actorId: string, regio
   state.entities[newId] = newEntity as WorldEntity
   parent.territoryRegionIds = parent.territoryRegionIds.filter((id) => id !== regionId)
   parent.relations.push({ otherEntityId: newId, opinion: -20, status: 'hostile', treatyIds: [] })
+  region.originCountryId ??= region.countryId
+  region.acquired = { kind: 'independence', turn, fromId: actorId }
   region.countryId = newId
   region.controllerId = newId
+  recordTransfer(state, 'independence', [regionId], actorId, newId, turn, { people: newEntity.population.total, gdpUsd: newEntity.economy.gdpUsd })
   region.isCapitalRegion = true
   homeIndex.delete(state.regions)
-  region.disputed = true
+  region.disputed = false
+  region.contestedByIds = []
 
   pushNews(state, turn, `${region.name} declares independence from ${parent.name}`, `${parent.name} has granted independence to ${region.name}, which is now the Republic of ${region.name}.`, [actorId, newId], {
     category: 'territorial',

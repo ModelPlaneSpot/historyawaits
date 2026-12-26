@@ -20,7 +20,10 @@ import {
 } from '../modules/diplomacy'
 import { applyDeclareWar, applyProposePeace, attackerHeldShare } from '../modules/war'
 import { validateAirStrike, validateOffensive, validateTakeRegion } from './warOrders'
-import { applyAnnex, applyCedeTerritory, applyGrantIndependence } from '../modules/territory'
+import { settleIndependence } from '../modules/sovereignty'
+import { applyGrantIndependence } from '../modules/territory'
+import { applyAnnex, applyCedeTerritory, occupiedBy } from '../modules/sovereignty'
+import { TICKS_PER_YEAR } from '../gameDate'
 import { applyDissolveOrganization, applyCallElection } from '../modules/government'
 import {
   applyDeclareEmergency,
@@ -187,7 +190,7 @@ function dispatch(state: WorldState, actorId: string, action: StructuredAction, 
     case 'set_readiness':
       return validateSetReadiness(state, actorId, action.percent)
     case 'set_military_spending':
-      return validateSetMilitarySpending(state, actorId, action.percent)
+      return validateSetMilitarySpending(state, actorId, action.percent, turn)
     case 'set_tax_rate':
       return validateSetTaxRate(state, actorId, action.percent)
     case 'research_tech':
@@ -332,9 +335,9 @@ function validateProposePeace(state: WorldState, actorId: string, targetId: stri
   const refusal = proposalRefused(state, actorId, opponent, 'peace', 'peace proposal', warScoreForActor)
   if (refusal) return refusal
   const next = produce(state, (draft) => {
-    applyProposePeace(draft, actorId, opponent, turn)
+    applyProposePeace(draft, actorId, opponent, turn, true)
   })
-  return { ok: true, state: next, message: `${state.entities[opponent]?.name ?? opponent} accepted peace -- the war is over.` }
+  return { ok: true, state: next, message: `${state.entities[opponent]?.name ?? opponent} accepted peace -- the war is over.${occupiedBy(next, actorId, opponent).length ? ` Our forces still occupy land of theirs: agree a treaty about it, return it, or annex it.` : ''}` }
 }
 
 function validateMobilize(state: WorldState, actorId: string, quantity: number | null): ValidationResult {
@@ -364,13 +367,15 @@ function validateSetReadiness(state: WorldState, actorId: string, percent: numbe
   return { ok: true, state: next, message: `Military readiness set to ${Math.round(percent)}%.` }
 }
 
-function validateSetMilitarySpending(state: WorldState, actorId: string, percent: number | null): ValidationResult {
+function validateSetMilitarySpending(state: WorldState, actorId: string, percent: number | null, turn: number): ValidationResult {
   if (percent === null || Number.isNaN(percent)) return { ok: false, message: 'Set military spending to what percentage?' }
   if (percent < 0 || percent > 60) return { ok: false, message: 'Military spending must be between 0% and 60% of GDP.' }
+  const limit = Object.values(state.treaties).flatMap((t) => (t.active && turn - t.signedTurn < 10 * TICKS_PER_YEAR ? (t.terms ?? []) : [])).find((x) => x.kind === 'arms_limit' && x.countryId === actorId)
+  const warn = limit?.kind === 'arms_limit' && percent > limit.spendingPct ? ` This is above the ${limit.spendingPct}% limit of our peace treaty: within a month it will count as breaking it.` : ''
   const next = produce(state, (draft) => {
     applySetMilitarySpending(draft.entities[actorId], percent)
   })
-  return { ok: true, state: next, message: `Military spending set to ${percent}% of GDP.` }
+  return { ok: true, state: next, message: `Military spending set to ${percent}% of GDP.${warn}` }
 }
 
 function validateSetTaxRate(state: WorldState, actorId: string, percent: number | null): ValidationResult {
@@ -460,8 +465,15 @@ function validateAnnex(state: WorldState, actorId: string, targetId: string | nu
   const actor = state.entities[actorId]
   if (actor.military.personnelActive < 1000) return { ok: false, message: 'Your military is too small to annex territory.' }
 
+  const annexNow = (target: string | string[], name: string): ValidationResult => {
+    let n = 0
+    const next = withSim(state, (draft) => { n = applyAnnex(draft, actorId, target, turn).length })
+    return n ? { ok: true, state: next, message: `${name} annexed: it is now legally part of ${actor.name}. How other countries see it is another matter.` } : { ok: false, message: 'That annexation could not be carried out.' }
+  }
   const region = state.regions[targetId]
   if (region) {
+    // Land our forces hold but which legally belongs to another country.
+    if (region.controllerId === actorId && region.countryId !== actorId) return annexNow(targetId, region.name)
     if (region.controllerId === actorId) return { ok: false, message: 'You already control that region.' }
     const controllerEntity = state.entities[region.controllerId]
     // A region held by a non-state organization is still, legally, part of
@@ -482,10 +494,7 @@ function validateAnnex(state: WorldState, actorId: string, targetId: string | nu
       }
     }
     if (warTarget) return validateTakeRegion(state, actorId, warTarget, targetId, turn)
-    const next = produce(state, (draft) => {
-      applyAnnex(draft, actorId, targetId, turn)
-    })
-    return { ok: true, state: next, message: `${region.name} annexed.` }
+    return annexNow(targetId, region.name)
   }
 
   const targetEntity = state.entities[targetId]
@@ -494,6 +503,10 @@ function validateAnnex(state: WorldState, actorId: string, targetId: string | nu
     const war = Object.values(state.wars).find(
       (w) => w.active && w.attackerIds.includes(actorId) && w.defenderIds.includes(targetEntity.id),
     )
+    // The war is over: what our forces still occupy can be annexed.
+    const held = occupiedBy(state, actorId, targetEntity.id)
+    if (!war && held.length) return annexNow(targetEntity.territoryRegionIds.length ? held.map((r) => r.id) : targetEntity.id, targetEntity.territoryRegionIds.length ? `The occupied land of ${targetEntity.name}` : targetEntity.name)
+    if (!Object.values(state.regions).some((r) => r.countryId === targetEntity.id)) return { ok: false, message: `${targetEntity.name} no longer has any land of its own to annex.` }
     if (!war) return { ok: false, message: `You must be at war with ${targetEntity.name} -- and hold most of it -- to annex it outright.` }
     const share = attackerHeldShare(state, war)
     if (share < 0.6) {
@@ -501,13 +514,10 @@ function validateAnnex(state: WorldState, actorId: string, targetId: string | nu
       const held = Math.round(share * n)
       return {
         ok: false,
-        message: `Wars are won region by region: you hold ${held} of ${targetEntity.name}'s ${n} contested regions. Take at least ${Math.ceil(n * 0.6)} before annexing the whole country -- order an offensive ("attack ${targetEntity.name}") to push the front forward.`,
+        message: `Wars are won region by region: you hold ${held} of ${targetEntity.name}'s ${n} contested regions. Take at least ${Math.ceil(n * 0.6)} before annexing the whole country -- order an offensive ("attack ${targetEntity.name}") to push the front forward.${occupiedBy(state, actorId, targetEntity.id).length ? ` The land you already occupy can be annexed on its own ("annex the occupied land of ${targetEntity.name}").` : ''}`,
       }
     }
-    const next = produce(state, (draft) => {
-      applyAnnex(draft, actorId, targetEntity.id, turn)
-    })
-    return { ok: true, state: next, message: `${targetEntity.name} annexed.` }
+    return annexNow(targetEntity.id, targetEntity.name)
   }
 
   return { ok: false, message: 'That is not a region, organization, or country I recognize.' }
@@ -531,9 +541,11 @@ function validateGrantIndependence(state: WorldState, actorId: string, targetId:
   if (!targetId || !state.regions[targetId]) return { ok: false, message: 'Grant independence to which region? I could not identify it.' }
   const region = state.regions[targetId]
   if (region.controllerId !== actorId) return { ok: false, message: 'You do not control that region.' }
+  if (region.countryId === actorId && Object.values(state.regions).filter((r) => r.countryId === actorId).length < 2) return { ok: false, message: 'That is all the land your country has.' }
   let newId: string | null = null
   const next = produce(state, (draft) => {
     newId = applyGrantIndependence(draft, actorId, targetId, turn)
+    if (newId) settleIndependence(draft, region.countryId, actorId, newId, draft.regions[targetId])
   })
   if (!newId) return { ok: false, message: 'Independence could not be granted for that region.' }
   return { ok: true, state: next, message: `${region.name} is now independent as the Republic of ${region.name}.` }

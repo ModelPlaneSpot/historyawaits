@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const WarPhase = z.enum(['crisis', 'mobilisation', 'initial', 'air', 'ground', 'advance', 'supply', 'intervention', 'negotiation', 'peace'])
+export type WarPhase = z.infer<typeof WarPhase>
+
 export const War = z.object({
   id: z.string(),
   attackerIds: z.array(z.string()).min(1),
@@ -20,6 +23,17 @@ export const War = z.object({
   storyEventId: z.string().nullable(),
   /** Tick of the last region that changed hands. */
   lastCaptureTurn: z.number().int().optional(),
+  /** Where the war stands (modules/warPhases.ts) and how it got there. */
+  phase: WarPhase.optional(),
+  phaseLog: z.array(z.object({ phase: WarPhase, turn: z.number().int() })).optional(),
+  /** Air control, -1 (defenders) to 1 (attackers). */
+  air: z.number().optional(),
+  /** Foreign help received during the war. */
+  aid: z.array(z.object({ turn: z.number().int(), fromId: z.string(), toId: z.string(), usd: z.number(), what: z.string() })).optional(),
+  lastInterventionTurn: z.number().int().optional(),
+  lastTalksTurn: z.number().int().optional(),
+  /** Ended, and a treaty has settled who keeps what. */
+  settled: z.boolean().optional(),
   /** A side's ongoing offensive: troops committed, until when, and the
    *  regions it is aiming for first. */
   offensive: z

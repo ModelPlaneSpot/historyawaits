@@ -1,3 +1,4 @@
+import { boundByPact, deterred } from '@/simulation/sim/relations'
 import type { IgptMove, StructuredAction, WorldEntity } from '@/domain/schemas'
 import { UNIT_COST_USD, equipmentValueUsd, maintainableEquipmentUsd } from '@/simulation/modules/military'
 import { isSanctioning } from '@/simulation/modules/diplomacy'
@@ -145,10 +146,12 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
     const attacksFriend = (index.wars.get(t) ?? []).some((w) => w.attackerIds.includes(t) && w.defenderIds.some((d) => protects.has(d) || myAllies.has(d)))
 
     // --- War ---
-    const canAttack = !doctrine.neutral && !allied && !war && !protects.has(t) && self.military.personnelActive >= 1000
+    // Nobody marches on a nuclear power, on a country one protects, or on one
+    // it has signed not to attack.
+    const canAttack = !(target.military.forces?.warheads ?? 0) && !doctrine.neutral && !allied && !war && !protects.has(t) && self.military.personnelActive >= 1000
     const motive = isClaim || (isRival && opinion < -50) || (status === 'hostile' && opinion < -60)
     const cooledDown = lastWar === null || index.turn - lastWar > WAR_COOLDOWN_TICKS
-    if (canAttack && motive && cooledDown) {
+    if (canAttack && motive && cooledDown && !boundByPact(index.state, self.id, t) && !deterred(index.state, self.id, t)) {
       const ratio = strength / Math.max(1, effectiveDefense(index, t) * DEFENDER_ADVANTAGE)
       const winChance = 1 / (1 + Math.exp(-(ratio - 1.3) * 3))
       const appetite = doctrine.aggression * 0.4 + doctrine.expansionism * (isClaim ? 0.5 : 0.2) + (opinion < -70 ? 0.1 : 0)
@@ -185,7 +188,8 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
       })
     }
     const theirDoctrine = index.doctrines.get(t)
-    if (!doctrine.neutral && !theirDoctrine?.neutral && !allied && !war && status === 'friendly' && opinion > 45 && (theirRel?.opinion ?? 0) > 40 && self.allianceIds.length < 4) {
+    // Nobody signs up for a war that is already being fought.
+    if (!doctrine.neutral && !theirDoctrine?.neutral && !allied && !war && !(index.wars.get(t)?.length) && status === 'friendly' && opinion > 45 && (theirRel?.opinion ?? 0) > 40 && self.allianceIds.length < 4) {
       const theirStrength = index.strength.get(t) ?? 0
       out.push({
         move: 'form_alliance',

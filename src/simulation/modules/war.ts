@@ -1,11 +1,17 @@
-import type { WorldState, War, NewsCategory, NewsImportance, StoryStatus } from '@/domain/schemas'
+import type { WorldState, War, PeaceTerm, NewsCategory, NewsImportance, StoryStatus } from '@/domain/schemas'
 import { setRelationStatus, adjustOpinion } from './diplomacy'
 import { transferRegion } from './territory'
 import { pushNews } from './news'
 import { createStory, appendStoryStage } from './story'
 import { buildWarNarrative } from './storyTemplates'
-import { WEEK_FRACTION } from '../gameDate'
 import { armyLeft, capitalHeldBy, ensureFront, heldPopShare, scoreWar, stepFront } from './front'
+import { applyPeace, draftTerms, evaluatePeace, occupiedIn, settleBetween, settleConduct } from './peace'
+import { advanceAir, foreignAid, interventions, updatePhase, spendMunitions } from './warSupport'
+import { breakTreatiesByWar } from '../sim/relations'
+import { reactWorld } from '../sim/worldReaction'
+import { offerPeaceToPlayer } from '../sim/talks'
+import { doctrineFor } from '@/igpt/doctrines'
+import { homeRegions } from './territory'
 
 /** How long an offensive lasts unless renewed. */
 const OFFENSIVE_TICKS = 20 // 60 days
@@ -37,6 +43,14 @@ export function applyDeclareWar(state: WorldState, actorId: string, targetId: st
   if (!actor || !target) return null
   const warId = `WAR-${actorId}-${targetId}-${turn}`
 
+  // Coming to the aid of a country already under attack joins its war.
+  const common = Object.values(state.wars).find((w) => w.active && !w.isCivilWar && w.attackerIds.includes(targetId) && !w.defenderIds.includes(actorId) && w.defenderIds.some((d) => Object.values(state.treaties).some((t) => t.active && (t.type === 'defense_pact' || t.type === 'guarantee') && t.memberIds.includes(actorId) && t.memberIds.includes(d))))
+  if (common) {
+    breakTreatiesByWar(state, actorId, targetId, turn)
+    joinDefence(state, common, actorId, turn)
+    return common.id
+  }
+
   // Attacking a treaty ally breaks the alliance: the aggressor leaves it.
   for (const tid of [...actor.allianceIds]) {
     const t = state.treaties[tid]
@@ -53,6 +67,7 @@ export function applyDeclareWar(state: WorldState, actorId: string, targetId: st
     pushNews(state, turn, `${actor.name} Leaves Its Alliance After Attacking ${target.name}`, `By declaring war on ${target.name}, a treaty ally, ${actor.name} has broken its alliance commitments and is no longer part of the pact; the remaining members stand with ${target.name}.`, [actorId, targetId], { category: 'diplomacy', importance: 'major', locationEntityId: actorId })
   }
 
+  breakTreatiesByWar(state, actorId, targetId, turn)
   setRelationStatus(state, actorId, targetId, 'war')
   const relOpinion = actor.relations.find((r) => r.otherEntityId === targetId)?.opinion ?? null
   const narrative = buildWarNarrative(actor, target, relOpinion)
@@ -103,7 +118,13 @@ export function applyDeclareWar(state: WorldState, actorId: string, targetId: st
     level: 4,
     isCivilWar: false,
     storyEventId: storyId,
+    phase: 'mobilisation',
+    phaseLog: [...(existing ? [{ phase: 'crisis' as const, turn: existing.startTurn }] : []), { phase: 'mobilisation' as const, turn }],
+    air: 0,
+    aid: [],
   }
+  // The player's own acts are answered in modules/reactions.ts.
+  if (!actor.isPlayerControlled) reactWorld(state, { kind: 'invasion', actorId, targetId }, turn)
   return warId
 }
 
@@ -139,7 +160,11 @@ function reportWarEvent(
   }
 }
 
-export function applyProposePeace(state: WorldState, actorId: string, targetId: string, turn: number): boolean {
+/** Ends the fighting between two countries. Two AI governments settle on
+ *  terms; a government that turns to the player sends its terms and waits
+ *  for an answer; otherwise (`agreed`) it is a ceasefire on the present
+ *  lines, and who keeps the occupied land is still to be decided. */
+export function applyProposePeace(state: WorldState, actorId: string, targetId: string, turn: number, agreed = false): boolean {
   const war = Object.values(state.wars).find(
     (w) => w.active && (
       (w.attackerIds.includes(actorId) && w.defenderIds.includes(targetId)) ||
@@ -147,14 +172,26 @@ export function applyProposePeace(state: WorldState, actorId: string, targetId: 
     ),
   )
   if (!war) return false
+  const player = state.playerEntityId
+  if (!agreed && !war.isCivilWar && actorId !== player) {
+    if (targetId === player) return offerPeaceToPlayer(state, war, actorId, turn)
+    if (settleBetween(state, war, actorId, targetId, turn)) return true
+    if (Math.abs(war.warScore) >= 25) return false
+    whitePeace(state, war, turn)
+    return true
+  }
   war.active = false
   war.endTurn = turn
+  war.phase = 'peace'
+  war.phaseLog = [...(war.phaseLog ?? []), { phase: 'peace' as const, turn }].slice(-24)
+  war.settled = occupiedIn(state, war).length === 0
+  settleConduct(state, war, turn)
   for (const a of war.attackerIds) for (const d of war.defenderIds) setRelationStatus(state, a, d, 'hostile')
   const actor = state.entities[actorId]
   const target = state.entities[targetId]
   reportWarEvent(state, war, turn, {
     headline: `Ceasefire Ends Fighting Between ${actor?.name ?? actorId} and ${target?.name ?? targetId}`,
-    body: `${actor?.name ?? actorId} and ${target?.name ?? targetId} have agreed to a ceasefire, bringing active hostilities to an end.`,
+    body: `${actor?.name ?? actorId} and ${target?.name ?? targetId} have agreed to a ceasefire, bringing active hostilities to an end.${war.settled ? '' : ' Both armies hold the ground they are on; the occupied land still belongs to its owners until a treaty or an annexation says otherwise.'}`,
     category: 'war',
     importance: 'major',
     locationEntityId: actorId,
@@ -173,6 +210,8 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
     if (!war.active) continue
     if (!war.attackerIds.some((id) => state.entities[id]) || !war.defenderIds.some((id) => state.entities[id])) continue
     // The ground war (front.ts): assaults, captures, losses, weariness.
+    advanceAir(state, war)
+    spendMunitions(state, war, turn)
     const tick = stepFront(state, war, turn, rng)
     for (const c of tick.captures) reportCapture(state, war, c.regionId, c.byId, turn)
     if (tick.offensiveStarted) {
@@ -192,8 +231,10 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
     for (const a of war.attackerIds) for (const d of war.defenderIds) adjustOpinion(state, a, d, -1)
 
     partners ??= buildAlliancePartners(state)
-    considerAllyDrawIn(state, war, partners, turn, rng)
+    for (const j of interventions(state, war, partners, turn, rng)) joinDefence(state, war, j.id, turn)
+    foreignAid(state, war, turn)
     updateWarLevel(war)
+    updatePhase(state, war, turn)
 
     if (war.offensive && war.offensive.untilTurn < turn) {
       const by = state.entities[war.offensive.byId]
@@ -206,25 +247,31 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
       war.offensive = null
     }
 
-    // How wars end: the defender gives up when its capital has fallen and
-    // half its people are under occupation, when most of the country is
-    // held, or when its army is broken; the same in reverse for the
-    // attacker. A worn-out AI attacker getting nowhere settles for peace.
-    const f = ensureFront(state, war)
-    const defLead = war.defenderIds.find((id) => state.entities[id]) ?? war.defenderIds[0]
-    const attLead = war.attackerIds.find((id) => state.entities[id]) ?? war.attackerIds[0]
-    const occupied = heldPopShare(state, [defLead], war.attackerIds)
-    const invaded = heldPopShare(state, [attLead], war.defenderIds)
-    const defenderBroken = (capitalHeldBy(state, defLead, war.attackerIds) && occupied >= 0.5) || occupied >= 0.85 || armyLeft(state, war, war.defenderIds) < 0.15 || attackerControlsAllContested(state, war)
-    const attackerBroken = (capitalHeldBy(state, attLead, war.defenderIds) && invaded >= 0.5) || invaded >= 0.85 || armyLeft(state, war, war.attackerIds) < 0.15 || war.warScore <= -90
-    if (defenderBroken && !attackerBroken) {
-      resolveWar(state, war, attLead, turn, occupied >= 0.85)
-    } else if (attackerBroken) {
-      resolveWar(state, war, defLead, turn, invaded >= 0.85)
-    } else if (!state.entities[attLead]?.isPlayerControlled && (f.weariness[attLead] ?? 0) >= 85 && war.warScore < 15 && turn - war.startTurn > 60) {
-      whitePeace(state, war, turn)
-    }
+    tryToEnd(state, war, turn)
   }
+}
+
+/** Ends a war, or starts talks about it, when one side has had enough. */
+function tryToEnd(state: WorldState, war: War, turn: number): void {
+  // How wars end: the defender gives up when its capital has fallen and
+  // half its people are under occupation, when most of the country is
+  // held, or when its army is broken; the same in reverse for the
+  // attacker. A worn-out AI attacker getting nowhere settles for peace.
+  const f = ensureFront(state, war)
+  const defLead = war.defenderIds.find((id) => state.entities[id]) ?? war.defenderIds[0]
+  const attLead = war.attackerIds.find((id) => state.entities[id]) ?? war.attackerIds[0]
+  const occupied = heldPopShare(state, [defLead], war.attackerIds)
+  const invaded = heldPopShare(state, [attLead], war.defenderIds)
+  const defenderBroken = (capitalHeldBy(state, defLead, war.attackerIds) && occupied >= 0.5) || occupied >= 0.85 || armyLeft(state, war, war.defenderIds) < 0.15 || attackerControlsAllContested(state, war)
+  const attackerBroken = (capitalHeldBy(state, attLead, war.defenderIds) && invaded >= 0.5) || invaded >= 0.85 || armyLeft(state, war, war.attackerIds) < 0.15 || war.warScore <= -90
+  if (defenderBroken && !attackerBroken) {
+    resolveWar(state, war, attLead, turn, occupied >= 0.85)
+  } else if (attackerBroken) {
+    resolveWar(state, war, defLead, turn, invaded >= 0.85)
+  } else if (!state.entities[attLead]?.isPlayerControlled && (f.weariness[attLead] ?? 0) >= 85 && war.warScore < 15 && turn - war.startTurn > 60) {
+    if (state.entities[defLead]?.isPlayerControlled) offerPeaceToPlayer(state, war, attLead, turn)
+    else whitePeace(state, war, turn)
+  } else if (!war.isCivilWar && turn - war.startTurn >= 15 && (turn - war.startTurn) % 10 === 5) negotiate(state, war, attLead, defLead, turn)
 }
 
 function attackerControlsAllContested(state: WorldState, war: War): boolean {
@@ -255,9 +302,13 @@ export function reportCapture(state: WorldState, war: War, regionId: string, byI
 export function whitePeace(state: WorldState, war: War, turn: number): void {
   war.active = false
   war.endTurn = turn
+  war.settled = true
+  war.phase = 'peace'
+  war.phaseLog = [...(war.phaseLog ?? []), { phase: 'peace' as const, turn }].slice(-24)
   const sides = [...war.attackerIds, ...war.defenderIds]
   for (const r of Object.values(state.regions)) if (sides.includes(r.countryId) && sides.includes(r.controllerId) && r.controllerId !== r.countryId) transferRegion(state, r.id, r.countryId)
   for (const a of war.attackerIds) for (const d of war.defenderIds) setRelationStatus(state, a, d, 'hostile')
+  settleConduct(state, war, turn)
   const A = state.entities[war.attackerIds[0]]?.name ?? war.attackerIds[0]
   const D = state.entities[war.defenderIds[0]]?.name ?? war.defenderIds[0]
   reportWarEvent(state, war, turn, {
@@ -289,33 +340,51 @@ function buildAlliancePartners(state: WorldState): Map<string, Set<string>> {
       }
     }
   }
+  // A guarantor stands by the country it guarantees (not the other way).
+  for (const t of Object.values(state.treaties)) if (t.active && t.type === 'guarantee') {
+    const set = partners.get(t.memberIds[0]) ?? new Set<string>()
+    set.add(t.memberIds[1])
+    partners.set(t.memberIds[0], set)
+  }
   return partners
 }
 
-function considerAllyDrawIn(state: WorldState, war: War, partners: Map<string, Set<string>>, turn: number, rng: () => number): void {
-  const inWar = new Set([...war.attackerIds, ...war.defenderIds])
-  for (const [entityId, allies] of partners) {
-    if (inWar.has(entityId)) continue
-    const entity = state.entities[entityId]
-    if (!entity) continue
-    // Alliances are defensive: allies come to the aid of the side that was
-    // attacked, never join an aggressor's war -- and stay out if they are
-    // allied with both sides.
-    const alliedWithAttacker = war.attackerIds.some((m) => allies.has(m))
-    const alliedWithDefender = war.defenderIds.some((m) => allies.has(m))
-    if (!alliedWithDefender || alliedWithAttacker) continue
-    if (rng() >= 0.04 * WEEK_FRACTION) continue
+/** A country enters the war on the side that was attacked. */
+function joinDefence(state: WorldState, war: War, id: string, turn: number): void {
+  const entity = state.entities[id]
+  if (!entity || war.defenderIds.includes(id) || war.attackerIds.includes(id)) return
+  war.defenderIds.push(id)
+  war.lastInterventionTurn = turn
+  for (const a of war.attackerIds) setRelationStatus(state, a, id, 'war')
+  const victim = state.entities[war.defenderIds[0]]
+  reportWarEvent(state, war, turn, {
+    headline: `${entity.name} Joins the War`,
+    body: `${entity.name} has entered the conflict in support of its ally${victim && victim.id !== id ? ` ${victim.name}` : ''}.`,
+    category: 'war',
+    importance: 'major',
+    locationEntityId: entity.id,
+    addCountryIds: [entity.id],
+  })
+}
 
-    war.defenderIds.push(entity.id)
-    reportWarEvent(state, war, turn, {
-      headline: `${entity.name} Joins the War`,
-      body: `${entity.name} has entered the conflict in support of its ally.`,
-      category: 'war',
-      importance: 'major',
-      locationEntityId: entity.id,
-      addCountryIds: [entity.id],
-    })
+/** Every month of a war the losing side asks itself whether to go on. */
+function negotiate(state: WorldState, war: War, attLead: string, defLead: string, turn: number): void {
+  const lead = war.warScore >= 0 ? attLead : defLead
+  const other = lead === attLead ? defLead : attLead
+  if (Math.abs(war.warScore) < 35 || !state.entities[lead] || !state.entities[other]) return
+  const L = state.entities[lead]
+  // The stronger side stops when it has what it wants or has had enough.
+  const content = Math.abs(war.warScore) >= 45 + doctrineFor(L).aggression * 25 || (war.front?.weariness[lead] ?? 0) >= 40
+  if (L.isPlayerControlled) {
+    // A government that sees it is losing asks the player for terms.
+    const view = evaluatePeace(state, war, other, [{ kind: 'withdrawal' }, { kind: 'reparations', fromId: other, toId: lead, usd: state.entities[other].economy.gdpUsd * 0.02 }])
+    if (view.accept) offerPeaceToPlayer(state, war, other, turn)
+    return
   }
+  if (!content) return
+  if (state.entities[other].isPlayerControlled) { offerPeaceToPlayer(state, war, lead, turn); return }
+  const terms = draftTerms(state, war, lead)
+  if (evaluatePeace(state, war, other, terms).accept) applyPeace(state, war, lead, terms, turn)
 }
 
 function updateWarLevel(war: War): void {
@@ -326,34 +395,63 @@ function updateWarLevel(war: War): void {
   else war.level = 4
 }
 
+/** One side cannot go on. A civil war is simply won. Otherwise the winner
+ *  sets the terms: an AI government asks for what suits it, while the
+ *  player's enemy lays down its arms and the player decides what follows --
+ *  the ground held is occupied, not annexed. */
 function resolveWar(state: WorldState, war: War, winnerId: string, turn: number, conquest = false): void {
-  war.active = false
-  war.endTurn = turn
   const winners = war.attackerIds.includes(winnerId) ? war.attackerIds : war.defenderIds
   const losers = war.attackerIds.includes(winnerId) ? war.defenderIds : war.attackerIds
+  const winner = state.entities[winnerId]
+  const loser = losers.find((id) => state.entities[id]) ?? losers[0]
+  const names = losers.map((id) => state.entities[id]?.name ?? id).join(' and ')
+  if (!war.isCivilWar && winner && !winner.isPlayerControlled) {
+    const d = doctrineFor(winner)
+    let terms: PeaceTerm[] = draftTerms(state, war, winnerId)
+    if (conquest && (d.expansionism >= 0.7 || (d.claims ?? []).includes(loser))) terms = [{ kind: 'territory', regionIds: [...(homeRegions(state).home.get(loser) ?? [])], toId: winnerId }]
+    applyPeace(state, war, winnerId, terms, turn, `${winner.name} Wins the War Against ${names}`)
+    return
+  }
+  war.active = false
+  war.endTurn = turn
+  war.offensive = null
+  war.phase = 'peace'
+  war.phaseLog = [...(war.phaseLog ?? []), { phase: 'peace' as const, turn }].slice(-24)
   if (war.isCivilWar) {
-    for (const regionId of war.contestedRegionIds) transferRegion(state, regionId, winnerId)
+    war.settled = true
+    for (const regionId of war.contestedRegionIds) transferRegion(state, regionId, winnerId, turn)
   } else {
-    // The winner keeps the ground it holds and gets its own back; a
-    // country almost wholly overrun is annexed outright.
-    for (const r of Object.values(state.regions)) {
-      if (losers.includes(r.controllerId) && winners.includes(r.countryId)) transferRegion(state, r.id, r.countryId)
-      if (conquest && losers.includes(r.countryId) && !winners.includes(r.controllerId) && losers.includes(r.controllerId)) transferRegion(state, r.id, winnerId)
-    }
+    layDownArms(state, winners, losers, winnerId, turn, conquest)
+    war.settled = occupiedIn(state, war).length === 0
+    settleConduct(state, war, turn)
   }
   for (const a of war.attackerIds) for (const d of war.defenderIds) setRelationStatus(state, a, d, 'hostile')
+  reportVictory(state, war, winnerId, names, turn)
+  if (!war.isCivilWar && !war.settled) offerPeaceToPlayer(state, war, loser, turn)
+}
+
+/** The winner gets its own land back. A country overrun almost completely
+ *  capitulates: the rest is occupied too (occupied, not annexed). */
+function layDownArms(state: WorldState, winners: string[], losers: string[], winnerId: string, turn: number, conquest: boolean): void {
+  for (const r of Object.values(state.regions)) {
+    if (!losers.includes(r.controllerId)) continue
+    if (winners.includes(r.countryId)) transferRegion(state, r.id, r.countryId, turn)
+    else if (conquest && losers.includes(r.countryId)) transferRegion(state, r.id, winnerId, turn)
+  }
+}
+
+function reportVictory(state: WorldState, war: War, winnerId: string, names: string, turn: number): void {
   const winner = state.entities[winnerId]
+  const winners = war.attackerIds.includes(winnerId) ? war.attackerIds : war.defenderIds
   reportWarEvent(state, war, turn, {
-    headline: war.isCivilWar ? `Civil War in ${winner?.name ?? winnerId} Ends` : `${winner?.name ?? winnerId} Wins the War`,
+    headline: war.isCivilWar ? `Civil War in ${winner?.name ?? winnerId} Ends` : `${names} Surrenders to ${winner?.name ?? winnerId}`,
     body: war.isCivilWar
       ? `The civil war has ended with ${winner?.name ?? winnerId} in control.`
-      : conquest
-        ? `${winner?.name ?? winnerId} has prevailed: ${losers.map((id) => state.entities[id]?.name ?? id).join(' and ')} has been overrun and annexed.`
-        : `${winner?.name ?? winnerId} has prevailed: ${losers.map((id) => state.entities[id]?.name ?? id).join(' and ')} has accepted defeat, and the ground ${winner?.name ?? winnerId} holds is now its territory.`,
+      : `${names} has laid down its arms. ${winner?.name}'s forces occupy ${occupiedIn(state, war).filter((r) => winners.includes(r.controllerId)).length} regions, which still legally belong to ${names}: ${winner?.name} can negotiate a peace treaty, withdraw, or annex them and face the world's reaction.`,
     category: war.isCivilWar ? 'civil_conflict' : 'war',
     importance: 'critical',
     locationEntityId: winnerId,
-    consequences: `Reconstruction and reintegration of contested territory are expected to dominate ${winner?.name ?? winnerId}'s agenda in the coming turns.`,
+    consequences: war.isCivilWar ? `Reconstruction and reintegration of contested territory are expected to dominate ${winner?.name ?? winnerId}'s agenda in the coming turns.` : `The future of the occupied land depends on a treaty between ${winner?.name} and ${names}.`,
     status: 'resolved',
   })
 }

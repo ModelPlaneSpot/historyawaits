@@ -11,6 +11,7 @@ import {
 import { applyResearchTech, applySendAid, applySetMilitarySpending, applySetTaxRate } from '@/simulation/modules/economy'
 import { applyBuildUnits, applyDemobilize, applyMobilize } from '@/simulation/modules/military'
 import { pushNews } from '@/simulation/modules/news'
+import { remember } from '@/simulation/sim/relations'
 import { atWarWith, buildWorldIndex, isAlive, type WorldIndex } from './context'
 import { ACT_THRESHOLD, isInternalMove, think, type IgptDecision } from './brain'
 import { evaluateOutcomes, recordDecision } from './memory'
@@ -113,6 +114,7 @@ function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, 
     case 'send_aid':
       if (!target || !c.quantity) return
       done = applySendAid(actor, target, c.quantity)
+      if (done) remember(state, target.id, actor.id, 'aid', 6, 'Sent us economic aid', turn)
       if (done) news(`${actor.name} sends aid to ${target.name}`, `${actor.name} has sent $${(c.quantity / 1e9).toFixed(1)}B in aid to ${target.name}.`)
       break
     case 'raise_military':

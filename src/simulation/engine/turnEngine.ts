@@ -1,3 +1,4 @@
+import { advanceStatecraft } from '../sim/statecraft'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
@@ -129,6 +130,7 @@ export const STAGES: Stage[] = [
   { id: 'diplomacy', label: 'Diplomatic relationships', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceDiplomacy(s, e)
   } },
+  { id: 'statecraft', label: 'Treaties, memories, threats and agreements between governments', cadence: 'month', run: (s, c) => advanceStatecraft(s, c.turn, c.rng) },
   { id: 'organizations', label: 'International organizations and conferences', cadence: 'month', run: (s, c) => {
     advanceOrganizations(s, c.turn, c.rng)
     advanceConferences(s, c.turn, c.rng)
