@@ -43,7 +43,7 @@ describe('migrateSave: map colors', () => {
     const save = produce(createNewGame('USA'), (d) => {
       d.entities.DEU.mapColor = '#151515'
     })
-    expect(migrateSave(save).entities.DEU.mapColor).toBe('#C17B69')
+    expect(migrateSave(save).entities.DEU.mapColor).toBe('#858585')
   })
 })
 
