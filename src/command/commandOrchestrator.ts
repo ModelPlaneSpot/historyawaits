@@ -4,6 +4,7 @@ import { aiParser } from './aiParser'
 import { fallbackParser } from './fallbackParser'
 import { isQuestion } from './intentClassifier'
 import { describePlan } from './describePlan'
+import { tidy } from './plainWords'
 
 export interface OrchestratedResult extends ParseResult {
   source: 'ai' | 'fallback'
@@ -66,7 +67,7 @@ function levenshteinWithin(a: string, b: string, max: number): boolean {
 }
 
 export async function interpretCommand(input: string, ctx: ParseContext): Promise<OrchestratedResult> {
-  if (isQuestion(input)) {
+  if (isQuestion(tidy(input))) {
     return {
       ok: false,
       plan: null,

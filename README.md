@@ -32,7 +32,7 @@ Player command → Local AI (WebGPU, in-browser) → Structured action → Valid
 ```
 
 - The AI never touches world state directly. Both the AI parser and the fallback parser produce the same `StructuredAction` candidate; `src/simulation/validators/actionValidator.ts` is the sole gate that checks legality against live game state and applies it via the simulation engine.
-- The fallback parser (`src/command/fallbackParser.ts`) is the guaranteed path — the game is fully playable with the AI off.
+- The fallback parser (`src/command/fallbackParser.ts`) is the guaranteed path — the game is fully playable with the AI off. Everyday wording, typos, money in any currency and unusual orders are read by `src/command/plainWords.ts` around it (see `docs/DEVELOPMENT.md`, section 5).
 - The simulation runs in a Web Worker (`src/simulation/worker/`) so UI stays responsive.
 - **AI Advisor** (`src/ui/AdvisorPanel.tsx`, `src/ai/advisorChat.ts`): a free-form chat with the same local model, for discussing strategy, asking "what if" questions, or getting an explanation of why something happened. It's strictly read-only — it only ever reads a compact summary of world state (`src/ai/advisorContext.ts`) to build its prompt and has no function available to it that touches state; to act on its suggestions, the player still types a normal command. Conversation history is saved per-game and auto-summarized once it gets long, so it never grows unbounded.
   - Context is rebuilt fresh from live state on **every message** (never cached), includes the current in-game calendar date, and is question-aware — it only pulls in the military/economy/diplomacy detail sections (and a named country's data) relevant to what was actually asked, instead of dumping the whole world.

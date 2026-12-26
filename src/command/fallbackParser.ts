@@ -7,7 +7,10 @@ import { findOrg, matchOrgName } from '@/simulation/sim/organizations'
 import { conferenceKindFrom } from '@/simulation/sim/conferences'
 import { findOp } from '@/simulation/sim/intel'
 import { PROJECTS } from '@/simulation/modules/projects'
-import type { StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
+import type { ParseResult, StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
+import { countriesIn } from '@/simulation/validators/diplomacyActions'
+import { nameCountries, respell } from '@/simulation/sim/mentions'
+import { type Around, SPLIT_VERBS, isVague, lastResort, plainOrder, tidy } from './plainWords'
 import type { CommandParser, ParseContext } from './types'
 import {
   buildResolverIndex,
@@ -1667,6 +1670,13 @@ function splitCorrection(input: string): { before: string; after: string } | nul
   return { before, after }
 }
 
+/** Every step is a real action (or an honest refusal), nothing was skipped. */
+const MISSED = /^Didn't recognize "|no action taken regarding|^The economy is not a single lever/
+const understood = (r: ParseResult) => r.ok && !!r.plan?.steps.length && r.plan.steps.every((s) => s.action !== 'unknown' && !(s.action === 'unsupported' && MISSED.test(s.note ?? '')))
+/** Not carried out, but the player gets a real answer. */
+const isAnswer = (r: ParseResult) => !r.ok && !!r.error && !r.error.startsWith("Didn't recognize")
+const PLAIN_SPLIT = new RegExp(`\\s*(?:;|\\.\\s|,?\\s*\\band then\\b|,?\\s*\\bthen\\b|,\\s*and\\b|\\band\\b|,)\\s*(?=(?:${LEAD_VERBS}|${SPLIT_VERBS})\\b)`, 'i')
+
 export class FallbackParser implements CommandParser {
   readonly id = 'fallback' as const
 
@@ -1674,7 +1684,73 @@ export class FallbackParser implements CommandParser {
     return true
   }
 
-  async parse(input: string, ctx: ParseContext): Promise<import('@/domain/schemas').ParseResult> {
+  /** Reads an order in everyday words: exact rules first, plain wording
+   *  (plainWords.ts) for what they miss or would misread. */
+  async parse(input: string, ctx: ParseContext): Promise<ParseResult> {
+    const text = tidy(input)
+    const index = buildResolverIndex(ctx.worldState)
+    const around: Around = { world: ctx.worldState, me: ctx.playerEntityId, country: (t) => {
+      const named = countriesIn(ctx.worldState, t)[0]
+      if (named || t.split(/\s+/).length > 6) return named ?? null
+      const r = resolveEntity(t, index)
+      // "and" is not Andorra: a code only counts in capitals.
+      return r.id && ctx.worldState.entities[r.id] && r.confidence >= 0.85 && !new RegExp(`\\b${r.id.toLowerCase()}\\b`).test(t) ? r.id : null
+    } }
+    // Messages, questions, refusals ("don't ...") and corrections have their own rules.
+    if (/^[^:]{4,60}:/.test(text) || isQuestion(text) || NEGATION_LEAD.test(text) || CORRECTION_MARK.test(text)) return this.parseExact(text, ctx)
+    const clauses = text.split(PLAIN_SPLIT).map((c) => c.trim()).filter(Boolean)
+    const first = clauses.map((c) => plainOrder(c, around))
+    let exact: ParseResult | null = null
+    if (first.every((r) => !r)) {
+      exact = await this.parseExact(text, ctx)
+      if (understood(exact) || isAnswer(exact)) return exact
+    }
+    const place = new Set([...index.entities.keys(), ...index.regions.keys(), ...index.organizations.keys()].flatMap((n) => n.split(' ')))
+    const steps: StructuredAction[] = []
+    let confidence = 0.92
+    for (const [i, clause] of clauses.entries()) {
+      let got = first[i]
+      let spelled = false
+      if (!got) {
+        const r = clauses.length > 1 ? await this.parseExact(clause, ctx) : exact
+        if (r && understood(r)) { steps.push(...r.plan!.steps); confidence = Math.min(confidence, r.confidence); continue }
+        // Peoples and capitals as country names, then the spelling.
+        const named = nameCountries(ctx.worldState, clause, ctx.playerEntityId)
+        const fixed = respell(named, (w) => place.has(w))
+        for (const t of new Set([named, fixed])) {
+          if (t === clause) continue
+          spelled = t !== named
+          got = plainOrder(t, around)
+          if (got) break
+          const again = await this.parseExact(t, ctx)
+          if (understood(again)) { got = { actions: again.plan!.steps, sure: again.confidence >= 0.8 }; break }
+        }
+        if (!got) {
+          got = lastResort(named, around)
+          if (!got || isVague(got) || got.actions?.some((x) => x.note?.startsWith('say_to|'))) got = lastResort(fixed, around) ?? got
+        }
+      }
+      if (got?.answer) return { ok: false, plan: null, confidence: 0.9, raw: input, error: got.answer, clarificationQuestion: got.answer, interpretedSummary: null }
+      if (got?.text) {
+        const r = await this.parseExact(got.text, ctx)
+        if (!understood(r) && got.or) return { ok: false, plan: null, confidence: 0.9, raw: input, error: got.or, clarificationQuestion: got.or, interpretedSummary: null }
+        if (!understood(r)) got = lastResort(clause, around)
+        else got = { actions: r.plan!.steps, sure: got.sure !== false }
+      }
+      if (!got?.actions) {
+        if (clauses.length === 1) break
+        steps.push(emptyAction({ actor: ctx.playerEntityId, action: 'unsupported', note: `Didn't recognize "${clause}" as a command I know how to execute.` }))
+        continue
+      }
+      steps.push(...got.actions.map((x) => emptyAction({ actor: ctx.playerEntityId, ...x })))
+      // A programme standing in for the order lets the AI, if loaded, try first.
+      if (got.sure === false || spelled) confidence = Math.min(confidence, got.actions.some((x) => x.note?.startsWith('initiative|')) ? 0.55 : 0.65)
+    }
+    if (!steps.some((s) => s.action !== 'unsupported')) return exact ?? this.parseExact(text, ctx)
+    return { ok: true, plan: { steps: steps.slice(0, 8) }, confidence, raw: input, error: null, clarificationQuestion: null, interpretedSummary: null }
+  }
+
+  private async parseExact(input: string, ctx: ParseContext): Promise<ParseResult> {
     // A message to another government is one order, whatever it says.
     if (/^(?:please\s+)?(?:(?:tell|message|write\s+to|say\s+to|inform)|(?:offer|propose|demand)\s+(?:a\s+)?peace\s+(?:to|with|from))\s+[^:]{3,40}:/i.test(input.trim())) {
       const me = ctx.worldState.entities[ctx.playerEntityId]

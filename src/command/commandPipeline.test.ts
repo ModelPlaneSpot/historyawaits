@@ -144,9 +144,12 @@ describe('command pipeline: edge cases', () => {
     expect((await run(s, 'end the state of emergency')).state.entities.USA.emergency).toBeNull()
   })
 
-  it('unrecognised orders are said to be unrecognised', async () => {
+  it('an unusual order is offered as a government decree; nonsense is said to be unrecognised', async () => {
     const s0 = createNewGame('USA', 2027)
-    const p = await fallbackParser.parse('paint the parliament purple', ctx(s0))
+    const odd = await fallbackParser.parse('paint the parliament purple', ctx(s0))
+    expect(odd.plan!.steps[0].note).toMatch(/^initiative\|/)
+    expect(odd.confidence).toBeLessThan(0.8) // asked first, never carried out unseen
+    const p = await fallbackParser.parse('purple monkey dishwasher', ctx(s0))
     expect(p.ok).toBe(false)
     expect(p.error).toMatch(/Didn't recognize/)
   })

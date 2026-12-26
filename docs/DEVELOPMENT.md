@@ -148,3 +148,19 @@ one war into a world war in test runs.
 
 Tests: `sim/statecraft.test.ts` (the six scenarios of the brief) and
 `scripts/smoke-test-statecraft.mjs` (in the browser).
+
+## 5. Understanding any order (December 2026)
+
+| Part | File | What it does |
+|---|---|---|
+| Plain wording | `command/plainWords.ts` | Removes politeness, turns "500b euros" into dollars, reads everyday phrases the exact rules miss or would misread |
+| Names and spelling | `sim/mentions.ts` | "Chinese goods", "Macron", "Moscow" to countries; typos in order words |
+| New orders | `sim/publicOrders.ts` | `social_law`, `regime`, `postpone_election`, `gesture`, `peacekeepers`, `expel_member`, `initiative` |
+| Requests in talks | `sim/requests.ts` | "sanction Russia", "leave NATO", questions, apologies, insults; decided by interests, carried out before the answer says so |
+
+Order of reading: plain wording, exact rules, corrected spelling, last resort
+(a gesture, a message to the country named, or a government programme).
+Corrected spelling and programmes stay below 0.8 confidence, so the player
+confirms them. What the game cannot do (nuclear strikes, killing a leader)
+is answered with the nearest order that exists. Currency rates are fixed
+constants. Tests: `command/plainWords.test.ts`.

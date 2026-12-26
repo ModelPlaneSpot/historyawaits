@@ -12,6 +12,8 @@ import { clamp, hash01, round } from './ids'
 import { opinionOf } from './negotiation'
 import { peopleOf } from './people'
 import { areAllied, atWarTogether, changeConduct, memoriesOf, relationLevel, remember, threatLevel, threatOf, treatiesBetween } from './relations'
+import { respell } from './mentions'
+import { answerQuestion, endingIn, hearRequest, type Heard } from './requests'
 import { reactWorld } from './worldReaction'
 
 /**
@@ -178,7 +180,7 @@ export function dealIn(state: WorldState, text: string, me: string, them: string
     const we = !/(?:guarantee our|protect us|your guarantee|guarantee us|you guarantee|from you)/i.test(t)
     return withConds(mk('guarantee', { terms: [{ kind: 'guarantee', fromId: we ? me : them, toId: we ? them : me }] }))
   }
-  if (/non.?aggression|not (?:to )?attack each other/i.test(t)) return withConds(mk('non_aggression'), ['non_aggression'])
+  if (/non.{0,2}ag+res+ion|not (?:to )?attack each other/i.test(t)) return withConds(mk('non_aggression'), ['non_aggression'])
   if (/(?:mutual |military |joint )?defen[cs]e (?:agreement|pact|treaty|alliance|union|cooperation)|military (?:alliance|pact|agreement)|\balliance\b|\bally\b|\ballies\b/i.test(t)) return withConds(mk('defense_pact'))
   if (/trade (?:agreement|deal|pact|treaty)|free trade|(?:more|increase|expand) (?:\w+ )?trade/i.test(t)) return withConds(mk('trade_agreement'))
   const land = regionsIn(state, t, [me, them])
@@ -195,7 +197,7 @@ function intentOf(t: string): Intent {
   if (/^(?:no\b|we (?:must )?(?:reject|refuse|decline)|we (?:can ?not|can't|won't|will not) (?:accept|agree)|unacceptable|not acceptable|rejected)/.test(s)) return 'reject'
   if (/^(?:yes\b|agreed|deal\b|accepted|ok(?:ay)?\b|very well|we (?:\w+ )?(?:accept|agree)\b|\w+ (?:accepts|agrees)\b|sign it|let'?s sign|that is acceptable)|\baccepts?\b|\bagrees?\b(?! with (?:each|one))/.test(s) && !/would you|will you|do you|can you/.test(s)) return 'accept'
   if (/^why\b|what (?:would it take|do you want|are your (?:conditions|terms|concerns))|explain/.test(s)) return 'why'
-  if (/relations? (?:between|with)|what do you think (?:of|about) us|how do you (?:see|view)|your (?:view|opinion|position|stance)|do you (?:trust|fear|feel)|threat/.test(s)) return 'status'
+  if (/relations? (?:between|with)|what do you think (?:of|about) us|how do you (?:see|view)|your (?:view|opinion|position|stance)|do you (?:trust|fear|feel|like|hate|love) (?:us|me)|\bthreat\b/.test(s)) return 'status'
   if (/thank|grateful|appreciate/.test(s)) return 'thanks'
   if (/^(?:hello|hi|good (?:morning|day|evening|afternoon)|greetings|dear)\b/.test(s) && s.length < 90) return 'greeting'
   if (/\?\s*$/.test(s)) return 'question'
@@ -214,8 +216,17 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
   t.unread = false
   if (t.open && turn - t.lastTurn > 60) t.open = null
   const reply = (r: string) => { add(state, id, 'them', r, turn); return r }
+  // The record line ("in force") only follows what has been carried out.
+  const heard = (h: Heard) => {
+    if (h.deal) return reply(consider(state, id, h.deal, turn))
+    reply(h.reply)
+    if (h.done) t.messages.push({ turn, from: 'record', text: withArticles(h.done) })
+    return h.reply
+  }
   const intent = intentOf(said)
   if (intent === 'threat') return reply(threaten(state, me, id, turn))
+  const early = endingIn(state, id, said, turn) ?? answerQuestion(state, id, said)
+  if (early) return heard(early)
   const open = t.open
   const fresh = dealIn(state, said, me, id)
   const sameKind = fresh && open && (fresh.kind === open.kind || /^\s*(?:we|germany|\w+) (?:accept|agree)/i.test(said))
@@ -245,6 +256,16 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
   if (intent === 'thanks') return reply(opinionOf(state, id, me) >= 0 ? 'The feeling is mutual. We look forward to working together.' : 'We take note of it. Deeds will matter more than words.')
   if (intent === 'greeting') return reply(`${voice(state, id, 'open', 'g')} ${opinionOf(state, id, me) >= 20 ? 'How can we help?' : opinionOf(state, id, me) <= -20 ? 'State your business.' : 'What would you like to discuss?'}`)
   if (intent === 'status') return reply(status(state, id))
+  const asked = hearRequest(state, id, said, turn)
+  if (asked) return heard(asked)
+  // Nothing understood: perhaps it is only the spelling.
+  const fixed = respell(said, (w) => Object.values(state.entities).some((e) => e.name.toLowerCase().includes(w)))
+  if (fixed !== said) {
+    const d = atWarTogether(state, me, id) ? null : dealIn(state, fixed, me, id)
+    if (d && !d.kind.startsWith('arms') && (d.kind !== 'aid' || d.usd)) return reply(consider(state, id, d, turn))
+    const h = answerQuestion(state, id, fixed) ?? hearRequest(state, id, fixed, turn)
+    if (h) return heard(h)
+  }
   return reply(`${intent === 'question' ? 'We would need to know more precisely what you mean before our government can take a position.' : 'We are not certain what you are proposing.'} Are you thinking of ${listText(topicsFor(state, id).slice(0, 3).map((x) => x.short)).replace(/ and ([^,]*)$/, ' or $1')}?`)
 }
 

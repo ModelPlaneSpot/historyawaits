@@ -181,11 +181,11 @@ describe('fallback parser: intent over keywords', () => {
     expect(result.plan?.steps[0].note).toBeTruthy()
   })
 
-  it('"fix our economy" does not pretend there is one obvious action', async () => {
+  it('"fix our economy" is offered as an economic programme, to be confirmed', async () => {
     const state = createNewGame('USA')
     const result = await fallbackParser.parse('fix our economy', ctx(state, 'USA'))
-    expect(result.plan?.steps[0].action).toBe('unsupported')
-    expect(result.plan?.steps[0].note).toMatch(/tax|spending|research/i)
+    expect(result.plan?.steps[0]).toMatchObject({ action: 'civic_order', note: 'initiative|business|fix our economy' })
+    expect(result.confidence).toBeLessThan(0.8)
   })
 
   it('"I don\'t want to depend on foreign oil anymore" is honestly unsupported, not faked', async () => {
@@ -280,10 +280,10 @@ describe('fallback parser: pronoun/context resolution', () => {
 })
 
 describe('fallback parser: unit abbreviations', () => {
-  it('recognizes IFV and SAM as approximated unit types', async () => {
+  it('orders IFVs as what they are, and approximates SAM', async () => {
     const state = createNewGame('USA')
     const ifv = await fallbackParser.parse('build 10 IFVs', ctx(state, 'USA'))
-    expect(ifv.plan?.steps[0]).toMatchObject({ action: 'build_units', unit: 'tanks', quantity: 10 })
+    expect(ifv.plan?.steps[0]).toMatchObject({ action: 'civic_order', note: 'procure|ifv', quantity: 10 })
     const sam = await fallbackParser.parse('build 5 SAMs', ctx(state, 'USA'))
     expect(sam.plan?.steps[0]).toMatchObject({ action: 'build_units', unit: 'artillery', quantity: 5 })
   })

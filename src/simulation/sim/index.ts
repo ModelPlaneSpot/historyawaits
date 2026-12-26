@@ -29,6 +29,7 @@ import './culture'
 import './plans'
 import './relations'
 import './statecraftOrders'
+import './publicOrders'
 
 /** Ticks per simulated month (30 days). */
 export const MONTH_TICKS = 10
