@@ -1,3 +1,4 @@
+import { governingGroup } from './talkPartners'
 import type { Deal, IntlOrg, NationSim, WorldEntity, WorldState } from '@/domain/schemas'
 import { countriesIn } from '../validators/diplomacyActions'
 import { adjustOpinion, applyLiftSanction, applyRecognize, applySanction, isSanctioning } from '../modules/diplomacy'
@@ -353,7 +354,7 @@ export function hearRequest(s: WorldState, id: string, raw: string, turn: number
   const them = s.entities[id]
   const rest = offer ? text.replace(/^.*?\b(?:if you|to|for you to)\b/i, '') : text
   const c: Ctx = { s, me, id, them, op: opinionOf(s, id, me), text: rest, turn, third: thirdIn(s, rest, me, id), org: findOrg(s, rest.replace(/^.*?\b(?:join|leave|quit|exit|from|out of|member of)\s+/i, '').replace(/[.!?]+$/, '')), pay: offer ? clamp((offer / Math.max(1, them.economy.gdpUsd)) * 100 * 15, 0, 60) : 0 }
-  if (atWarTogether(s, me, id)) return openWar(s, me, id) ? { reply: 'Our countries are at war. Until the fighting ends we will speak of nothing but peace. If you want it, tell us your terms.' } : null
+  if (atWarTogether(s, me, id)) return openWar(s, me, id) ? { reply: (governingGroup(s, id) ? 'We are at war with you.' : 'Our countries are at war.') + ' Until the fighting ends we will speak of nothing but peace. If you want it, tell us your terms.' } : null
   if (conductOf(s, me).credibility < 25 && offer) return { reply: 'Your government has broken its word too often. We would want to see the money first.' }
   for (const [re, answer] of ASKS) {
     if (!re.test(rest)) continue

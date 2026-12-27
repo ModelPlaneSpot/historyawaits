@@ -1,5 +1,6 @@
 import { economyOrder } from './economyRules'
 import { parseCivic } from '@/simulation/sim/civicOrders'
+import { groupTerritory } from '@/simulation/sim/talkPartners'
 import type { PolicyId, ProjectType } from '@/domain/schemas'
 import { findTech } from '@/simulation/sim/techTree'
 import { findMission } from '@/simulation/sim/space'
@@ -1690,6 +1691,8 @@ export class FallbackParser implements CommandParser {
     const text = tidy(input)
     const index = buildResolverIndex(ctx.worldState)
     const around: Around = { world: ctx.worldState, me: ctx.playerEntityId, country: (t) => {
+      const group = groupTerritory(ctx.worldState, t) // "tell Hamas ...": the territory it governs
+      if (group) return group
       const named = countriesIn(ctx.worldState, t)[0]
       if (named || t.split(/\s+/).length > 6) return named ?? null
       const r = resolveEntity(t, index)
@@ -1755,7 +1758,7 @@ export class FallbackParser implements CommandParser {
     if (/^(?:please\s+)?(?:(?:tell|message|write\s+to|say\s+to|inform)|(?:offer|propose|demand)\s+(?:a\s+)?peace\s+(?:to|with|from))\s+[^:]{3,40}:/i.test(input.trim())) {
       const me = ctx.worldState.entities[ctx.playerEntityId]
       const idx = buildResolverIndex(ctx.worldState)
-      const said = me ? parseCivic(input.trim().replace(/^please\s+/i, ''), { world: ctx.worldState, me, country: (t) => { const r = resolveEntity(t, idx); return r.confidence >= 0.85 ? r.id : null } }) : null
+      const said = me ? parseCivic(input.trim().replace(/^please\s+/i, ''), { world: ctx.worldState, me, country: (t) => { const g = groupTerritory(ctx.worldState, t); if (g) return g; const r = resolveEntity(t, idx); return r.confidence >= 0.85 ? r.id : null } }) : null
       if (said) {
         const step = emptyAction({ actor: ctx.playerEntityId, ...said })
         return { ok: true, plan: { steps: [step] }, confidence: 1, raw: input, error: null, clarificationQuestion: null, interpretedSummary: null }

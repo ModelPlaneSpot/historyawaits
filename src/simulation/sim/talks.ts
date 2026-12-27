@@ -1,5 +1,6 @@
 import type { Deal, DealCondition, DealKind, PeaceTerm, Talk, War, WorldEntity, WorldState } from '@/domain/schemas'
 import { countriesIn } from '../validators/diplomacyActions'
+import { governingGroup } from './talkPartners'
 import { doctrineFor } from '@/igpt/doctrines'
 import { adjustOpinion } from '../modules/diplomacy'
 import { militaryStrength } from '../modules/military'
@@ -246,7 +247,7 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
     if (partly && (!fresh || sameKind || intent === 'accept')) return reply(revise(state, id, open, said, intent, turn))
   }
   if (fresh) {
-    if (atWarTogether(state, me, id) && fresh.kind !== 'peace') return reply(`Our countries are at war. Until the fighting ends there is nothing to say about ${/^[aeiou]/.test(DEAL_NAME[fresh.kind]) ? 'an' : 'a'} ${DEAL_NAME[fresh.kind]}. If you want peace, tell us your terms.`)
+    if (atWarTogether(state, me, id) && fresh.kind !== 'peace') return reply(`${governingGroup(state, id) ? 'We are at war with you.' : 'Our countries are at war.'} Until the fighting ends there is nothing to say about ${/^[aeiou]/.test(DEAL_NAME[fresh.kind]) ? 'an' : 'a'} ${DEAL_NAME[fresh.kind]}. If you want peace, tell us your terms.`)
     if ((fresh.kind === 'arms_purchase' || fresh.kind === 'arms_sale') && !fresh.quantity) return reply(`We are willing to talk about it. How many ${fresh.unit === 'ships' ? 'ships' : (fresh.unit ?? 'aircraft')} do you have in mind, and at what price?`)
     if (fresh.kind === 'aid' && !fresh.usd) return reply('What sum are you thinking of? A figure would let our finance ministry give you an answer.')
     return reply(consider(state, id, fresh, turn))
@@ -258,6 +259,8 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
   if (intent === 'status') return reply(status(state, id))
   const asked = hearRequest(state, id, said, turn)
   if (asked) return heard(asked)
+  // Peace offered where there is no war to end.
+  if (!atWarTogether(state, me, id) && /\b(?:cease\s*-?fire|truce|armistice|peace(?:\s+(?:deal|treaty|agreement|talks))?|stop (?:the )?(?:fighting|war))\b/i.test(said)) return reply(`There is no war between us at present${state.sim?.talks?.[id] && opinionOf(state, id, me) <= -50 ? ', though there is little trust either' : ''}. If you want a guarantee that it stays that way, we can discuss a non-aggression pact.`)
   // Nothing understood: perhaps it is only the spelling.
   const fixed = respell(said, (w) => Object.values(state.entities).some((e) => e.name.toLowerCase().includes(w)))
   if (fixed !== said) {
@@ -456,6 +459,8 @@ export function topicsFor(state: WorldState, id: string): Topic[] {
   if (!state.sim?.orgs.UN?.vetoIds.includes(me) && !has('un_support')) out.push({ short: 'our bid for a UN Security Council seat', text: 'Would you support our bid for a permanent UN Security Council seat?' })
   if (lastAnnexation(state, me)) out.push({ short: 'recognition of our annexation', text: 'We ask you to recognize our annexation.' })
   out.push({ short: 'how you see relations between us', text: 'How do you see relations between our countries?' })
+  // A group governing a territory has no bases, air force or UN vote to offer.
+  if (governingGroup(state, id)) return out.filter((x) => !/military base|buying aircraft|UN Security Council|economic union|mutual defence/.test(x.short))
   return out
 }
 

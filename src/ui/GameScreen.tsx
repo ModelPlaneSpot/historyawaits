@@ -41,6 +41,7 @@ export function GameScreen() {
   const openHub = useGameStore((s) => s.openHub)
   const openEvent = useGameStore((s) => s.openEvent)
   const openTalk = useGameStore((s) => s.openTalk)
+  const openTalks = useGameStore((s) => s.openTalks)
   const turnLengthDays = useGameStore((s) => s.turnLengthDays)
   const setTurnLengthDays = useGameStore((s) => s.setTurnLengthDays)
   const sidePanelRef = useRef<HTMLDivElement>(null)
@@ -68,6 +69,7 @@ export function GameScreen() {
     ...(decisions ? [{ label: `Decisions (${decisions})`, onClick: () => openEvent(), className: 'topbar-messages' }] : []),
     { label: `IGPT${worldState.igpt.autopilot ? ' (autopilot)' : ''}`, onClick: toggleIgpt, className: worldState.igpt.autopilot ? 'igpt-autopilot-on' : undefined },
     { label: 'World', onClick: () => openHub('timeline'), className: 'topbar-world' },
+    { label: 'Talks', onClick: openTalks, className: 'topbar-talks' },
     { label: 'Standings', onClick: toggleStandings },
     { label: 'News', onClick: toggleNews },
     { label: 'Advisor', onClick: toggleAdvisor },

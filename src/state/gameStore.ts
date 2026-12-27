@@ -3,6 +3,8 @@ import type { StructuredAction, StructuredPlan, WorldState, ExecutedAction } fro
 import { workerClient } from './workerClient'
 import type { MapLayer } from '@/ui/map/mapLayers'
 import { interpretCommand } from '@/command/commandOrchestrator'
+import { buildResolverIndex, resolveEntity } from '@/command/entityResolver'
+import { groupTerritory } from '@/simulation/sim/talkPartners'
 import { confidenceTier } from '@/command/types'
 import { localAiEngine, type AiEngineStatus } from '@/ai/localAiEngine'
 import type { InitProgressReport } from '@mlc-ai/web-llm'
@@ -151,9 +153,12 @@ interface GameStore {
   /** The international event the World Events page shows on top. */
   eventFocusId: string | null
   openEvent: (eventId?: string | null) => void
-  /** The diplomacy window: which government the player is talking to. */
+  /** The diplomacy window: which government the player is talking to
+   *  ('' = the list of everyone the player can talk to). */
   talkId: string | null
   openTalk: (entityId: string) => void
+  /** Opens the list of every government and governing group. */
+  openTalks: () => void
   closeTalk: () => void
   sendTalk: (text: string) => Promise<void>
   /** Selects a country and flies the map to it (closing the World window). */
@@ -326,6 +331,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
         log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text }), makeLogEntry({ turn: worldState.turn, kind: 'system', text: 'There is nothing waiting for confirmation -- give an order, e.g. "mobilize 50,000 troops".' })],
       }))
       return
+    }
+    // "talk to Japan", "open talks with Hamas", "message Brazil": the talks window.
+    const talkTo = text.trim().replace(/[.!]+$/, '').match(/^(?:(?:i\s+want\s+to|let'?s|let\s+us)\s+)?(?:talk|speak|chat|negotiate|write)\s+(?:to|with)\s+(.+)$|^(?:open|start|begin|hold)\s+(?:talks|a\s+(?:conversation|dialogue|chat))\s+with\s+(.+)$|^(?:message|contact)\s+(.+)$/i)
+    if (talkTo) {
+      const who = (talkTo[1] ?? talkTo[2] ?? talkTo[3]).replace(/^(?:the\s+(?:government|leaders?|leadership)\s+of\s+)/i, '')
+      const group = groupTerritory(worldState, who)
+      const found = group ? null : resolveEntity(who, buildResolverIndex(worldState))
+      const id = group ?? (found && found.confidence >= 0.9 ? found.id : null)
+      if (id && worldState.entities[id] && id !== worldState.playerEntityId) {
+        get().openTalk(id)
+        return
+      }
+      if (/^(?:everyone|anyone|other countries|someone|all)$/i.test(who)) { get().openTalks(); return }
     }
     // Locked from the moment the order is sent, so it can't be sent twice.
     set((s) => ({ log: [...s.log, makeLogEntry({ turn: worldState.turn, kind: 'player', text })], pendingCommand: null, busy: true }))
@@ -576,8 +594,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   openEvent: (eventId = null) => set({ hubTab: 'events', hubEntityId: null, eventFocusId: eventId }),
   closeHub: () => set({ hubTab: null }),
   talkId: null,
+  openTalks: () => set({ talkId: '', hubTab: null }),
   openTalk: (entityId) => {
     set({ talkId: entityId, hubTab: null })
+    if (!entityId) return
     if (get().worldState?.sim?.talks?.[entityId]?.unread) void workerClient.talk(entityId, '').then((res) => { if (res.type === 'STATE') set({ worldState: res.state }) })
   },
   closeTalk: () => set({ talkId: null }),
