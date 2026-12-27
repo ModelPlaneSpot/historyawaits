@@ -25,7 +25,8 @@ for (const width of WIDTHS) {
   const clipped = controls.filter((c) => c.visible && (c.right > width + 0.5 || c.left < -0.5))
   const hiddenNames = controls.filter((c) => !c.visible).map((c) => c.label)
   const barHeight = await page.$eval('.top-bar', (el) => el.getBoundingClientRect().height)
-  const ok = clipped.length === 0
+  // One row wherever there is room for it, also with decisions waiting.
+  const ok = clipped.length === 0 && (width < 1024 || barHeight < 80)
   if (!ok) failed = true
   console.log(`[${ok ? 'ok' : 'FAIL'}] ${width}px: bar ${Math.round(barHeight)}px tall; clipped: ${clipped.map((c) => c.label).join(', ') || 'none'}${hiddenNames.length ? `; in menu: ${hiddenNames.join(', ')}` : ''}`)
   await page.screenshot({ path: `.smoke-screens/topbar-${width}.png`, clip: { x: 0, y: 0, width, height: Math.min(200, barHeight + 40) } })

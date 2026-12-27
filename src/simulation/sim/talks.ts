@@ -16,6 +16,7 @@ import { areAllied, atWarTogether, changeConduct, memoriesOf, relationLevel, rem
 import { respell } from './mentions'
 import { answerQuestion, endingIn, hearRequest, type Heard } from './requests'
 import { reactWorld } from './worldReaction'
+import { flagUnread, mirror, worldTalk } from './chat/store'
 
 /**
  * Talking to another government. What the player writes is read for its
@@ -33,6 +34,7 @@ export function talkWith(state: WorldState, id: string): Talk {
 function add(state: WorldState, id: string, from: 'us' | 'them' | 'record', text: string, turn: number): void {
   const t = talkWith(state, id)
   t.messages.push({ turn, from, text: withArticles(text) })
+  mirror(state, id, from, text, turn)
   if (t.messages.length > KEPT) t.messages.splice(0, t.messages.length - KEPT)
   t.lastTurn = turn
 }
@@ -69,12 +71,12 @@ const SAY: Record<Style, { open: string[]; yes: string[]; but: string[]; no: str
   authoritarian: { open: ['Your proposal has been reported to the leadership.', 'We are listening.'], yes: ['The leadership has approved it.'], but: ['Nothing is given for nothing.'], no: ['The leadership has decided against it.'], defy: ['Threats will be answered in kind.'] },
   revolutionary: { open: ['We have read your message.', 'Our people have learned to look carefully at foreign offers.'], yes: ['It serves our people. We accept.'], but: ['We do not accept being treated as a junior partner.'], no: ['We reject it.'], defy: ['Our nation does not bow to threats.'] },
 }
-function voice(state: WorldState, id: string, k: keyof (typeof SAY)['formal'], seed: string): string {
+export function voice(state: WorldState, id: string, k: keyof (typeof SAY)['formal'], seed: string): string {
   const l = SAY[styleOf(state, id)][k]
   return l[Math.floor(hash01(`${id}${k}${seed}${state.turn}`) * l.length)].replace(/\{X\}/g, state.entities[id].name).replace(/\{P\}/g, state.entities[state.playerEntityId].name)
 }
 const lower = (t: string) => `${t[0].toLowerCase()}${t.slice(1)}`
-const sentence = (t: string) => (t ? `${t[0].toUpperCase()}${t.slice(1)}.` : '')
+export const sentence = (t: string) => (t ? `${t[0].toUpperCase()}${t.slice(1)}.` : '')
 const nameOf = (state: WorldState, id: string) => state.entities[id]?.name ?? id
 
 // ----------------------------------------------------------- understanding
@@ -221,7 +223,7 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
   const heard = (h: Heard) => {
     if (h.deal) return reply(consider(state, id, h.deal, turn))
     reply(h.reply)
-    if (h.done) t.messages.push({ turn, from: 'record', text: withArticles(h.done) })
+    if (h.done) add(state, id, 'record', h.done, turn)
     return h.reply
   }
   const intent = intentOf(said)
@@ -256,9 +258,13 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
   if (intent === 'why' ) { const last = [...(state.sim!.proposals ?? [])].reverse().find((p) => p.toId === id && p.fromId === me); return reply(last ? `On the ${DEAL_NAME[last.kind]}: ${explain(state, newDeal(last.kind, me, id), id)}` : status(state, id)) }
   if (intent === 'thanks') return reply(opinionOf(state, id, me) >= 0 ? 'The feeling is mutual. We look forward to working together.' : 'We take note of it. Deeds will matter more than words.')
   if (intent === 'greeting') return reply(`${voice(state, id, 'open', 'g')} ${opinionOf(state, id, me) >= 20 ? 'How can we help?' : opinionOf(state, id, me) <= -20 ? 'State your business.' : 'What would you like to discuss?'}`)
+  // The state of the world, not of relations between the two.
+  const world = intent === 'status' || intent === 'question' || intent === null ? worldTalk.answer(state, id, said, intent === 'status') : null
+  if (intent === 'status' && world) return reply(world)
   if (intent === 'status') return reply(status(state, id))
   const asked = hearRequest(state, id, said, turn)
   if (asked) return heard(asked)
+  if (world) return reply(world)
   // Peace offered where there is no war to end.
   if (!atWarTogether(state, me, id) && /\b(?:cease\s*-?fire|truce|armistice|peace(?:\s+(?:deal|treaty|agreement|talks))?|stop (?:the )?(?:fighting|war))\b/i.test(said)) return reply(`There is no war between us at present${state.sim?.talks?.[id] && opinionOf(state, id, me) <= -50 ? ', though there is little trust either' : ''}. If you want a guarantee that it stays that way, we can discuss a non-aggression pact.`)
   // Nothing understood: perhaps it is only the spelling.
@@ -292,7 +298,7 @@ function consider(state: WorldState, id: string, deal: Deal, turn: number): stri
   if (v.score < -0.6) adjustOpinion(state, id, state.playerEntityId, deal.kind === 'border_settlement' && deal.regionIds.length ? -8 : -2)
   return `${lead} ${voice(state, id, 'no', deal.kind)} ${reasons(v.against)}${alternative(state, id, deal)}`
 }
-const reasons = (l: string[]) => (l.length ? `${sentence(l[0])}${l[1] ? ` ${sentence(l[1])}` : ''}` : '')
+export const reasons = (l: string[]) => (l.length ? `${sentence(l[0])}${l[1] ? ` ${sentence(l[1])}` : ''}` : '')
 
 /** Signs, and only then says so. */
 function finish(state: WorldState, id: string, deal: Deal, turn: number): string {
@@ -301,7 +307,7 @@ function finish(state: WorldState, id: string, deal: Deal, turn: number): string
   t.open = null
   if (!r.ok) return `We would agree, but it cannot be signed: ${r.message}. Nothing has been concluded.`
   delete t.refused[deal.kind]
-  t.messages.push({ turn, from: 'record', text: withArticles(`In force: ${r.message}`) })
+  add(state, id, 'record', `In force: ${r.message}`, turn)
   return `${voice(state, id, 'yes', deal.kind)} The ${DEAL_NAME[deal.kind]} is ${deal.kind === 'un_support' ? 'promised in writing' : deal.kind === 'aid' || deal.kind === 'lift_sanctions' || deal.kind === 'recognize_annexation' ? 'settled' : 'signed'}.`
 }
 
@@ -365,7 +371,7 @@ function revise(state: WorldState, id: string, open: Deal, said: string, intent:
   return `On these terms we cannot agree. ${reasons(w.against)} We remain open to other proposals.`
 }
 
-function counterText(state: WorldState, id: string, deal: Deal, v: Verdict): string {
+export function counterText(state: WorldState, id: string, deal: Deal, v: Verdict): string {
   const c = v.counter!
   const concern = v.against[0] ? ` ${sentence(v.against[0])}` : ''
   if (deal.kind === 'peace') return `${v.against[0] ? `Not on those terms${v.against[0].startsWith('it ') ? '' : ''}. ` : ''}We would sign a peace under which ${listText(c.terms.map((x) => termText(state, x)))}. Do you accept?`
@@ -376,7 +382,7 @@ function counterText(state: WorldState, id: string, deal: Deal, v: Verdict): str
 }
 
 /** What they might agree to instead of what they refused. */
-function alternative(state: WorldState, id: string, deal: Deal): string {
+export function alternative(state: WorldState, id: string, deal: Deal): string {
   const me = state.playerEntityId
   const tries: DealKind[] = deal.kind === 'defense_pact' || deal.kind === 'military_base' ? ['guarantee', 'non_aggression', 'trade_agreement'] : deal.kind === 'economic_union' ? ['trade_agreement', 'technology'] : deal.kind === 'peace' ? [] : ['trade_agreement', 'non_aggression']
   for (const k of tries) {
@@ -455,7 +461,7 @@ export function topicsFor(state: WorldState, id: string): Topic[] {
   if (state.entities[id].military.equipment.aircraft >= 100) out.push({ short: 'buying aircraft', text: 'We are interested in purchasing 20 fighter aircraft from your country.' })
   if (!has('military_base')) out.push({ short: 'a military base', text: `${M} wants to establish a military base in your territory.` })
   if (!has('technology')) out.push({ short: 'a technology partnership', text: 'We propose a technology partnership between our research institutes.' })
-  if (!has('non_aggression')) out.push({ short: 'a non-aggression pact', text: 'We propose a non-aggression pact.' })
+  if (!has('non_aggression') && !areAllied(state, me, id)) out.push({ short: 'a non-aggression pact', text: 'We propose a non-aggression pact.' })
   if (!state.sim?.orgs.UN?.vetoIds.includes(me) && !has('un_support')) out.push({ short: 'our bid for a UN Security Council seat', text: 'Would you support our bid for a permanent UN Security Council seat?' })
   if (lastAnnexation(state, me)) out.push({ short: 'recognition of our annexation', text: 'We ask you to recognize our annexation.' })
   out.push({ short: 'how you see relations between us', text: 'How do you see relations between our countries?' })
@@ -471,9 +477,10 @@ export function offerToPlayer(state: WorldState, deal: Deal, turn: number, why: 
   if (t.open || blocked(state, deal) || (t.refused[deal.kind] != null && turn - t.refused[deal.kind] < 120)) return false
   t.open = deal
   t.unread = true
+  flagUnread(state, deal.fromId)
   const X = nameOf(state, deal.fromId)
   add(state, deal.fromId, 'them', `${why} We propose ${deal.kind === 'peace' ? `peace on these terms: ${listText(deal.terms.map((x) => termText(state, x)))}` : /^[aeiou]/.test(describe(state, deal)) ? `an ${describe(state, deal)}` : /^\d|\$/.test(describe(state, deal)) ? describe(state, deal) : `a ${describe(state, deal)}`}. Do you accept?`, turn)
-  pushNews(state, turn, withArticles(`${X} Proposes ${titled(DEAL_NAME[deal.kind])} to ${nameOf(state, deal.toId)}`), withArticles(`${why} ${X} is waiting for an answer (open its country panel and choose Talk).`), [deal.fromId, deal.toId], { category: deal.kind === 'peace' ? 'war' : 'diplomacy', importance: deal.kind === 'peace' ? 'major' : 'medium', locationEntityId: deal.fromId })
+  pushNews(state, turn, withArticles(`${X} Proposes ${titled(DEAL_NAME[deal.kind])} to ${nameOf(state, deal.toId)}`), withArticles(`${why} ${X} is waiting for an answer (International Chat).`), [deal.fromId, deal.toId], { category: deal.kind === 'peace' ? 'war' : 'diplomacy', importance: deal.kind === 'peace' ? 'major' : 'medium', locationEntityId: deal.fromId })
   return true
 }
 const titled = (t: string) => t.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\b(For|The|Of|In|To|A|An)\b/g, (w) => w.toLowerCase())
@@ -503,6 +510,7 @@ export function brokenPromise(state: WorldState, allyId: string, turn: number): 
   remember(state, allyId, me, 'broken_promise', -20, 'Did not help us when we were attacked', turn)
   add(state, allyId, 'them', 'We called on you when we were attacked, and you did not come. We will remember it.', turn)
   talkWith(state, allyId).unread = true
+  flagUnread(state, allyId)
   pushNews(state, turn, withArticles(`${nameOf(state, me)} Leaves ${nameOf(state, allyId)} to Fight Alone`), withArticles(`${nameOf(state, me)} has not answered ${nameOf(state, allyId)}'s call for help under their pact. Its promises are worth less now.`), [me, allyId], { category: 'diplomacy', importance: 'major' })
 }
 

@@ -1,4 +1,4 @@
-import type { Organization, WorldState } from '@/domain/schemas'
+import type { Organization, WorldEntity, WorldState } from '@/domain/schemas'
 import { opinionOf } from './negotiation'
 import { relationLevel } from './relations'
 
@@ -38,6 +38,13 @@ export function partnerName(state: WorldState, entityId: string): { name: string
   return { name: e?.name ?? entityId, note: null }
 }
 
+/** The person who speaks for a country, and its kind of government. */
+export function leaderLine(e: WorldEntity): { leader: string; government: string } {
+  const g = e.government
+  // Whoever really holds power: the president in Paris or Moscow, the chancellor in Berlin.
+  const leader = g.headOfGovernment && (g.headOfGovernmentRole === 'power' || (g.headOfStateRole !== 'power' && g.headOfStateRole !== 'shared')) ? `${g.headOfGovernmentTitle ?? 'Head of government'} ${g.headOfGovernment}` : `${g.headOfStateTitle ?? 'Head of state'} ${g.headOfState}`
+  return { leader, government: g.type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }
+}
 export interface TalkPartner {
   id: string
   name: string

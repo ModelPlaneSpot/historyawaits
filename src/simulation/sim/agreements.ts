@@ -115,6 +115,9 @@ export function weighDeal(state: WorldState, deal: Deal, judge: string): { score
       break
     case 'trade_agreement': {
       add(0.08 + d.economicFocus * 0.1, 'more trade suits our economy')
+      // Opening a market is not free: friends and large markets are worth it.
+      add(-0.3, 'opening our market costs some of our own firms dearly')
+      if ((d.rivals ?? []).includes(other)) add(-0.3, 'our two countries are rivals')
       relation(0.6)
       add(clamp(P.economy.gdpUsd / gdp, 0, 4) * 0.05, 'your market matters to our exporters')
       if (P.economy.gdpUsd > gdp * 15) add(-0.05, 'our smaller firms fear the competition')

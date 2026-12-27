@@ -87,7 +87,7 @@ export function defaultInvitees(state: WorldState, hostId: string, kind: Confere
 }
 
 /** Creates a conference; invitees answer at once (it meets in a month). */
-export function organizeConference(state: WorldState, hostId: string, kind: ConferenceKind, inviteeIds: string[], turn: number, rng: () => number, title?: string): Conference {
+export function organizeConference(state: WorldState, hostId: string, kind: ConferenceKind, inviteeIds: string[], turn: number, rng: () => number, title?: string, agreed?: string[]): Conference {
   const sim = state.sim!
   const host = state.entities[hostId]
   const invited = [...new Set(inviteeIds)].filter((id) => id !== hostId && state.entities[id])
@@ -95,6 +95,8 @@ export function organizeConference(state: WorldState, hostId: string, kind: Conf
   const declined: string[] = []
   const positions: Record<string, string> = {}
   for (const id of invited) {
+    // `agreed`: those who already gave their word (International Chat).
+    if (agreed?.includes(id)) { participants.push(id); continue }
     const s = stanceOn(state, id, { kind: 'attend', hostId, conference: kind }, rng())
     if (s.vote === 'no') { declined.push(id); positions[id] = s.reason }
     else participants.push(id)

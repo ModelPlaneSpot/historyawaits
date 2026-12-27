@@ -137,7 +137,7 @@ Known weaknesses: world population reaches 10.5-10.7 billion after 50 years, som
 | Relations | `sim/relations.ts` | Score −100..100 with seven levels, a separate threat estimate with reasons, lasting memories, and each country's credibility, prestige and aggression. |
 | Reactions | `sim/worldReaction.ts` | Every government weighs a major act by its own interests and says nothing if it has no stake. |
 | Agreements | `sim/agreements.ts` | Weighs, counters, signs and carries out proposals. Only `signDeal` may lead to the word "signed". |
-| Talks | `sim/talks.ts`, `ui/TalkWindow.tsx` | Reads the player's message and answers by rules from the live state (no language model). Worker message `TALK`. |
+| Talks | `sim/talks.ts` (shown in `ui/chat/`, see section 10) | Reads the player's message and answers by rules from the live state (no language model). Worker message `TALK`. |
 | Peace | `modules/peace.ts` | Peace terms, how a government judges them, and carrying them out. |
 | War | `modules/war.ts`, `front.ts`, `warSupport.ts` | Phases, air control, ammunition, advantage tiers, intervention, foreign aid. Defeat leaves land occupied, not annexed. |
 | Monthly stage | `sim/statecraft.ts` | Obligations, treaties, forces, nuclear programmes, and deals between AI countries. |
@@ -238,3 +238,17 @@ Rules: growth, inflation, cost and mood change only through `nation.bonuses` par
 - `base.ts`: `add` and `publish`. At most three foreign entries a month reach the news; the rest stay in the diary.
 - `diplomacy.ts`, `forces.ts`, `economy.ts`, `society.ts`: the thirty kinds. Defence budgets, ministers, elections, UN votes and losses are only reported when they really happened.
 - `orders.ts`: the player's orders. `diaryOrder` runs before all other rules (`command/plainWords.ts`), so keep its patterns narrow.
+
+## 10. International Chat (December 2026)
+
+`src/simulation/sim/chat/` (stage `chat`, every tick; saves from version 24 on; worker message `CHAT`) and `src/ui/chat/`. Conversations with one government or any number of them. No language model: what a government says is computed from the state of the world, so nothing it says contradicts the game.
+
+- `store.ts`: the records (`sim.chats`). Keep it free of imports from talks and actions; `worldTalk` is a hook that breaks the import cycle conferences, war, talks.
+- `topic.ts`: what a message is about, who is spoken to, what it asks for.
+- `positions.ts`: each participant's position (a score) and the facts it can bring up, each read from the state.
+- `converse.ts`: two stages. `relevance` ranks all participants (cheap, any number); `speak` writes for the few that have most reason to. Also replies between governments, common positions, compromises, invitations, walk-outs.
+- `phrases.ts`: wording by temperament. `chat.said` keeps a phrase or fact from coming back.
+- `actions.ts`: formal proposals. Each has a `judge` (accept, refuse, other terms, or an answer in a few days) and a `carry` (what it changes). Nothing changes without a yes. Treaties go through `agreements.ts`, like everywhere else.
+- `advance.ts`: late answers, lapsing offers, and what governments write on their own; each message needs a cause in the state, and at most one new matter arises at a time.
+
+A private conversation is the old bilateral talk (`talks.ts`), mirrored line by line. Deleting a conversation never touches treaties.

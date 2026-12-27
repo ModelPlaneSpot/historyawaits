@@ -120,7 +120,9 @@ function wish(state: WorldState, a: string, b: string, rng: () => number): Deal 
   const op = opinionOf(state, a, b)
   const options: DealKind[] = []
   if (op >= 25) options.push('technology')
-  if (op >= 10) options.push('trade_agreement', 'non_aggression')
+  if (op >= 10) options.push('trade_agreement')
+  // Allies have no need to promise each other that.
+  if (op >= 10 && !areAllied(state, a, b)) options.push('non_aggression')
   if (op >= 60 && A.government.type === B.government.type && A.economy.gdpUsd < B.economy.gdpUsd * 5 && B.economy.gdpUsd < A.economy.gdpUsd * 5) options.push('economic_union')
   if (op >= 15 && threatOf(state, a, mainFear(state, a, b)?.id ?? b).value >= 35 && B.military.equipment.aircraft > 80) options.push('arms_purchase')
   if (state.sanctions[`SANC-${b}-${a}`]) options.push('lift_sanctions')

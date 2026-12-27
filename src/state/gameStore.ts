@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { StructuredAction, StructuredPlan, WorldState, ExecutedAction } from '@/domain/schemas'
 import { workerClient } from './workerClient'
+import type { ChatOp } from '@/simulation/playerOrders'
 import type { MapLayer } from '@/ui/map/mapLayers'
 import { interpretCommand } from '@/command/commandOrchestrator'
 import { buildResolverIndex, resolveEntity } from '@/command/entityResolver'
@@ -153,14 +154,23 @@ interface GameStore {
   /** The international event the World Events page shows on top. */
   eventFocusId: string | null
   openEvent: (eventId?: string | null) => void
-  /** The diplomacy window: which government the player is talking to
-   *  ('' = the list of everyone the player can talk to). */
-  talkId: string | null
+  /** Opens the conversation with one government, or the list. */
   openTalk: (entityId: string) => void
-  /** Opens the list of every government and governing group. */
   openTalks: () => void
-  closeTalk: () => void
-  sendTalk: (text: string) => Promise<void>
+  /** International Chat: the conversation on the screen (null: the list),
+   *  or a government the player is about to write to for the first time. */
+  chatOpen: boolean
+  chatId: string | null
+  chatWith: string | null
+  /** The country selection; ids already chosen when it opens. */
+  chatPicker: { ids: string[]; into: string | null } | null
+  /** Set when the last message could not be handled. */
+  chatError: string | null
+  openChats: () => void
+  openChat: (chatId: string) => void
+  closeChat: () => void
+  setChatPicker: (p: { ids: string[]; into: string | null } | null) => void
+  chatDo: (op: ChatOp) => Promise<boolean>
   /** Selects a country and flies the map to it (closing the World window). */
   goToCountry: (id: string) => void
 
@@ -593,27 +603,43 @@ export const useGameStore = create<GameStore>((set, get) => ({
   eventFocusId: null,
   openEvent: (eventId = null) => set({ hubTab: 'events', hubEntityId: null, eventFocusId: eventId }),
   closeHub: () => set({ hubTab: null }),
-  talkId: null,
-  openTalks: () => set({ talkId: '', hubTab: null }),
-  openTalk: (entityId) => {
-    set({ talkId: entityId, hubTab: null })
-    if (!entityId) return
-    if (get().worldState?.sim?.talks?.[entityId]?.unread) void workerClient.talk(entityId, '').then((res) => { if (res.type === 'STATE') set({ worldState: res.state }) })
+  chatOpen: false,
+  chatId: null,
+  chatWith: null,
+  chatPicker: null,
+  chatError: null,
+  openChats: () => set({ chatOpen: true, chatId: null, chatWith: null, chatPicker: null, chatError: null, hubTab: null }),
+  openChat: (chatId) => {
+    set({ chatOpen: true, chatId, chatWith: null, chatPicker: null, chatError: null, hubTab: null })
   },
-  closeTalk: () => set({ talkId: null }),
-  sendTalk: async (text) => {
-    const { talkId, busy } = get()
-    if (!talkId || busy || !text.trim()) return
-    set({ busy: true })
+  closeChat: () => set({ chatOpen: false, chatPicker: null, chatError: null }),
+  setChatPicker: (p) => set({ chatPicker: p, chatOpen: true }),
+  chatDo: async (op) => {
+    // The worker takes one thing at a time; nothing is sent during a turn.
+    const quiet = op.op === 'read'
+    if (get().busy) return false
+    set(quiet ? {} : { busy: true, chatError: null })
     try {
-      const res = await workerClient.talk(talkId, text)
-      if (res.type !== 'STATE') return
-      set({ worldState: res.state })
+      const res = await workerClient.chat(op)
+      if (res.type !== 'STATE') { set({ chatError: 'Your message could not be delivered. Nothing has changed; please try again.' }); return false }
+      set((s) => ({ worldState: res.state, ...(op.op === 'read' ? {} : op.op === 'delete' ? (s.chatId === op.chatId ? { chatId: null } : {}) : res.chatId && (op.op === 'open' || op.op === 'write') ? { chatId: res.chatId, chatWith: null, chatPicker: null } : {}) }))
       // A signed treaty should not be lost with the browser tab.
-      await saveGame(res.state, 'Autosave', true)
+      if (!quiet) await saveGame(res.state, 'Autosave', true)
+      return true
+    } catch {
+      set({ chatError: 'Your message could not be delivered. Nothing has changed; please try again.' })
+      return false
     } finally {
-      set({ busy: false })
+      if (!quiet) set({ busy: false })
     }
+  },
+  openTalks: () => get().openChats(),
+  openTalk: (entityId) => {
+    const chats = Object.values(get().worldState?.sim?.chats ?? {}).filter((c) => !c.group && c.memberIds[0] === entityId).sort((a, b) => b.lastTurn - a.lastTurn)
+    const now = get().worldState?.sim?.talks?.[entityId]?.chatId
+    const c = chats.find((x) => x.id === now) ?? chats[0]
+    if (c) get().openChat(c.id)
+    else set({ chatOpen: true, chatId: null, chatWith: entityId, chatPicker: null, chatError: null, hubTab: null })
   },
   goToCountry: (id) => {
     set({ hubTab: null })

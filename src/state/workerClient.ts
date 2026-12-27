@@ -35,5 +35,6 @@ export const workerClient = {
   endTurn: (days: number) => send({ type: 'END_TURN', days }),
   toggleFollowStory: (storyId: string) => send({ type: 'TOGGLE_FOLLOW_STORY', storyId }),
   talk: (countryId: string, text: string) => send({ type: 'TALK', countryId, text }),
+  chat: (chat: import('@/simulation/playerOrders').ChatOp) => send({ type: 'CHAT', chat }),
   setIgptAutopilot: (enabled: boolean) => send({ type: 'SET_IGPT_AUTOPILOT', enabled }),
 }

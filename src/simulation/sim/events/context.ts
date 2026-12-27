@@ -51,12 +51,15 @@ const RECENT = 150
 export function buildScene(state: WorldState, turn: number): Scene {
   const alive = Object.values(state.entities).filter((e) => isAlive(e) && e.population.total > 0 && state.sim?.nations[e.id])
   const borders = new Map<string, Set<string>>()
+  // Land can be held by somebody who is no working country (rebels, a state
+  // that has just fallen). Events are only about countries.
+  const real = new Set(alive.map((e) => e.id))
   for (const [id, row] of Object.entries(GRAPH)) {
     const a = state.regions[id]?.controllerId
-    if (!a) continue
+    if (!a || !real.has(a)) continue
     for (let i = 2; i < row.length; i++) {
       const b = state.regions[row[i] as string]?.controllerId
-      if (!b || b === a) continue
+      if (!b || b === a || !real.has(b)) continue
       let s = borders.get(a)
       if (!s) borders.set(a, (s = new Set()))
       s.add(b)

@@ -137,6 +137,7 @@ node scripts/smoke-test-statecraft.mjs [baseUrl]   # talks with governments, a b
 node scripts/smoke-test-world-events.mjs [baseUrl]  # international events: decisions, consequences, answers, links from the news
 node scripts/smoke-test-life.mjs [baseUrl]          # public life: visits, aid, protests, embassies, visas, approval, credit ratings, mourning (dev server)
 node scripts/smoke-test-diary.mjs [baseUrl]         # world diary: 30 kinds of smaller news, filters, orders by button (dev server)
+node scripts/smoke-test-chat.mjs [baseUrl]          # International Chat: private and group conversations, proposals, saving, phone (dev server)
 node scripts/smoke-test-world-order.mjs [baseUrl]   # world order: blocs, armed forces, straits, UN, calendar, intelligence desk, coalition talks
 node scripts/smoke-test-intel.mjs [baseUrl]        # Intelligence and Crises tabs, covert orders (not in the news), crisis responses, fog of war
 node scripts/smoke-test-newspaper.mjs [baseUrl]    # one newspaper edition per turn from that turn's history; map data layers and legend

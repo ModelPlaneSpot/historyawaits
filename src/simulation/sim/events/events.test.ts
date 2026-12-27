@@ -16,6 +16,15 @@ const start = edit(advanceTurns(game('DEU'), 30, seeded(3)), (d) => { d.sim!.eve
 const candidates = (s: WorldState, id: string) => { const sc = buildScene(s, s.turn); const d = EVENT_BY_ID[id]; return typeof d.pool === 'string' ? pairsOf(sc, d.pool) : d.pool(sc) }
 /** Makes an event happen between two countries, whatever the dice say. */
 const happen = (d: WorldState, id: string, ...ids: string[]): WorldEvent => { const sc = buildScene(d, d.turn); const c = new Ctx(sc, ids, seeded(1)); EVENT_BY_ID[id].when(c); return spawnEvent(sc, EVENT_BY_ID[id], c, 0.1) }
+/** Neighbours that are no working country take no part. */
+it('leaves holders of land without a government out of the neighbourhood', () => {
+  const s = structuredClone(game('DEU'))
+  expect(buildScene(s, s.turn).borders.get('DEU')!.has('POL')).toBe(true)
+  delete s.sim!.nations.POL
+  const b = buildScene(s, s.turn).borders
+  expect(b.has('POL')).toBe(false)
+  expect(b.get('DEU')!.has('POL')).toBe(false)
+})
 const opinion = (s: WorldState, a: string, b: string, v?: number) => { const l = [s.entities[a].relations.find((r) => r.otherEntityId === b), s.entities[b].relations.find((r) => r.otherEntityId === a)]; if (v !== undefined) for (const r of l) if (r) r.opinion = v; return l[0]?.opinion ?? 0 }
 
 /** Would the conditions allow it, for a reason? */

@@ -114,6 +114,8 @@ export const Talk = z.object({
   refused: z.record(z.string(), z.number().int()),
   lastTurn: z.number().int(),
   unread: z.boolean(),
+  /** The conversation (schemas/chat.ts) these talks are shown in. */
+  chatId: z.string().optional(),
 })
 export type Talk = z.infer<typeof Talk>
 

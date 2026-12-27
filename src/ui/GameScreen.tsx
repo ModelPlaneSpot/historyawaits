@@ -15,7 +15,8 @@ import { EventDetailPanel } from './EventDetailPanel'
 import { StandingsModal } from './StandingsModal'
 import { IgptPanel } from './IgptPanel'
 import { WorldHub } from './hub/WorldHub'
-import { TalkWindow } from './TalkWindow'
+import { ChatWindow } from './chat/ChatWindow'
+import { ChatButton, ChatToast } from './chat/ChatButton'
 import { TopBarMore, type TopBarAction } from './TopBarMore'
 import { formatGameDate, isGameOver, campaignYear, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
 
@@ -40,8 +41,6 @@ export function GameScreen() {
   const toggleIgpt = useGameStore((s) => s.toggleIgpt)
   const openHub = useGameStore((s) => s.openHub)
   const openEvent = useGameStore((s) => s.openEvent)
-  const openTalk = useGameStore((s) => s.openTalk)
-  const openTalks = useGameStore((s) => s.openTalks)
   const turnLengthDays = useGameStore((s) => s.turnLengthDays)
   const setTurnLengthDays = useGameStore((s) => s.setTurnLengthDays)
   const sidePanelRef = useRef<HTMLDivElement>(null)
@@ -58,18 +57,13 @@ export function GameScreen() {
   const gameOver = isGameOver(worldState.turn)
   const year = campaignYear(worldState.turn)
 
-  // Governments waiting for an answer, newest first.
-  const waiting = Object.entries(worldState.sim?.talks ?? {}).filter(([id, t]) => t.unread && worldState.entities[id]).sort((a, b) => b[1].lastTurn - a[1].lastTurn)
-
   const pending = openDecisions(worldState)
 
   // Secondary actions: inline on wide windows, under "More" on narrow ones.
   const actions: TopBarAction[] = [
-    ...(waiting.length ? [{ label: `Messages (${waiting.length})`, onClick: () => openTalk(waiting[0][0]), className: 'topbar-messages' }] : []),
     ...(pending.length ? [{ label: `Decisions (${pending.reduce((a, x) => a + x.n, 0)})`, onClick: () => (pending[0].tab === 'events' ? openEvent() : openHub(pending[0].tab, worldState.playerEntityId)), className: 'topbar-messages' }] : []),
     { label: `IGPT${worldState.igpt.autopilot ? ' (autopilot)' : ''}`, onClick: toggleIgpt, className: worldState.igpt.autopilot ? 'igpt-autopilot-on' : undefined },
     { label: 'World', onClick: () => openHub('timeline'), className: 'topbar-world' },
-    { label: 'Talks', onClick: openTalks, className: 'topbar-talks' },
     { label: 'Standings', onClick: toggleStandings },
     { label: 'News', onClick: toggleNews },
     { label: 'Advisor', onClick: toggleAdvisor },
@@ -99,6 +93,7 @@ export function GameScreen() {
           ))}
         </div>
         <TopBarMore actions={actions} />
+        <ChatButton />
         <select
           className="turn-length"
           value={turnLengthDays}
@@ -144,7 +139,8 @@ export function GameScreen() {
       <StandingsModal />
       <IgptPanel />
       <WorldHub />
-      <TalkWindow />
+      <ChatWindow />
+      <ChatToast />
     </div>
   )
 }

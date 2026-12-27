@@ -4,6 +4,7 @@ import { validateAndApplyPlan, type PlanResult } from './validators/actionValida
 import { headlineForAction, reactToAction } from './modules/reactions'
 import { buildDispatch, dispatchText, type Dispatch } from './modules/dispatch'
 import { pushNews } from './modules/news'
+import { answerTerms, archiveChat, deleteChat, inviteToChat, openChat, privateChat, propose, readChat, removeFromChat, renameChat, sayInChat, type ActionInput } from './sim/chat'
 import { talk } from './sim/talks'
 import { withSim } from './validators/simActions'
 
@@ -14,6 +15,44 @@ export function sayTo(state: WorldState, countryId: string, text: string): World
     if (text.trim()) talk(d, countryId, text, d.turn)
     else if (d.sim!.talks?.[countryId]) d.sim!.talks[countryId].unread = false
   })
+}
+
+/** Everything the player can do in International Chat (sim/chat). */
+export type ChatOp =
+  | { op: 'open'; ids: string[]; title?: string }
+  | { op: 'say'; chatId: string; text: string }
+  /** The first message to a government: its conversation is created with it. */
+  | { op: 'write'; countryId: string; text: string }
+  | { op: 'propose'; chatId: string; input: ActionInput }
+  | { op: 'answer'; chatId: string; proposalId: string; countryId: string; accept: boolean }
+  | { op: 'invite'; chatId: string; ids: string[] }
+  | { op: 'remove'; chatId: string; id: string }
+  | { op: 'rename'; chatId: string; title: string }
+  | { op: 'archive'; chatId: string; archived: boolean }
+  | { op: 'delete'; chatId: string }
+  | { op: 'read'; chatId: string }
+
+/** Carries out one chat operation; `chatId` is the conversation it opened
+ *  or worked on. Time does not pass. */
+export function chatOp(state: WorldState, o: ChatOp): { state: WorldState; chatId: string | null } {
+  let chatId: string | null = 'chatId' in o ? o.chatId : null
+  const next = withSim(state, (d) => {
+    const turn = d.turn
+    switch (o.op) {
+      case 'open': chatId = openChat(d, o.ids, turn, { title: o.title })?.id ?? null; break
+      case 'write': { const c = privateChat(d, o.countryId, turn); if (c) { chatId = c.id; sayInChat(d, c.id, o.text, turn) } break }
+      case 'say': sayInChat(d, o.chatId, o.text, turn); break
+      case 'propose': propose(d, o.chatId, o.input, turn); break
+      case 'answer': answerTerms(d, o.chatId, o.proposalId, o.countryId, o.accept, turn); break
+      case 'invite': inviteToChat(d, o.chatId, o.ids, turn); break
+      case 'remove': removeFromChat(d, o.chatId, o.id, turn); break
+      case 'rename': renameChat(d, o.chatId, o.title); break
+      case 'archive': archiveChat(d, o.chatId, o.archived); break
+      case 'delete': deleteChat(d, o.chatId); chatId = null; break
+      case 'read': readChat(d, o.chatId); break
+    }
+  })
+  return { state: next, chatId }
 }
 
 /** Executes one player order end to end, the same way everywhere (the

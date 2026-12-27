@@ -9,7 +9,7 @@ import { toggleFollowStory } from '../modules/story'
 import { executePlayerOrder } from '../playerOrders'
 import type { WorkerRequest, WorkerResponse } from './protocol'
 import { printEdition } from '../sim/newspaper'
-import { sayTo } from '../playerOrders'
+import { chatOp, sayTo } from '../playerOrders'
 
 let state: WorldState | null = null
 
@@ -51,6 +51,13 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         if (!state) throw new Error('No active game')
         state = sayTo(state, msg.countryId, msg.text)
         post({ type: 'STATE', state, requestId: msg.requestId })
+        break
+      }
+      case 'CHAT': {
+        if (!state) throw new Error('No active game')
+        const r = chatOp(state, msg.chat)
+        state = r.state
+        post({ type: 'STATE', state, chatId: r.chatId, requestId: msg.requestId })
         break
       }
       case 'SET_IGPT_AUTOPILOT': {

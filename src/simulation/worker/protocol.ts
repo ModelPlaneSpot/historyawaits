@@ -1,3 +1,4 @@
+import type { ChatOp } from '../playerOrders'
 import type { WorldState, StructuredPlan, ExecutedAction } from '@/domain/schemas'
 
 export type WorkerRequest =
@@ -9,9 +10,11 @@ export type WorkerRequest =
   | { type: 'TOGGLE_FOLLOW_STORY'; storyId: string; requestId: string }
   /** Something said to another government (empty: the player read its messages). */
   | { type: 'TALK'; countryId: string; text: string; requestId: string }
+  /** Something done in International Chat. */
+  | { type: 'CHAT'; chat: ChatOp; requestId: string }
   | { type: 'SET_IGPT_AUTOPILOT'; enabled: boolean; requestId: string }
 
 export type WorkerResponse =
-  | { type: 'STATE'; state: WorldState; requestId: string }
+  | { type: 'STATE'; state: WorldState; requestId: string; chatId?: string | null }
   | { type: 'ACTION_RESULT'; ok: boolean; message: string; executed: ExecutedAction[]; dispatch: { headline: string; dateline: string; paragraphs: string[] } | null; state: WorldState | null; requestId: string }
   | { type: 'ERROR'; message: string; requestId: string }

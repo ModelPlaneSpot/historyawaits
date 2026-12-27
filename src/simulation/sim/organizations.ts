@@ -290,12 +290,13 @@ const KIND_POLICIES: Record<IntlOrgKind, string[]> = {
 }
 
 /** Founds a new organization: each invited country decides whether to join. */
-export function foundOrganization(state: WorldState, founderId: string, name: string, kind: IntlOrgKind, inviteeIds: string[], turn: number, rng: () => number): FoundResult {
+export function foundOrganization(state: WorldState, founderId: string, name: string, kind: IntlOrgKind, inviteeIds: string[], turn: number, rng: () => number, agreed?: string[]): FoundResult {
   const sim = state.sim!
   const joined = [founderId]
   const declined: FoundResult['declined'] = []
   for (const id of inviteeIds) {
     if (id === founderId || !state.entities[id]) continue
+    if (agreed?.includes(id)) { joined.push(id); continue }
     const s = stanceOn(state, id, { kind: 'found', founderId, orgKind: kind }, rng())
     if (s.vote === 'yes') joined.push(id)
     else declined.push({ id, reason: s.reason })
