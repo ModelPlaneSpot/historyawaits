@@ -9,6 +9,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   ] },
   { title: 'Country', tabs: [
     { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
+    { id: 'forces', label: 'Armed Forces', hint: 'Doctrine, readiness, arms suppliers, tenders and the nuclear balance' },
     { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
     { id: 'society', label: 'Society', hint: 'Age structure, births, migration and living conditions' },
     { id: 'climate', label: 'Climate & Health', hint: 'Emissions, air, water, disasters and epidemics' },
@@ -19,9 +20,15 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'work', label: 'Work & Industry', hint: 'Wages, strikes, industrial clusters, zones and lobbying' },
     { id: 'investment', label: 'Investment & Loans', hint: 'Foreign investment, the IMF, the World Bank and national funds' },
     { id: 'companies', label: 'Companies', hint: 'Corporations, their accounts and the stock exchanges' },
+    { id: 'supply', label: 'Supply & Straits', hint: 'Straits and canals, dependence on imports, industry, skilled people and living standards' },
     { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },
   ] },
   { title: 'World', tabs: [
+    { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
+    { id: 'un', label: 'United Nations', hint: 'Drafts, votes, vetoes and how to win a majority' },
+    { id: 'diplolife', label: 'Diplomatic Life', hint: 'State visits, embassies, protests, statements, aid requests, visas and scholarships' },
+    { id: 'nationlife', label: 'Leaders & Nations', hint: 'Leader approval, credit ratings, national days, parades, new infrastructure and cabinet changes' },
+    { id: 'calendar', label: 'Calendar', hint: 'Elections, votes, conferences and deadlines to come' },
     { id: 'events', label: 'World Events', hint: 'What is happening between countries, why, and what you can do about it' },
     { id: 'rankings', label: 'Rankings', hint: 'Global statistics and comparisons' },
     { id: 'diplomacy', label: 'Diplomacy', hint: 'International organizations, memberships, conferences and votes' },

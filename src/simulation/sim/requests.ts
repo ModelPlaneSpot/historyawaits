@@ -1,3 +1,4 @@
+import { lifeOf } from './life/store'
 import { governingGroup } from './talkPartners'
 import type { Deal, IntlOrg, NationSim, WorldEntity, WorldState } from '@/domain/schemas'
 import { countriesIn } from '../validators/diplomacyActions'
@@ -278,7 +279,7 @@ const ASKS: Ask[] = [
   [/\b(?:pipelines?|railways?|rail|bridge|tunnel|highway|power line|canal|factory|infrastructure)\b/i, together('link', 15, 'a joint infrastructure project', 'Growth rises by 0.05 points in both countries', growth(0.05), 0.05)],
   [/\b(?:students?|universit\w*|culture|cultural|exchange program\w*|football|sports?|tourism|tourists)\b/i, together('people', 0, 'exchanges between our people', 'Both gain influence', (_e, n) => { if (n.culture) n.culture.softPower = clamp(round(n.culture.softPower + 0.3, 2), 0, 100) })],
   [/\bvisas?\b|\bborders?\b/i, (c) => (c.s.sim!.orgs.EU?.memberIds.includes(c.me) && c.s.sim!.orgs.EU.memberIds.includes(c.id) ? NO('Our citizens already travel freely between our countries as members of the EU.') : null)],
-  [/\bvisas?\b|\b(?:open|freely|free movement)\b.*\bborders?\b|\bborders?\b.*\bopen\b|\bopen your borders\b|\btravel (?:freely|without)/i, together('visa', 30, 'travel without visas', 'Travel and business grow (growth +0.03 points)', growth(0.03), 0.002)],
+  [/\bvisas?\b|\b(?:open|freely|free movement)\b.*\bborders?\b|\bborders?\b.*\bopen\b|\bopen your borders\b|\btravel (?:freely|without)/i, (c) => { const h = together('visa', 30, 'travel without visas', 'Travel and business grow (growth +0.03 points)', growth(0.03), 0.002)(c); if (c.s.sim!.nations[c.me].bonuses[`joint_visa_${c.id}`] === c.turn) for (const k of [`${c.me}|${c.id}`, `${c.id}|${c.me}`]) lifeOf(c.s).visas[k] = { rule: 'free', turn: c.turn }; return h }],
   [/\b(?:airspace|pass (?:through|over)|passage|transit|overfly|fly over)\b/i, (c) => NO(yes(c, 50) ? `As friends we have no objection. Your movements in peacetime will not be hindered. For anything lasting, let us agree on a ${DEAL_NAME.military_base}.` : `Foreign forces on our soil or in our skies need a treaty. ${cold(c, 50)}`)],
   [/\brefugees?\b|\bimmigrants?\b/i, (c) => {
     const b = c.s.sim!.nations[c.me].bonuses

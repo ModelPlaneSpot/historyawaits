@@ -9,6 +9,7 @@ import { yearsToTicks } from '@/simulation/gameDate'
 import { budgetBalancePct } from '@/simulation/modules/economy'
 import { DEFENDER_ADVANTAGE } from '@/simulation/modules/front'
 import { objectiveBias } from '@/simulation/sim/strategy'
+import { orderBias } from '@/simulation/sim/order/bias'
 import { learnedDiplomaticAdjustment } from './diplomaticModel'
 
 /** A scored, explained decision IGPT would make for a country. */
@@ -70,6 +71,12 @@ export function think(index: WorldIndex, actorId: string, opts: ThinkOptions = {
     if (ob.delta !== 0) {
       score += ob.delta
       if (ob.reason) reasons.push(ob.reason)
+    }
+    // Blocs, rivalries, arms races, leaders (sim/order).
+    const wo = orderBias(index.state, index, actorId, c.move, c.targetId)
+    if (wo.delta !== 0) {
+      score += wo.delta
+      if (wo.reason) reasons.push(wo.reason)
     }
     if (c.targetId) {
       const adjustment = learnedDiplomaticAdjustment(index, actorId, c.targetId, c.move)

@@ -25,6 +25,13 @@ export const Forces = z.object({
 })
 export type Forces = z.infer<typeof Forces>
 
+/** How a country plans to fight (sim/order/forces.ts). */
+export const MilitaryDoctrine = z.enum(['balanced', 'defensive', 'expeditionary', 'air', 'naval', 'mass', 'deterrence'])
+export type MilitaryDoctrine = z.infer<typeof MilitaryDoctrine>
+/** 0-100 each: how much of the force could fight tomorrow, and why. */
+export const Readiness = z.object({ equipment: z.number(), maintenance: z.number(), staffing: z.number(), fuel: z.number(), spares: z.number(), overall: z.number() })
+export type Readiness = z.infer<typeof Readiness>
+
 export const Military = z.object({
   personnelActive: z.number().int().min(0),
   personnelReserve: z.number().int().min(0),
@@ -33,5 +40,11 @@ export const Military = z.object({
   morale: z.number().min(0).max(100),
   mobilizationLevel: z.number().min(0).max(100),
   forces: Forces.optional(),
+  doctrine: MilitaryDoctrine.optional(),
+  ready: Readiness.optional(),
+  /** Maintenance funding, 1 = usual. */
+  upkeep: z.number().optional(),
+  /** Nuclear alert: 0 normal, 1 raised, 2 high. */
+  alert: z.number().optional(),
 })
 export type Military = z.infer<typeof Military>

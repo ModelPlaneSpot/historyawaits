@@ -197,3 +197,34 @@ Rules worth knowing:
 Tests: `sim/events/events.test.ts` (every kind happens, has reasons, changes
 something and can be answered), `ui/hub/eventsTab.test.tsx` and
 `scripts/smoke-test-world-events.mjs` (in the browser).
+
+## 7. The world order (December 2026)
+
+`src/simulation/sim/order` runs one monthly round (`advanceOrder`, stage `order`), right before the AI decides. State: `sim.order` for the world, `nation.power` for a country, `military.doctrine/ready/upkeep/alert` for armies. All optional in the save; upgrade 21 fills them for old saves.
+
+| File | What it does |
+| --- | --- |
+| `leaders.ts` | A leader's character. Starting leaders match their country's doctrine; successors bend it (`leaderBias`, read by `igpt/doctrines.ts`). `rapport` says how two leaders get on. |
+| `blocs.ts` | Great powers by share of world power, ties to them, blocs, influence campaigns, regional leaders, rivalries and arms races, neutrality, `relationship` and `reputation`. |
+| `forces.ts` | Doctrines, readiness, arms suppliers, tenders, nuclear balance and limits. Readiness changes real fighting strength. |
+| `supply.ts` | Nine straits and canals, supply risks, industrial capacity, skilled people. |
+| `un.ts` | Drafts from real situations, votes from each government's interests, vetoes, lobbying, effects. |
+| `pacts.ts` | Secret pacts and how they come to light; ultimatums and what follows. |
+| `nation.ts` | National ambitions (always a measured figure), political course, gradual changes of government, end of military rule, living standards. |
+| `coalition.ts` | The player's coalition talks after an election without a majority. |
+| `desk.ts` | Read-only: the calendar and the intelligence desk. |
+| `bias.ts` | What all this adds to AI decisions (small numbers; the brain stays in charge). |
+| `orders.ts` | The player's orders. Registered before the older ones; `kind` must be unique over all order files. |
+
+Rules: growth, inflation, cost and mood change only through `nation.bonuses` parts (`routeGrowth`, `talentGrowth`, `routeInflation`, `orderCost`, `orderMood`). At most three foreign reports a month. Ties are updated for a third of the countries each month to save time.
+
+## 8. Public and diplomatic life (December 2026)
+
+`src/simulation/sim/life/` (stage `life`, every tick; most of it at month end; saves from version 22 on). Pages: "Diplomatic Life" and "Leaders & Nations" (`src/ui/hub/LifeTabs.tsx`).
+
+- `store.ts`: the records (`sim.life`), free of other imports so events, people and orders can write to them (`grieve`, `noteMinister`).
+- `days.ts`: the national day of every country. Movable ones are fixed at their usual or original date.
+- `abroad.ts`: embassies (starting networks are estimated from size, distance, trade and relations; not real lists), visa rules (a usual rule from union, relations and income, plus changes), scholarships, state visits.
+- `words.ts`: protest notes and condemnations (both start from what governments remember of each other), leaders' statements on the month's news, aid requests (from real need: losses, epidemics, war, refugees, no lenders).
+- `home.ts`: national days, parades, mourning, public works (real projects, paid and built), cabinet reshuffles, leader approval, credit outlook (half-year movement of the score).
+- `orders.ts`: the player's orders.

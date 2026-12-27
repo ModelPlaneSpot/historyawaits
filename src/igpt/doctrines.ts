@@ -124,10 +124,25 @@ for (const id of NATO_EU_UKRAINE_BACKERS) {
   else PROFILES[id] = { protects: ['UKR'], rivals: ['RUS'], sanctionsUse: 0.75, summary: 'European democracy backing Ukraine.' }
 }
 
+const unit = (v: number) => Math.min(1, Math.max(0, v))
+
 export function doctrineFor(entity: WorldEntity): Doctrine {
   const base = BY_GOVERNMENT[entity.government.type]
   const profile = PROFILES[entity.id]
-  return { ...base, ...profile, summary: profile?.summary ?? base.summary } as Doctrine
+  const d = { ...base, ...profile, summary: profile?.summary ?? base.summary } as Doctrine
+  // What has changed since 2027 (sim/order): the leader's character, a new
+  // stance on neutrality, rivalries that began or ended.
+  const b = entity.leaderBias
+  if (b) {
+    d.aggression = unit(d.aggression + b.aggression)
+    d.riskTolerance = unit(d.riskTolerance + b.risk)
+    d.diplomacy = unit(d.diplomacy + b.diplomacy)
+    d.economicFocus = unit(d.economicFocus + b.economy)
+    d.militaryFocus = unit(d.militaryFocus + b.military)
+  }
+  if (entity.stance) d.neutral = entity.stance === 'neutral'
+  if (entity.rivalIds) d.rivals = entity.rivalIds
+  return d
 }
 
 export function hasProfile(entityId: string): boolean {

@@ -9,12 +9,12 @@ import { clamp } from './ids'
  * numbers advanceEconomy reads (growthAdd, inflationAdd), so no system can
  * silently overwrite another's effect and every effect stays inspectable.
  */
-const GROWTH_PARTS = ['tradeGrowth', 'techGrowth', 'infraGrowth', 'politicsGrowth', 'crisisGrowth', 'orgGrowth', 'moneyGrowth', 'fiscalGrowth', 'bankGrowth', 'laborGrowth', 'skillsGrowth', 'corporateGrowth', 'fxGrowth', 'taxGrowth', 'laborLawGrowth', 'strikeGrowth', 'epidemicGrowth', 'climateGrowth', 'greenGrowth', 'fdiGrowth', 'programmeGrowth', 'zoneGrowth', 'clusterGrowth', 'regionGrowth', 'tourismGrowth', 'planGrowth', 'treatyGrowth', 'lawGrowth', 'eventGrowth'] as const
-const INFLATION_PARTS = ['tradeInflation', 'crisisInflation', 'politicsInflation', 'moneyInflation', 'wageInflation', 'carbonInflation', 'eventInflation'] as const
+const GROWTH_PARTS = ['tradeGrowth', 'techGrowth', 'infraGrowth', 'politicsGrowth', 'crisisGrowth', 'orgGrowth', 'moneyGrowth', 'fiscalGrowth', 'bankGrowth', 'laborGrowth', 'skillsGrowth', 'corporateGrowth', 'fxGrowth', 'taxGrowth', 'laborLawGrowth', 'strikeGrowth', 'epidemicGrowth', 'climateGrowth', 'greenGrowth', 'fdiGrowth', 'programmeGrowth', 'zoneGrowth', 'clusterGrowth', 'regionGrowth', 'tourismGrowth', 'planGrowth', 'treatyGrowth', 'lawGrowth', 'eventGrowth', 'routeGrowth', 'talentGrowth'] as const
+const INFLATION_PARTS = ['tradeInflation', 'crisisInflation', 'politicsInflation', 'moneyInflation', 'wageInflation', 'carbonInflation', 'eventInflation', 'routeInflation'] as const
 /** Budget effects of the newer systems, % of GDP a year (negative = income). */
-const COST_PARTS = ['laborCost', 'epidemicCost', 'climateCost', 'carbonRevenue', 'programmeCost', 'fundCost', 'zoneCost', 'regionCost', 'cultureCost', 'planCost', 'warCost', 'nukeCost', 'lawCost', 'eventCost'] as const
+const COST_PARTS = ['laborCost', 'epidemicCost', 'climateCost', 'carbonRevenue', 'programmeCost', 'fundCost', 'zoneCost', 'regionCost', 'cultureCost', 'planCost', 'warCost', 'nukeCost', 'lawCost', 'eventCost', 'orderCost'] as const
 /** Approval points from the newer systems, part of living conditions. */
-const MOOD_PARTS = ['laborMood', 'epidemicMood', 'climateMood', 'programmeMood', 'regionMood', 'cultureMood', 'planMood', 'eventMood'] as const
+const MOOD_PARTS = ['laborMood', 'epidemicMood', 'climateMood', 'programmeMood', 'regionMood', 'cultureMood', 'planMood', 'eventMood', 'orderMood'] as const
 export const systemsMood = (n: NationSim): number => MOOD_PARTS.reduce((a, k) => a + (n.bonuses[k] ?? 0), 0)
 
 export function composeBonuses(n: NationSim): void {

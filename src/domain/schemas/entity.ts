@@ -77,6 +77,12 @@ const WorldEntityBase = z.object({
    *  agency, intelligence, infrastructure upkeep, organization dues), % of
    *  GDP a year; set monthly by sim/budget.ts. */
   programSpendingPctGdp: z.number().optional(),
+  /** Declared neutral, or gave neutrality up; absent: as it was in 2027. */
+  stance: z.enum(['neutral', 'engaged']).optional(),
+  /** How the current leader's character shifts the country's usual conduct. */
+  leaderBias: z.object({ aggression: z.number(), risk: z.number(), diplomacy: z.number(), economy: z.number(), military: z.number() }).optional(),
+  /** Today's rivals; absent: the historical ones. */
+  rivalIds: z.array(z.string()).optional(),
   /** Revenue beyond taxes (tariffs), % of GDP a year. */
   extraRevenuePctGdp: z.number().optional(),
   /** Average interest on the public debt, % a year; set monthly by

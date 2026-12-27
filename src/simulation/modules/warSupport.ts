@@ -1,3 +1,5 @@
+import { secretAllies } from '../sim/order/pacts'
+import { sameBloc } from '../sim/order/blocs'
 import type { War, WarPhase, WorldState } from '@/domain/schemas'
 import { doctrineFor } from '@/igpt/doctrines'
 import { isAlive } from '@/igpt/context'
@@ -56,6 +58,10 @@ export function willIntervene(state: WorldState, id: string, war: War): number {
   w += nearness(e, state.entities[victim]) * 0.5 + d.aggression * 0.4 - (d.neutral ? 0.7 : 0) - (1 - d.riskTolerance) * 0.3
   if ((d.rivals ?? []).includes(aggressor)) w += 0.4
   if ((d.protects ?? []).includes(victim)) w += 0.4
+  // Secret promises, the same camp, and whether the army could go at all.
+  if (secretAllies(state, id).includes(victim)) w += 0.35
+  if (sameBloc(state, id, victim)) w += 0.1
+  w += Math.min(0, ((e.military.ready?.overall ?? 65) - 58) * 0.012)
   // Would it make a difference, and what would it risk?
   const ours = sideForce(state, war, war.defenderIds) + militaryStrength(e)
   const odds = ours / Math.max(1, sideForce(state, war, war.attackerIds))

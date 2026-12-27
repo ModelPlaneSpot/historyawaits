@@ -1,3 +1,4 @@
+import { openEmbassy, recallAmbassador } from '../../life/abroad'
 import { applyRecognize, applyWithdrawRecognition } from '../../../modules/diplomacy'
 import { appointMinister } from '../../people'
 import type { EventDef } from '../types'
@@ -9,7 +10,7 @@ export const DIPLOMACY: EventDef[] = [
   { id: 'ambassador_recall', no: 1, name: 'Ambassador recall', cat: 'diplomacy', sev: 'moderate', pool: 'foe', by: 'a', months: 4, gap: 3, answers: 'talks expel accept',
     when: (c) => (c.fighting ? 0 : c.bad(-22) && c.bad(-22) + c.f(c.sanctions(c.b, c.a), 1, `${c.B} has sanctions on ${c.A}`) + c.f(!!c.after(60, ...QUARRELS), 2, 'A recent quarrel between them')),
     tell: (c) => [`${c.A} recalls its ambassador from ${c.B}`, `${c.A} has called its ambassador in ${c.b.capital} home for consultations. The foreign ministry says relations cannot go on as usual.`],
-    run: (c) => c.rel(-7) },
+    run: (c) => { c.rel(-7); if (!c.dry) recallAmbassador(c.s, c.a.id, c.b.id) } },
   { id: 'expulsion', no: 2, name: 'Diplomatic expulsion', cat: 'diplomacy', sev: 'moderate', pool: 'foe', by: 'a', months: 4, gap: 3, answers: 'expel talks protest',
     when: (c) => (c.fighting ? 0 : c.bad(-35) && c.bad(-35) + c.f(!!c.after(40, 'spy_arrest', 'cyber_blame', 'cyber_spying', 'election_meddling', 'ambassador_recall'), 3, 'It follows accusations of spying')),
     tell: (c) => [`${c.A} and ${c.B} expel each other's diplomats`, `${c.A} has ordered ${4 + Math.floor(c.rng() * 20)} diplomats from ${c.B} to leave, saying their work had nothing to do with diplomacy. ${c.B} answered in kind within hours.`],
@@ -17,11 +18,11 @@ export const DIPLOMACY: EventDef[] = [
   { id: 'embassy_reopening', no: 3, name: 'Embassy reopening', cat: 'diplomacy', sev: 'moderate', pool: 'cool', by: 'both', months: 6, gap: 12, answers: 'thank',
     when: (c) => (c.fighting || c.sanctions() || c.sanctions(c.b, c.a) || c.op < -40 ? 0 : c.f(c.since('ambassador_recall') > 50 && c.since('ambassador_recall') < 1500, 3, 'The ambassadors left after an earlier quarrel') + c.f(c.rivals && c.op > -30, 1.5, 'Two old rivals, calmer than usual')),
     tell: (c) => [`${c.A} and ${c.B} reopen their embassies`, `After years of cold relations, the flags are going up again in ${c.a.capital} and ${c.b.capital}. Both governments speak of a new beginning.`],
-    run: (c) => { c.rel(14); c.fame(c.a, 1); c.fame(c.b, 1) } },
+    run: (c) => { c.rel(14); c.fame(c.a, 1); c.fame(c.b, 1); if (!c.dry) { openEmbassy(c.s, c.a.id, c.b.id); openEmbassy(c.s, c.b.id, c.a.id) } } },
   { id: 'recognition', no: 4, name: 'Diplomatic recognition', cat: 'diplomacy', sev: 'moderate', pool: unrecognized, by: 'a', rate: 0.5, months: 4, gap: 50, answers: 'thank deepen',
     when: (c) => c.b.kind !== 'disputed_entity' ? 0 : c.op < 5 ? 0 : 0.6 + c.good(8) + c.f(c.b.claimantIds.some((x) => c.s.entities[x] && c.opinion(c.a, c.s.entities[x]) < -20), 2, `${c.A} is at odds with the country that claims ${c.B}`) - (c.b.claimantIds.some((x) => c.s.entities[x] && c.allied(c.a, c.s.entities[x])) ? 5 : 0),
     tell: (c) => [`${c.A} recognizes ${c.B}`, `${c.A} has recognized ${c.B} as a state and will exchange ambassadors.`],
-    run: (c) => { if (!c.dry) applyRecognize(c.s, c.a.id, c.b.id); c.note(`One more country recognizes ${c.B}.`); if (c.b.kind === 'disputed_entity') for (const x of c.b.claimantIds.slice(0, 2)) if (c.s.entities[x]) c.rel(-12, c.a, c.s.entities[x]) } },
+    run: (c) => { if (!c.dry) { applyRecognize(c.s, c.a.id, c.b.id); openEmbassy(c.s, c.a.id, c.b.id) } c.note(`One more country recognizes ${c.B}.`); if (c.b.kind === 'disputed_entity') for (const x of c.b.claimantIds.slice(0, 2)) if (c.s.entities[x]) c.rel(-12, c.a, c.s.entities[x]) } },
   { id: 'recognition_withdrawn', no: 5, name: 'Recognition withdrawal', cat: 'diplomacy', sev: 'moderate', pool: unrecognized, by: 'a', rate: 0.4, months: 4, gap: 30, answers: 'protest talks',
     when: (c) => { if (c.b.kind !== 'disputed_entity' || c.b.recognitionCount < 1 || c.op > 0) return 0; const o = c.b.claimantIds.map((x) => c.s.entities[x]).find((x) => x && c.opinion(c.a, x) > 25); return o ? 1.5 + c.f(true, 1, `${c.A} wants closer ties with ${o.name}`) : 0 },
     tell: (c) => [`${c.A} no longer recognizes ${c.B}`, `${c.A} has withdrawn its recognition of ${c.B} and closed its mission there.`],
@@ -74,7 +75,7 @@ export const DIPLOMACY: EventDef[] = [
   { id: 'new_mission', no: 17, name: 'New diplomatic mission', cat: 'diplomacy', sev: 'minor', pool: 'power', by: 'a', rate: 0.4, months: 6, gap: 25, answers: 'thank deepen',
     when: (c) => (c.b.kind !== 'country' || Math.abs(c.op) > 22 || c.border || c.a.economy.gdpUsd < 2e11 ? 0 : 0.7 + c.f(c.share(c.b, 'oil') > 0.004 || c.share(c.b, 'copper') > 0.02 || c.share(c.b, 'lithium') > 0.03 || c.share(c.b, 'rare_earths') > 0.02, 1.5, `${c.B} has resources ${c.A} is interested in`) + c.f(c.b.economy.growthRatePct > 4.5, 0.8, `${c.Bs} economy is growing by ${c.b.economy.growthRatePct.toFixed(1)}% a year`)),
     tell: (c) => [`${c.A} opens an embassy in ${c.B}`, `${c.A} is setting up its first full embassy in ${c.b.capital}, a sign that it takes the region more seriously.`],
-    run: (c) => { c.rel(6); c.know(c.a, c.b, 8) } },
+    run: (c) => { c.rel(6); c.know(c.a, c.b, 8); if (!c.dry) openEmbassy(c.s, c.a.id, c.b.id) } },
   { id: 'talks_leaked', no: 18, name: 'Secret negotiations revealed', cat: 'diplomacy', sev: 'moderate', by: 'none', rate: 0.6, months: 3, gap: 8, answers: 'inquiry ignore', answersA: 'inquiry ignore',
     pool: (s) => s.alive.flatMap((e) => e.relations.filter((r) => r.opinion < -25).flatMap((r) => e.relations.filter((q) => q.opinion > 35).slice(0, 4).map((q) => [e.id, r.otherEntityId, q.otherEntityId]))).filter((p) => p.every((id) => s.state.entities[id]?.territoryRegionIds.length)),
     when: (c) => (c.fighting || c.opinion(c.x, c.b) > -20 ? 0 : 1 + c.f(c.op < -40, 0.7, `${c.A} and ${c.B} are officially hardly on speaking terms`) + c.f(c.allied(c.a, c.x), 1, `${c.X} is an ally of ${c.A} and distrusts ${c.B}`)),

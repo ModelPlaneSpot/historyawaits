@@ -15,6 +15,9 @@ import { ClimateTab, InvestmentTab, RegionsTab, WorkTab } from './SystemsTabs'
 import { PlanningTab } from './PlanningTab'
 import { DocumentaryTab } from './DocumentaryTab'
 import { DataTab } from './DataTab'
+import { openDecisions } from './pending'
+import { DiplomaticLifeTab, NationalLifeTab } from './LifeTabs'
+import { CalendarTab, ForcesTab, OrderTab, SupplyTab, UnTab } from './OrderTabs'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
 
 
@@ -36,6 +39,7 @@ export function WorldHub() {
   }, [tab, closeHub])
 
   if (!tab || !state) return null
+  const waiting = openDecisions(state)
   const setEntity = (id: string | null) => openHub(tab, id)
 
   return (
@@ -63,6 +67,12 @@ export function WorldHub() {
               ✕
             </button>
           </div>
+          {waiting.some((x) => x.tab !== tab) && (
+            <div className="hub-row hub-waiting">
+              <span className="hub-muted">Waiting for your decision:</span>
+              {waiting.map((x) => <button key={x.tab} className="hub-btn" aria-current={x.tab === tab} onClick={() => openHub(x.tab, state.playerEntityId)}>{x.label} ({x.n})</button>)}
+            </div>
+          )}
           {tab === 'newspaper' && <NewspaperTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'planning' && <PlanningTab state={state} />}
           {tab === 'data' && <DataTab state={state} />}
@@ -71,6 +81,13 @@ export function WorldHub() {
           {tab === 'climate' && <ClimateTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'investment' && <InvestmentTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'regions' && <RegionsTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'order' && <OrderTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'forces' && <ForcesTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'supply' && <SupplyTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'un' && <UnTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'diplolife' && <DiplomaticLifeTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'nationlife' && <NationalLifeTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'calendar' && <CalendarTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'timeline' && <TimelineTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'rankings' && <RankingsTab state={state} />}
           {tab === 'politics' && <PoliticsTab state={state} entityId={entityId} setEntityId={setEntity} />}

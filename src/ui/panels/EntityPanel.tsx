@@ -1,3 +1,4 @@
+import { creditOf, leaderApproval } from '@/simulation/sim/life'
 import { useState, type ReactNode } from 'react'
 import type { PowerRole, UnitType, WorldEntity } from '@/domain/schemas'
 import { partnerName } from '@/simulation/sim/talkPartners'
@@ -177,6 +178,20 @@ function Meter({ value }: { value: number }) {
   )
 }
 
+/** The leader's own approval and what lenders think of the country. */
+function LeaderStanding({ id }: { id: string }) {
+  const state = useGameStore((s) => s.worldState)
+  if (!state) return null
+  const a = leaderApproval(state, id)
+  const c = creditOf(state, id)
+  return (
+    <>
+      {a != null && <Row label="Leader's approval" value={`${a}%`} />}
+      {c && <Row label="Credit rating" value={c.label} sub={`Outlook: ${c.outlook}`} />}
+    </>
+  )
+}
+
 function LeadershipSection({ entity }: { entity: WorldEntity }) {
   const g = entity.government
   const support = g.partySystem === 'parties' ? partySupport(entity.parties) : []
@@ -196,6 +211,7 @@ function LeadershipSection({ entity }: { entity: WorldEntity }) {
         sub={g.partySystem === 'parties' ? 'Support for the governing party' : g.partySystem === 'none' ? 'No free party competition' : 'No free elections'}
       />
       {rulingSupport && <Meter value={rulingSupport.pct} />}
+      <LeaderStanding id={entity.id} />
       <PartiesBlock entity={entity} support={support} />
     </Section>
   )

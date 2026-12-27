@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { openDecisions } from './hub/pending'
 import { useGameStore } from '@/state/gameStore'
 import { MapView } from './map/MapView'
 import { EntityPanel } from './panels/EntityPanel'
@@ -15,7 +16,6 @@ import { StandingsModal } from './StandingsModal'
 import { IgptPanel } from './IgptPanel'
 import { WorldHub } from './hub/WorldHub'
 import { TalkWindow } from './TalkWindow'
-import { awaits } from '@/simulation/sim/events'
 import { TopBarMore, type TopBarAction } from './TopBarMore'
 import { formatGameDate, isGameOver, campaignYear, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
 
@@ -61,12 +61,12 @@ export function GameScreen() {
   // Governments waiting for an answer, newest first.
   const waiting = Object.entries(worldState.sim?.talks ?? {}).filter(([id, t]) => t.unread && worldState.entities[id]).sort((a, b) => b[1].lastTurn - a[1].lastTurn)
 
-  const decisions = (worldState.sim?.events ?? []).filter((e) => awaits(e, worldState.playerEntityId)).length
+  const pending = openDecisions(worldState)
 
   // Secondary actions: inline on wide windows, under "More" on narrow ones.
   const actions: TopBarAction[] = [
     ...(waiting.length ? [{ label: `Messages (${waiting.length})`, onClick: () => openTalk(waiting[0][0]), className: 'topbar-messages' }] : []),
-    ...(decisions ? [{ label: `Decisions (${decisions})`, onClick: () => openEvent(), className: 'topbar-messages' }] : []),
+    ...(pending.length ? [{ label: `Decisions (${pending.reduce((a, x) => a + x.n, 0)})`, onClick: () => (pending[0].tab === 'events' ? openEvent() : openHub(pending[0].tab, worldState.playerEntityId)), className: 'topbar-messages' }] : []),
     { label: `IGPT${worldState.igpt.autopilot ? ' (autopilot)' : ''}`, onClick: toggleIgpt, className: worldState.igpt.autopilot ? 'igpt-autopilot-on' : undefined },
     { label: 'World', onClick: () => openHub('timeline'), className: 'topbar-world' },
     { label: 'Talks', onClick: openTalks, className: 'topbar-talks' },

@@ -6,6 +6,7 @@ import { CONFIDENCE_LABEL, OPS, capability, counterStrength, estimate, maxOps, o
 import { CRISIS_LABEL, crisisOptions, ladderStage } from '@/simulation/sim/crises'
 import { CountryPicker } from './common'
 import { fmtUsd } from './format'
+import { IntelligenceDesk } from './OrderTabs'
 
 interface TabProps {
   state: WorldState
@@ -50,6 +51,7 @@ export function IntelligenceTab({ state, entityId, setEntityId }: TabProps) {
   const name = (x: string) => state.entities[x]?.name ?? x
   return (
     <div className="hub-sys">
+      <IntelligenceDesk state={state} />
       <section className="hub-card">
         <div className="hub-tiles">
           <div className="hub-tile"><div className="hub-tile-label">Agency</div><div className="hub-tile-value hub-tile-text">{i.agency ?? 'None'}</div></div>

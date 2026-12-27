@@ -683,8 +683,8 @@ export function MapView({
       {layerData ? (
         <div className="map-legend map-legend-layer">
           <div className="map-legend-title">{MAP_LAYERS.find((l) => l.id === layer)?.label}</div>
-          <div className="map-legend-ramp" style={{ background: `linear-gradient(90deg, ${RAMPS[layerData.kind].join(', ')})` }} />
-          <div className="map-legend-ends"><span>{MAP_LAYERS.find((l) => l.id === layer)?.low}</span><span>{MAP_LAYERS.find((l) => l.id === layer)?.high}</span></div>
+          {layerData.groups ? layerData.groups.map((g) => <div key={g.label} className="map-legend-row"><span className="map-legend-swatch" style={{ background: g.color }} />{g.label}</div>) : <><div className="map-legend-ramp" style={{ background: `linear-gradient(90deg, ${RAMPS[layerData.kind].join(', ')})` }} />
+          <div className="map-legend-ends"><span>{MAP_LAYERS.find((l) => l.id === layer)?.low}</span><span>{MAP_LAYERS.find((l) => l.id === layer)?.high}</span></div></>}
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#e8b95a', transform: 'rotate(45deg) scale(0.7)' }} />Conference</div>
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: 'transparent', border: '2px solid #f0905a', borderRadius: '50%' }} />Crisis</div>
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#9fd3a8' }} />Your construction</div>

@@ -1,3 +1,4 @@
+import { grieve } from '../life/store'
 import type { ConferenceKind, CrisisKind, DealKind, Good, HistoryRecord, LastingEffect, MemoryKind, NationSim, Region, WorldEntity, WorldEvent, WorldState } from '@/domain/schemas'
 import graphData from '@/data/generated/regionGraph.json'
 import { isAlive } from '@/igpt/context'
@@ -347,7 +348,7 @@ export class Ctx {
   }
   dead(e: WorldEntity, count: number, soldiers = false): void {
     const k = Math.round(count)
-    if (k > 0) this.act(`${k.toLocaleString('en-US')} ${soldiers ? `soldiers of ${e.name}` : `people in ${e.name}`} die.`, () => { e.population.total = Math.max(1, e.population.total - k); if (soldiers) e.military.personnelActive = Math.max(0, e.military.personnelActive - k) })
+    if (k > 0) this.act(`${k.toLocaleString('en-US')} ${soldiers ? `soldiers of ${e.name}` : `people in ${e.name}`} die.`, () => { e.population.total = Math.max(1, e.population.total - k); if (soldiers) e.military.personnelActive = Math.max(0, e.military.personnelActive - k); else grieve(this.s, e.id, k, `the death of ${k.toLocaleString('en-US')} people`, this.turn) })
   }
   /** Damage in the event's region. */
   damage(infra: number, unrest: number, k = 'region'): void {

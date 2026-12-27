@@ -8,6 +8,7 @@ import { approvalFactors } from '@/simulation/sim/politics'
 import { OBJECTIVE_LABEL } from '@/simulation/sim/strategy'
 import { formatGameDate, formatShortGameDate } from '@/simulation/gameDate'
 import { CountryPicker } from './common'
+import { CoalitionCard } from './OrderTabs'
 import { SERIES_COLORS } from './format'
 
 const SYSTEM_LABEL: Record<string, string> = {
@@ -83,6 +84,7 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
 
   return (
     <div className="hub-sys">
+      {id === state.playerEntityId && <CoalitionCard state={state} />}
       <div className="hub-row">
         <CountryPicker state={state} value={id} onChange={(x) => setEntityId(x)} includeDead={false} />
         <span className="hub-muted">{SYSTEM_LABEL[sys] ?? sys}</span>

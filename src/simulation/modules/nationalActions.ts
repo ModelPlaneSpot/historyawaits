@@ -87,6 +87,8 @@ export function applyMilitaryExercise(state: WorldState, entity: WorldEntity): b
 /** Recall an ambassador (smaller) or expel diplomats (larger). */
 export function applyDowngradeRelations(state: WorldState, actorId: string, targetId: string, severity: number): void {
   adjustOpinion(state, actorId, targetId, -clamp(severity, 5, 40))
+  const life = state.sim?.life
+  if (life?.posts[actorId]?.includes(targetId)) life.recalled[`${actorId}|${targetId}`] = state.turn + 60
 }
 
 export type EquipmentUnit = Exclude<UnitType, 'troops'>

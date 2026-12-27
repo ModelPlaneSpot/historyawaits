@@ -212,7 +212,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events'
+export type HubTab = 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',

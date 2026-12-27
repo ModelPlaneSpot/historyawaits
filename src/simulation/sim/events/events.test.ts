@@ -8,7 +8,7 @@ import { applySignTreaty } from '../../modules/diplomacy'
 import { startCrisis } from '../crises'
 import { startEpidemic } from '../epidemics'
 import { recordHistory } from '../history'
-import { edit, game, nat, say, seeded } from '../testkit'
+import { edit, game, nat, parse, say, seeded } from '../testkit'
 import { ANSWERS } from './answers'
 import { advanceEvents, awaits, buildScene, Ctx, EVENT_BY_ID, EVENT_DEFS, eventOptions, pairsOf, respond, spawnEvent } from './index'
 
@@ -299,5 +299,11 @@ describe('a world over two years', () => {
     expect(s.sim!.events!.filter((e) => e.status === 'proposal').length).toBeLessThanOrEqual(3)
     expect(s.sim!.events!.length).toBeLessThanOrEqual(150)
     expect(WorldStateSchema.safeParse(JSON.parse(JSON.stringify(s))).success).toBe(true)
+  })
+})
+
+describe('answer buttons', () => {
+  it('never read the id of an event as money or units', async () => {
+    for (const id of ['EV26bt', 'EV5t', 'EV3k', 'EV10m', 'EVwar']) expect((await parse(`event response ${id} talks`, start))?.note).toBe(`event_response|${id} talks`)
   })
 })

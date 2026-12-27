@@ -1,6 +1,8 @@
 import type { WorldState } from '@/domain/schemas'
 import { medianAge } from '@/simulation/sim/society'
 import { transportIndex } from '@/simulation/sim/infra'
+import { blocName } from '@/simulation/sim/order/blocs'
+import { SERIES_COLORS } from '../hub/format'
 
 /**
  * Data layers for the world map (spec part 15). Each colours every country
@@ -10,7 +12,7 @@ import { transportIndex } from '@/simulation/sim/infra'
  * an orange ramp by escalation. The ramp poles were checked for contrast
  * and colour-blind separation against the map's ocean (#0c1418).
  */
-export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'crises'
+export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'crises'
 
 export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: string }[] = [
   { id: 'political', label: 'Political', low: '', high: '' },
@@ -34,11 +36,14 @@ export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: strin
   { id: 'tourism', label: 'Foreign visitors', low: 'Few', high: 'Many' },
   { id: 'softpower', label: 'Cultural influence', low: 'Little', high: 'Great' },
   { id: 'separatism', label: 'Support for independence movements', low: 'Low', high: 'High' },
+  { id: 'alignment', label: 'Power blocs', low: '', high: '' },
   { id: 'crises', label: 'Crises', low: 'Tension', high: 'Breaking point' },
 ]
 
 const SEQ = ['#1757ac', '#cce3fd']
 const DIV = ['#eb6263', '#383838', '#519ced']
+/** The same power keeps the same colour all game long. */
+const BLOC_HUE: Record<string, number> = { USA: 0, CHN: 1, RUS: 5, IND: 2 }
 const CRISIS = ['#6b3418', '#f0905a']
 export const NO_DATA = '#262c33'
 export const RAMPS: Record<'seq' | 'div' | 'crisis', string[]> = { seq: SEQ, div: DIV, crisis: CRISIS }
@@ -61,6 +66,8 @@ export interface LayerData {
   colors: Map<string, string>
   values: Map<string, string>
   kind: 'seq' | 'div' | 'crisis'
+  /** Named groups instead of a scale. */
+  groups?: { label: string; color: string }[]
 }
 
 const log = (v: number) => Math.log10(Math.max(1, v))
@@ -81,6 +88,18 @@ export function computeLayer(state: WorldState, layer: MapLayer): LayerData | nu
       values.set(e.id, `Opinion ${op > 0 ? '+' : ''}${Math.round(op)}`)
     }
     return { colors, values, kind: 'div' }
+  }
+  if (layer === 'alignment') {
+    const poles = (sim?.order?.poles ?? []).map((p) => p.id)
+    const groups = [...poles.map((p, i) => ({ label: blocName(state, p), color: SERIES_COLORS[BLOC_HUE[p] ?? [3, 4, 5, 2][i % 4]] })), { label: 'Non-aligned', color: '#59636e' }]
+    for (const e of ents) {
+      const pw = sim?.nations[e.id]?.power
+      const i = pw?.bloc ? poles.indexOf(pw.bloc) : -1
+      const near = Object.entries(pw?.ties ?? {}).sort((a, b) => b[1] - a[1])[0]
+      colors.set(e.id, pw ? groups[i < 0 ? poles.length : i].color : NO_DATA)
+      values.set(e.id, !pw ? 'No data' : i >= 0 ? groups[i].label : `Non-aligned${near ? `, closest to ${state.entities[near[0]]?.name} (${Math.round(near[1])})` : ''}`)
+    }
+    return { colors, values, kind: 'seq', groups }
   }
   if (layer === 'crises') {
     const esc = new Map<string, { e: number; title: string }>()

@@ -1,4 +1,6 @@
 import { advanceStatecraft } from '../sim/statecraft'
+import { advanceOrder } from '../sim/order'
+import { advanceLife } from '../sim/life'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
@@ -138,6 +140,7 @@ export const STAGES: Stage[] = [
   } },
   { id: 'intelligence', label: 'Intelligence agencies and covert operations', cadence: 'month', run: (s, c) => advanceIntel(s, c.turn, c.rng) },
   { id: 'crises', label: 'International and domestic crises', cadence: 'month', run: (s, c) => advanceCrises(s, c.turn, c.rng) },
+  { id: 'order', label: 'Leaders, blocs, rivalries, armed forces, straits, the UN and national ambitions', cadence: 'month', run: (s, c) => advanceOrder(s, c.turn, c.rng) },
   { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
   { id: 'military', label: 'Military readiness and conflicts', cadence: 'tick', run: (s, c) => {
@@ -150,6 +153,7 @@ export const STAGES: Stage[] = [
     // Every tick is an event round -- guarantee at least one event.
     if (!s.news.some((n) => n.turn === c.turn)) forceWorldEvent(s, c.turn, c.rng)
   } },
+  { id: 'life', label: 'Visits, embassies, national days, statements, aid and public works', cadence: 'tick', run: (s, c) => advanceLife(s, c.turn, c.monthEnd, c.rng) },
   { id: 'rankings', label: 'Global rankings snapshot', cadence: 'month', run: (s) => takeSnapshot(s) },
   // Last: carrying out a law replaces parts of the state.
   { id: 'laws', label: 'Votes in parliament', cadence: 'tick', run: (s, c) => advanceLaws(s, c.turn, enactBill) },

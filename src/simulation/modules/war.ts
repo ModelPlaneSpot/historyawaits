@@ -1,3 +1,4 @@
+import { militaryStrength } from './military'
 import type { WorldState, War, PeaceTerm, NewsCategory, NewsImportance, StoryStatus } from '@/domain/schemas'
 import { setRelationStatus, adjustOpinion } from './diplomacy'
 import { transferRegion } from './territory'
@@ -275,7 +276,10 @@ function tryToEnd(state: WorldState, war: War, turn: number): void {
   const defenderBroken = (capitalHeldBy(state, defLead, war.attackerIds) && occupied >= 0.5) || occupied >= 0.85 || armyLeft(state, war, war.defenderIds) < 0.15 || attackerControlsAllContested(state, war)
   const attackerBroken = (capitalHeldBy(state, attLead, war.defenderIds) && invaded >= 0.5) || invaded >= 0.85 || armyLeft(state, war, war.attackerIds) < 0.15 || war.warScore <= -90
   if (defenderBroken && !attackerBroken) {
-    resolveWar(state, war, attLead, turn, occupied >= 0.85)
+    // Hopelessly outmatched and without its capital, it gives up the rest
+    // as well; the player then decides what becomes of it.
+    const rout = state.entities[attLead]?.isPlayerControlled && !!state.entities[defLead] && militaryStrength(state.entities[attLead]) >= militaryStrength(state.entities[defLead]) * 10
+    resolveWar(state, war, attLead, turn, occupied >= 0.85 || rout)
   } else if (attackerBroken) {
     resolveWar(state, war, defLead, turn, invaded >= 0.85)
   } else if (!state.entities[attLead]?.isPlayerControlled && (f.weariness[attLead] ?? 0) >= 85 && war.warScore < 15 && turn - war.startTurn > 60) {
@@ -356,6 +360,8 @@ function buildAlliancePartners(state: WorldState): Map<string, Set<string>> {
     set.add(t.memberIds[1])
     partners.set(t.memberIds[0], set)
   }
+  // Pacts nobody knows of count too (sim/order/pacts.ts).
+  for (const s of state.sim?.order?.secrets ?? []) if (s.kind === 'defence') for (const [a, b] of [[s.aId, s.bId], [s.bId, s.aId]]) partners.set(a, (partners.get(a) ?? new Set<string>()).add(b))
   return partners
 }
 

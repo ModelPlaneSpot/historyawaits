@@ -1,3 +1,4 @@
+import { grieve, noteMinister } from './life/store'
 import type { NationSim, Person, PersonRole, Portfolio, WorldEntity, WorldState } from '@/domain/schemas'
 import { turnToDate } from '../gameDate'
 import { pushNews } from '../modules/news'
@@ -223,6 +224,7 @@ export function appointMinister(state: WorldState, e: WorldEntity, pf: Portfolio
     best = addPerson(state, e, { role: 'minister', title: portfolioTitle(e.id, pf), portfolio: pf, competence: top.c, note: `Appointed ${portfolioTitle(e.id, pf)}` }, turn)
   } else best = addPerson(state, e, { role: 'minister', title: portfolioTitle(e.id, pf), portfolio: pf, name: opts.name, note: `Appointed ${portfolioTitle(e.id, pf)}` }, turn)
   n.cabinet[pf] = best.id
+  if (old) noteMinister(state, e.id, pf, old.name, best.name, opts.reason ?? 'a new appointment', turn)
   return best
 }
 
@@ -303,6 +305,7 @@ export function die(state: WorldState, p: Person, turn: number): void {
   const n = state.sim!.nations[e.id]
   if (!n) return
   const pol = n.politics
+  if (pol.hosId === p.id || pol.hogId === p.id) grieve(state, e.id, 0, `the death of ${p.name}, ${p.title}`, turn)
   if (pol.hosId === p.id) succeedHeadOfState(state, e, n, p, turn)
   else if (pol.hogId === p.id) succeedHeadOfGovernment(state, e, n, p, turn, 'death')
   else if (pol.heirId === p.id) {

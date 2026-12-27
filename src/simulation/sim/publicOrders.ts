@@ -1,10 +1,14 @@
+import { noteVisit } from './life/orders'
+import { openEmbassy } from './life/abroad'
+import { grievance } from './life/words'
+import { keep, lifeOf } from './life/store'
 import type { GovernmentType, NationSim, WorldEntity, WorldState } from '@/domain/schemas'
 import { adjustOpinion } from '../modules/diplomacy'
 import { withArticles } from '../modules/news'
 import { yearsToTicks } from '../gameDate'
 import { composeBonuses } from './budget'
 import { refuse, registerOrders, usdText } from './civicOrders'
-import { clamp, round } from './ids'
+import { clamp, nextSimId, round } from './ids'
 import { opinionOf } from './negotiation'
 import { findOrg, removeMember, theOrg } from './organizations'
 import { changeConduct, remember } from './relations'
@@ -279,6 +283,10 @@ registerOrders(
       adjustOpinion(d, T, id, delta)
       adjustOpinion(d, id, T, g.ours * k)
       if (k > 0.4) remember(d, T, id, g.kind, Math.round(g.op * 0.7), g.text, turn)
+      if (p.detail === 'visit') noteVisit(d, id, T, turn)
+      if (p.detail === 'invite') noteVisit(d, T, id, turn)
+      if (p.detail === 'embassy') openEmbassy(d, id, T)
+      if (p.detail === 'condemn') keep(lifeOf(d).notes, { id: nextSimId(d, 'NOTE'), kind: 'condemnation', fromIds: [id], toId: T, why: grievance(d, id, T) ?? 'its conduct', turn, answer: null, dueTurn: null })
       // Those at odds with the country take the opposite view.
       if (p.detail === 'condemn' || p.detail === 'support') for (const r of d.entities[T].relations) if (r.opinion < -50 && r.otherEntityId !== id && d.entities[r.otherEntityId]) adjustOpinion(d, r.otherEntityId, id, -delta * 0.3)
       return withArticles(`${g.label.replace('{T}', nm(d, T))}: done. ${nm(d, T)}'s view of us goes from ${Math.round(op)} to ${Math.round(opinionOf(d, T, id))}.${k < 0.6 ? ' Repeating it so soon has little effect.' : ''}`)

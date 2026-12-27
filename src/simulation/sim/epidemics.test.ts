@@ -23,7 +23,8 @@ describe('epidemics', () => {
   it('ends, with its deaths on record, and leaves nothing behind', () => {
     const s = advanceTurns(outbreak(1.3), 400, seeded())
     expect(s.sim!.epidemics![0].endTurn).not.toBeNull()
-    expect(nat(s).epidemic ?? null).toBeNull()
+    // A later, unrelated outbreak may have reached the country by then.
+    expect(nat(s).epidemic?.id).not.toBe(s.sim!.epidemics![0].id)
     expect(s.news.some((n) => /Declared Over/.test(n.headline)) || s.sim!.history.some((h) => /Declared Over/.test(h.title))).toBe(true)
   }, 60000)
   it('funds a vaccine and refuses measures without an epidemic', async () => {

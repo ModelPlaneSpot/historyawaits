@@ -1688,6 +1688,13 @@ export class FallbackParser implements CommandParser {
   /** Reads an order in everyday words: exact rules first, plain wording
    *  (plainWords.ts) for what they miss or would misread. */
   async parse(input: string, ctx: ParseContext): Promise<ParseResult> {
+    // The button of an event sends its id, which is not to be read as words
+    // or money ("EV26bt" is not 26 billion tanks).
+    if (/^\s*event response \S+ \w+\s*$/i.test(input)) {
+      const me = ctx.worldState.entities[ctx.playerEntityId]
+      const said = me ? parseCivic(input, { world: ctx.worldState, me, country: () => null }) : null
+      if (said) return { ok: true, plan: { steps: [emptyAction({ actor: ctx.playerEntityId, ...said })] }, confidence: 1, raw: input, error: null, clarificationQuestion: null, interpretedSummary: null }
+    }
     const text = tidy(input)
     const index = buildResolverIndex(ctx.worldState)
     const around: Around = { world: ctx.worldState, me: ctx.playerEntityId, country: (t) => {

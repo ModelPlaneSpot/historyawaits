@@ -1,4 +1,4 @@
-import type { Forces, WorldEntity, UnitType } from '@/domain/schemas'
+import type { Forces, MilitaryDoctrine, WorldEntity, UnitType } from '@/domain/schemas'
 import { WEEK_FRACTION, TICKS_PER_YEAR } from '../gameDate'
 
 export const UNIT_COST_USD: Record<UnitType, number> = {
@@ -49,6 +49,12 @@ export function advanceMilitary(entity: WorldEntity, atWar: boolean, turn: numbe
   if (!atWar) mil.mobilizationLevel = Math.max(10, mil.mobilizationLevel - WEEK_FRACTION)
 }
 
+/** The doctrine decides what new money buys. */
+function lean(e: WorldEntity, unit: (typeof UNITS)[number]): number {
+  const w = DOCTRINE_WEIGHTS[e.military.doctrine ?? 'balanced']
+  return unit === 'aircraft' ? w.air : unit === 'ships' ? w.sea : w.ground
+}
+
 function annualEquipmentCycle(entity: WorldEntity): void {
   const eq = entity.military.equipment
   const value = equipmentValueUsd(entity)
@@ -61,7 +67,7 @@ function annualEquipmentCycle(entity: WorldEntity): void {
   const spend = Math.min(budget * PROCUREMENT_SHARE, cap - value)
   if (spend <= 0) return
   for (const unit of UNITS) {
-    const share = value > 0 ? (eq[unit] * UNIT_COST_USD[unit]) / value : DEFAULT_MIX[unit]
+    const share = (value > 0 ? (eq[unit] * UNIT_COST_USD[unit]) / value : DEFAULT_MIX[unit]) * lean(entity, unit)
     eq[unit] += Math.floor((spend * share) / UNIT_COST_USD[unit])
   }
 }
@@ -159,13 +165,27 @@ export function militaryStrength(entity: WorldEntity): number {
   const morale = 0.5 + entity.military.morale / 100
   const quality = 0.4 + f.training / 100
   const support = (0.7 + 0.2 * (f.logistics / 100) + 0.2 * (f.command / 100)) * (0.6 + 0.4 * Math.min(1, f.munitions / 60))
-  return (ground + air + eq.ships * 12 + people) * 0.75 * tech * morale * quality * support
+  const w = DOCTRINE_WEIGHTS[entity.military.doctrine ?? 'balanced']
+  return (ground * w.ground + air * w.air + eq.ships * 12 * w.sea + people * w.people) * 0.75 * tech * morale * quality * support * readyFactor(entity)
 }
+
+/** What a doctrine makes of the same forces: strong in one arm, weaker in others. */
+export const DOCTRINE_WEIGHTS: Record<MilitaryDoctrine, { ground: number; air: number; sea: number; people: number }> = {
+  balanced: { ground: 1, air: 1, sea: 1, people: 1 },
+  defensive: { ground: 1.08, air: 0.98, sea: 0.92, people: 1.05 },
+  expeditionary: { ground: 0.95, air: 1.05, sea: 1.1, people: 0.95 },
+  air: { ground: 0.93, air: 1.14, sea: 0.95, people: 0.95 },
+  naval: { ground: 0.92, air: 1.02, sea: 1.25, people: 0.95 },
+  mass: { ground: 1.08, air: 0.92, sea: 0.9, people: 1.35 },
+  deterrence: { ground: 0.94, air: 1.04, sea: 1.02, people: 0.9 },
+}
+/** Forces that cannot be used count for less: 1 at the usual readiness of 70. */
+export const readyFactor = (e: WorldEntity): number => (e.military.ready ? clamp(0.72 + e.military.ready.overall * 0.004, 0.75, 1.1) : 1)
 
 /** Strength in the air alone: combat aircraft and ground-based defences. */
 export function airPower(e: WorldEntity): number {
   const f = forcesOf(e)
-  return (e.military.equipment.aircraft * 8 + f.airDefence * 3) * (0.5 + e.military.techLevel / 100) * (0.4 + f.training / 100)
+  return (e.military.equipment.aircraft * 8 + f.airDefence * 3) * (0.5 + e.military.techLevel / 100) * (0.4 + f.training / 100) * DOCTRINE_WEIGHTS[e.military.doctrine ?? 'balanced'].air * readyFactor(e)
 }
 
 /** How lopsided a contest is. It decides how likely and how fast the

@@ -3269,6 +3269,9 @@ h4.dispatch-headline {
     flex-wrap: wrap;
     border-right: none;
     border-bottom: 1px solid var(--border);
+    /* The list of pages scrolls, so the page itself stays in view. */
+    max-height: 30vh;
+    overflow-y: auto;
   }
   .hub-record-body {
     padding-left: 0;
@@ -3835,3 +3838,16 @@ h4.dispatch-headline {
 .talk-row-name small { color: var(--text-dim); }
 .talk-row-level { flex: none; font-size: 0.75rem; color: var(--text-dim); }
 .talk-row.unread .talk-row-level { color: var(--accent); }
+
+/* World order pages (ui/hub/OrderTabs.tsx) */
+.wo-meter { display: grid; grid-template-columns: minmax(90px, 150px) 1fr minmax(28px, auto); gap: 8px; align-items: center; padding: 2px 0; font-size: 12px; }
+.wo-meter-label { overflow: hidden; text-overflow: ellipsis; }
+.wo-meter .hub-bar { display: block; margin: 0; }
+.wo-note { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; }
+.wo-parts { margin: 4px 0; padding-left: 16px; font-size: 12px; line-height: 1.5; }
+.wo-date { display: grid; grid-template-columns: 90px 90px 1fr; gap: 8px; padding: 3px 0; font-size: 13px; }
+.wo-option { padding: 8px 0; border-top: 1px solid var(--border, #2a3442); }
+.wo-find .wo-meter { grid-template-columns: minmax(90px, 1fr) 70px 28px; }
+.life-item { display: grid; grid-template-columns: 88px 1fr; gap: 8px; padding: 5px 0; font-size: 13px; line-height: 1.4; }
+.hub-waiting { padding: 8px 0; flex-wrap: wrap; }
+.hub-waiting [aria-current="true"] { border-color: var(--accent); }

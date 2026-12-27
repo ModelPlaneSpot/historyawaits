@@ -1,3 +1,5 @@
+import { lifeOf } from '../../life/store'
+import { visaRule } from '../../life/abroad'
 import type { Ctx, Scene } from '../context'
 import type { EventDef } from '../types'
 import { foundOrganization, removeMember, theOrg } from '../../organizations'
@@ -62,11 +64,11 @@ export const SOCIETY: EventDef[] = [
   { id: 'visa_limits', no: 192, name: 'Visa restrictions introduced', cat: 'society', sev: 'moderate', pool: 'power', by: 'a', rate: 0.7, months: 12, gap: 8, answers: 'tariffs talks protest accept',
     when: (c) => (c.op > 12 || c.clubs().some((o) => o.id === 'EU') ? 0 : c.f((c.n(c.a).society?.immigrationPolicy ?? 50) < 40, 1, `${c.A} is limiting immigration`) + c.f((home(c, c.a)?.refugees[c.b.id] ?? 0) > 20000, 1, `Many refugees from ${c.B} live in ${c.A}`) + c.bad(-10)),
     tell: (c) => [`${c.A} makes it harder for citizens of ${c.B} to visit`, `Long forms, high fees and an interview at the embassy: travellers and companies are complaining.`],
-    run: (c) => { c.rel(-5); c.growth(c.a, -0.02); c.growth(c.b, -0.05); c.mood(c.a, 0.4) } },
+    run: (c) => { c.rel(-5); if (!c.dry) lifeOf(c.s).visas[`${c.a.id}|${c.b.id}`] = { rule: visaRule(c.s, c.a.id, c.b.id) === 'free' ? 'required' : 'strict', turn: c.turn }; c.growth(c.a, -0.02); c.growth(c.b, -0.05); c.mood(c.a, 0.4) } },
   { id: 'visa_free', no: 193, name: 'Visa-free travel agreement', cat: 'society', sev: 'minor', pool: 'friend', by: 'both', rate: 0.5, months: 24, gap: 25, answers: 'thank',
     when: (c) => (c.op < 25 || c.clubs().some((o) => o.id === 'EU') || Math.abs(Math.log(c.a.economy.gdpPerCapitaUsd / c.b.economy.gdpPerCapitaUsd)) > 1.7 ? 0 : 0.5 + c.good(25)),
     tell: (c) => [`No more visas between ${c.A} and ${c.B}`, `A passport is enough for stays of up to ninety days. Airlines are already planning new routes.`],
-    run: (c) => { c.rel(5); for (const e of [c.a, c.b]) { const k = c.n(e).culture; if (k) { c.note(`4% more visitors to ${e.name}.`); if (!c.dry) k.visitorsM *= 1.04 } c.growth(e, 0.03) } } },
+    run: (c) => { c.rel(5); if (!c.dry) for (const k of [`${c.a.id}|${c.b.id}`, `${c.b.id}|${c.a.id}`]) lifeOf(c.s).visas[k] = { rule: 'free', turn: c.turn }; for (const e of [c.a, c.b]) { const k = c.n(e).culture; if (k) { c.note(`4% more visitors to ${e.name}.`); if (!c.dry) k.visitorsM *= 1.04 } c.growth(e, 0.03) } } },
   { id: 'deportations', no: 194, name: 'Mass deportation dispute', cat: 'society', sev: 'major', by: 'a', rate: 1, months: 8, gap: 8, answers: 'shelter protest talks tariffs',
     pool: (s) => s.alive.flatMap((e) => Object.entries(s.state.sim!.nations[e.id]?.society?.refugees ?? {}).filter(([id, k]) => k > 15000 && s.state.entities[id]?.territoryRegionIds.length).map(([id]) => [e.id, id])),
     when: (c) => (c.op > 40 || (c.n(c.a).society?.immigrationPolicy ?? 50) > 65 ? 0 : c.f(true, 0.8, `${Math.round((c.n(c.a).society?.refugees[c.b.id] ?? 0) / 1000).toLocaleString('en-US')},000 people from ${c.B} live as refugees in ${c.A}`) + c.f((c.n(c.a).society?.immigrationPolicy ?? 50) < 42, 1.5, `${c.A} is limiting immigration`) + c.f(c.a.economy.gdpPerCapitaUsd < 6000, 0.8, `${c.A} is poor itself`)),

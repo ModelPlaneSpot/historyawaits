@@ -6,6 +6,7 @@ import { budgetBalancePct } from '../modules/economy'
 import { clamp, drift, hash01, round } from './ids'
 import { ideologyDistance } from './parties'
 import { livingFactor } from './society'
+import { offerCoalitions } from './order/coalition'
 import { ENERGY_GOODS } from './goods'
 import { importDependence } from './markets'
 import { addPerson, ageOf, appointMinister, careerNote, leaderOffice, minister, peopleOf, politicalSystem, succeedHeadOfGovernment } from './people'
@@ -292,6 +293,7 @@ export function holdElection(state: WorldState, e: WorldEntity, turn: number): E
     if (incumbent) careerNote(incumbent, turn, `Re-elected in ${formatGameDate(turn)}`)
   }
   void sys
+  if (e.isPlayerControlled) offerCoalitions(state, e, winner, turn)
   pol.decisionMood = 0
   pol.approval = clamp(pol.approval + (changed ? 12 : 5), 0, 100)
   gov.stability = clamp(gov.stability + (changed ? 6 : 3), 0, 100)

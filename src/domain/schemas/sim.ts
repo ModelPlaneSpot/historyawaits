@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { NewsImportance } from './news'
+import { NationPower, WorldOrder } from './order'
+import { Portfolio } from './portfolio'
+import { PublicLife } from './life'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
 import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
@@ -358,9 +361,6 @@ export const NationAI = z.object({
 })
 export type NationAI = z.infer<typeof NationAI>
 
-export const Portfolio = z.enum(['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science'])
-export type Portfolio = z.infer<typeof Portfolio>
-
 // ---------------------------------------------------------------- public finance and money
 /** Civilian budget lines (sim/finance.ts). Defence, research, space,
  *  intelligence and debt service have their own settings elsewhere. */
@@ -540,6 +540,7 @@ export const NationSim = z.object({
   culture: NationCulture.optional(),
   plans: z.array(NationPlan).optional(),
   conduct: Conduct.optional(),
+  power: NationPower.optional(),
   trade: NationTrade,
   tech: NationTech,
   infra: NationInfra,
@@ -792,6 +793,8 @@ export const SimState = z.object({
   events: z.array(WorldEvent).optional(),
   /** When each kind of event last happened: "kind", "kind|A|B", "A|B". */
   eventLog: z.record(z.string(), z.number()).optional(),
+  order: WorldOrder.optional(),
+  life: PublicLife.optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })
