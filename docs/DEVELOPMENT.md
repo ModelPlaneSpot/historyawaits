@@ -228,3 +228,13 @@ Rules: growth, inflation, cost and mood change only through `nation.bonuses` par
 - `words.ts`: protest notes and condemnations (both start from what governments remember of each other), leaders' statements on the month's news, aid requests (from real need: losses, epidemics, war, refugees, no lenders).
 - `home.ts`: national days, parades, mourning, public works (real projects, paid and built), cabinet reshuffles, leader approval, credit outlook (half-year movement of the score).
 - `orders.ts`: the player's orders.
+
+## 9. The world diary (December 2026)
+
+`src/simulation/sim/diary/` (stage `diary`, once a month; saves from version 23 on). Page: "World Diary" (`src/ui/hub/DiaryTab.tsx`). Thirty small kinds of news, each drawn from the state of the world and each with a small, real effect.
+
+- `data.ts`: real cities with their position, treaty dates, known bases abroad, census years, competitions and festivals. The strength of sports teams is a rough estimate.
+- `store.ts`: the records (`sim.diary`), free of other imports: `jot` writes an entry, `shipOut` queues bought weapons (arms contracts now arrive in batches instead of at once).
+- `base.ts`: `add` and `publish`. At most three foreign entries a month reach the news; the rest stay in the diary.
+- `diplomacy.ts`, `forces.ts`, `economy.ts`, `society.ts`: the thirty kinds. Defence budgets, ministers, elections, UN votes and losses are only reported when they really happened.
+- `orders.ts`: the player's orders. `diaryOrder` runs before all other rules (`command/plainWords.ts`), so keep its patterns narrow.

@@ -9,6 +9,7 @@ import { importDependence, tradeBlocked } from '../markets'
 import { opinionOf } from '../negotiation'
 import { atWarTogether } from '../relations'
 import { heat, heatBetween, isNeutral, rivalriesOf, sameBloc } from './blocs'
+import { shipOut } from '../diary/store'
 import { living, nameOf, op, orderOf, powerOf, report, tell, unit, type Round } from './base'
 
 /**
@@ -245,11 +246,7 @@ export function awardTender(state: WorldState, t: Tender, winner: string, turn: 
   t.usd = Math.round(price)
   B.economy.treasuryUsd -= price * (B.isPlayerControlled ? 1 : 0.35) // AI buyers pay most of it from their yearly procurement
   S.economy.treasuryUsd += price * (terms === 'technology' ? 0.08 : 0.15)
-  const f = (B.military.forces ??= forcesOf(B))
-  if (t.item === 'fighters') B.military.equipment.aircraft += t.quantity
-  else if (t.item === 'tanks') B.military.equipment.tanks += t.quantity
-  else if (t.item === 'air_defence') f.airDefence += t.quantity
-  else B.military.equipment.ships += t.quantity
+  shipOut(state, t.buyerId, winner, t.item, t.quantity, price, turn) // arrives in batches (sim/diary/forces.ts)
   B.military.techLevel = round(unit(B.military.techLevel + Math.max(0, S.military.techLevel - B.military.techLevel) * 0.03), 1)
   const a = powerOf(state, t.buyerId)?.arms
   if (a) {
@@ -264,7 +261,7 @@ export function awardTender(state: WorldState, t: Tender, winner: string, turn: 
   inf[winner] = round(unit((inf[winner] ?? 0) + 4), 1)
   const losers = Object.keys(t.bids).filter((s) => s !== winner)
   tell(state, turn, `${B.name} Buys ${t.quantity.toLocaleString('en-US')} ${ITEM[t.item].name.replace(/\b\w/g, (c) => c.toUpperCase())} From ${S.name}`, `${S.name} has won the contract worth ${usdText(price)}${losers.length ? ` against ${losers.length} other bidder${losers.length > 1 ? 's' : ''}, among them ${nameOf(state, losers[0])}` : ''}. What decided it: ${t.why}.`, [t.buyerId, winner, ...losers.slice(0, 2)], { category: 'military', importance: t.buyerId === state.playerEntityId || winner === state.playerEntityId ? 'major' : 'medium', historyCategory: 'military', causes: [t.why], consequences: [`${B.name} will depend on ${S.name} for spare parts`, 'Closer ties between the two'] })
-  return `${S.name} wins the order: ${t.quantity.toLocaleString('en-US')} ${ITEM[t.item].name} for ${usdText(price)}, ${terms === 'technology' ? `with production in ${B.name}` : TERMS[terms]}.`
+  return `${S.name} wins the order: ${t.quantity.toLocaleString('en-US')} ${ITEM[t.item].name} for ${usdText(price)}, ${terms === 'technology' ? `with production in ${B.name}` : TERMS[terms]}. The first of it arrives in about two months.`
 }
 function advanceTenders(r: Round): void {
   for (const t of r.order.tenders) {

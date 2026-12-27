@@ -2,6 +2,7 @@ import { noteVisit } from './life/orders'
 import { openEmbassy } from './life/abroad'
 import { grievance } from './life/words'
 import { keep, lifeOf } from './life/store'
+import { jot } from './diary/store'
 import type { GovernmentType, NationSim, WorldEntity, WorldState } from '@/domain/schemas'
 import { adjustOpinion } from '../modules/diplomacy'
 import { withArticles } from '../modules/news'
@@ -286,6 +287,7 @@ registerOrders(
       if (p.detail === 'visit') noteVisit(d, id, T, turn)
       if (p.detail === 'invite') noteVisit(d, T, id, turn)
       if (p.detail === 'embassy') openEmbassy(d, id, T)
+      if (p.detail === 'call') jot(d, 'phone', [id, T], `A Call to ${nm(d, T)}`, `Our leader spoke by telephone with the leader of ${nm(d, T)}.`, turn)
       if (p.detail === 'condemn') keep(lifeOf(d).notes, { id: nextSimId(d, 'NOTE'), kind: 'condemnation', fromIds: [id], toId: T, why: grievance(d, id, T) ?? 'its conduct', turn, answer: null, dueTurn: null })
       // Those at odds with the country take the opposite view.
       if (p.detail === 'condemn' || p.detail === 'support') for (const r of d.entities[T].relations) if (r.opinion < -50 && r.otherEntityId !== id && d.entities[r.otherEntityId]) adjustOpinion(d, r.otherEntityId, id, -delta * 0.3)

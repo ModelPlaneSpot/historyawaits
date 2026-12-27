@@ -26,6 +26,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   { title: 'World', tabs: [
     { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
     { id: 'un', label: 'United Nations', hint: 'Drafts, votes, vetoes and how to win a majority' },
+    { id: 'diary', label: 'World Diary', hint: 'Meetings, deliveries, openings, budgets, sport, festivals and other smaller news, and what is under way' },
     { id: 'diplolife', label: 'Diplomatic Life', hint: 'State visits, embassies, protests, statements, aid requests, visas and scholarships' },
     { id: 'nationlife', label: 'Leaders & Nations', hint: 'Leader approval, credit ratings, national days, parades, new infrastructure and cabinet changes' },
     { id: 'calendar', label: 'Calendar', hint: 'Elections, votes, conferences and deadlines to come' },

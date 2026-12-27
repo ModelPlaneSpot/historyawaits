@@ -16,6 +16,7 @@ import { PlanningTab } from './PlanningTab'
 import { DocumentaryTab } from './DocumentaryTab'
 import { DataTab } from './DataTab'
 import { openDecisions } from './pending'
+import { DiaryTab } from './DiaryTab'
 import { DiplomaticLifeTab, NationalLifeTab } from './LifeTabs'
 import { CalendarTab, ForcesTab, OrderTab, SupplyTab, UnTab } from './OrderTabs'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
@@ -85,6 +86,7 @@ export function WorldHub() {
           {tab === 'forces' && <ForcesTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'supply' && <SupplyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'un' && <UnTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'diary' && <DiaryTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'diplolife' && <DiplomaticLifeTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'nationlife' && <NationalLifeTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'calendar' && <CalendarTab state={state} entityId={entityId} setEntityId={setEntity} />}

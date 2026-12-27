@@ -3851,3 +3851,5 @@ h4.dispatch-headline {
 .life-item { display: grid; grid-template-columns: 88px 1fr; gap: 8px; padding: 5px 0; font-size: 13px; line-height: 1.4; }
 .hub-waiting { padding: 8px 0; flex-wrap: wrap; }
 .hub-waiting [aria-current="true"] { border-color: var(--accent); }
+.diary-kind { font-size: 0.72rem; opacity: 0.75; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
+.diary-act { margin-top: 0.5rem; }

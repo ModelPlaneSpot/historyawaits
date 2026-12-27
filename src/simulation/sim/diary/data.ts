@@ -1,0 +1,167 @@
+import type { DiaryKind } from '@/domain/schemas'
+
+/** Facts about the real world behind the entries of the diary. */
+export type DiaryGroup = 'diplomacy' | 'military' | 'economy' | 'society'
+export const GROUPS: Record<DiaryGroup, string> = { diplomacy: 'Diplomacy and politics', military: 'Military and security', economy: 'Economy and infrastructure', society: 'Society and world events' }
+export const KINDS: Record<DiaryKind, { label: string; group: DiaryGroup }> = {
+  ministers_meet: { label: 'Foreign ministers meet', group: 'diplomacy' },
+  win_congrats: { label: 'Congratulations', group: 'diplomacy' },
+  ambassador: { label: 'New ambassador', group: 'diplomacy' },
+  anniversary: { label: 'Treaty anniversary', group: 'diplomacy' },
+  disagreement: { label: 'Disagreement', group: 'diplomacy' },
+  press: { label: 'Press conference', group: 'diplomacy' },
+  position: { label: 'Official positions', group: 'diplomacy' },
+  condolence: { label: 'Condolences', group: 'diplomacy' },
+  phone: { label: 'Telephone call', group: 'diplomacy' },
+  delegation: { label: 'Delegation', group: 'diplomacy' },
+  delivery: { label: 'Equipment delivery', group: 'military' },
+  inspection: { label: 'Base inspection', group: 'military' },
+  defence_budget: { label: 'Defence spending', group: 'military' },
+  retirement: { label: 'Equipment retired', group: 'military' },
+  patrol: { label: 'Joint patrol', group: 'military' },
+  recruitment: { label: 'Recruitment', group: 'military' },
+  defence_minister: { label: 'Defence minister', group: 'military' },
+  tech_test: { label: 'Technology test', group: 'military' },
+  factory: { label: 'New factory', group: 'economy' },
+  airport: { label: 'Airport expansion', group: 'economy' },
+  rail_link: { label: 'Railway connection', group: 'economy' },
+  headquarters: { label: 'Foreign headquarters', group: 'economy' },
+  budget: { label: 'National budget', group: 'economy' },
+  delay: { label: 'Project delay', group: 'economy' },
+  university: { label: 'New university', group: 'economy' },
+  tourism: { label: 'Tourism campaign', group: 'economy' },
+  census: { label: 'Census', group: 'society' },
+  sport: { label: 'Sporting victory', group: 'society' },
+  festival: { label: 'Cultural festival', group: 'society' },
+  embassy_feast: { label: 'National day abroad', group: 'society' },
+}
+
+/** Cities a railway can join, with their position. */
+export const CITIES: Record<string, [string, number, number][]> = {
+  ARG: [['Buenos Aires', -34.6, -58.4], ['Córdoba', -31.4, -64.2], ['Rosario', -32.9, -60.7]],
+  AUS: [['Sydney', -33.9, 151.2], ['Melbourne', -37.8, 145], ['Brisbane', -27.5, 153]],
+  AUT: [['Vienna', 48.2, 16.4], ['Graz', 47.1, 15.4], ['Salzburg', 47.8, 13]],
+  BEL: [['Brussels', 50.85, 4.35], ['Antwerp', 51.2, 4.4], ['Liège', 50.6, 5.6]],
+  BGD: [['Dhaka', 23.8, 90.4], ['Chittagong', 22.4, 91.8], ['Rajshahi', 24.4, 88.6]],
+  BRA: [['São Paulo', -23.5, -46.6], ['Rio de Janeiro', -22.9, -43.2], ['Belo Horizonte', -19.9, -43.9], ['Curitiba', -25.4, -49.3]],
+  CAN: [['Toronto', 43.7, -79.4], ['Montreal', 45.5, -73.6], ['Ottawa', 45.4, -75.7]],
+  CHE: [['Zurich', 47.4, 8.5], ['Geneva', 46.2, 6.1], ['Bern', 46.9, 7.4]],
+  CHL: [['Santiago', -33.4, -70.7], ['Valparaíso', -33, -71.6], ['Concepción', -36.8, -73]],
+  CHN: [['Beijing', 39.9, 116.4], ['Shanghai', 31.2, 121.5], ['Wuhan', 30.6, 114.3], ['Chengdu', 30.7, 104.1], ['Xi’an', 34.3, 108.9]],
+  COL: [['Bogotá', 4.7, -74.1], ['Medellín', 6.2, -75.6], ['Cali', 3.4, -76.5]],
+  CZE: [['Prague', 50.1, 14.4], ['Brno', 49.2, 16.6], ['Ostrava', 49.8, 18.3]],
+  DEU: [['Berlin', 52.5, 13.4], ['Hamburg', 53.6, 10], ['Munich', 48.1, 11.6], ['Cologne', 50.9, 7], ['Frankfurt', 50.1, 8.7], ['Leipzig', 51.3, 12.4]],
+  DZA: [['Algiers', 36.8, 3.1], ['Oran', 35.7, -0.6], ['Constantine', 36.4, 6.6]],
+  EGY: [['Cairo', 30, 31.2], ['Alexandria', 31.2, 29.9], ['Luxor', 25.7, 32.6]],
+  ESP: [['Madrid', 40.4, -3.7], ['Barcelona', 41.4, 2.2], ['Valencia', 39.5, -0.4], ['Seville', 37.4, -6]],
+  ETH: [['Addis Ababa', 9, 38.7], ['Dire Dawa', 9.6, 41.9], ['Mekelle', 13.5, 39.5]],
+  FIN: [['Helsinki', 60.2, 24.9], ['Tampere', 61.5, 23.8], ['Turku', 60.5, 22.3]],
+  FRA: [['Paris', 48.9, 2.4], ['Lyon', 45.8, 4.8], ['Marseille', 43.3, 5.4], ['Toulouse', 43.6, 1.4], ['Bordeaux', 44.8, -0.6]],
+  GBR: [['London', 51.5, -0.1], ['Birmingham', 52.5, -1.9], ['Manchester', 53.5, -2.2], ['Leeds', 53.8, -1.5]],
+  GRC: [['Athens', 38, 23.7], ['Thessaloniki', 40.6, 22.9], ['Patras', 38.2, 21.7]],
+  HUN: [['Budapest', 47.5, 19], ['Debrecen', 47.5, 21.6], ['Szeged', 46.3, 20.1]],
+  IDN: [['Jakarta', -6.2, 106.8], ['Bandung', -6.9, 107.6], ['Surabaya', -7.3, 112.7]],
+  IND: [['Delhi', 28.6, 77.2], ['Mumbai', 19.1, 72.9], ['Bengaluru', 13, 77.6], ['Chennai', 13.1, 80.3], ['Kolkata', 22.6, 88.4]],
+  IRN: [['Tehran', 35.7, 51.4], ['Isfahan', 32.7, 51.7], ['Mashhad', 36.3, 59.6]],
+  IRQ: [['Baghdad', 33.3, 44.4], ['Basra', 30.5, 47.8], ['Mosul', 36.3, 43.1]],
+  ISR: [['Tel Aviv', 32.1, 34.8], ['Haifa', 32.8, 35], ['Beersheba', 31.25, 34.8]],
+  ITA: [['Rome', 41.9, 12.5], ['Milan', 45.5, 9.2], ['Naples', 40.9, 14.3], ['Turin', 45.1, 7.7], ['Bologna', 44.5, 11.3]],
+  JPN: [['Tokyo', 35.7, 139.7], ['Osaka', 34.7, 135.5], ['Nagoya', 35.2, 136.9], ['Hiroshima', 34.4, 132.5]],
+  KAZ: [['Astana', 51.2, 71.4], ['Almaty', 43.2, 76.9], ['Karaganda', 49.8, 73.1]],
+  KEN: [['Nairobi', -1.3, 36.8], ['Mombasa', -4, 39.7], ['Kisumu', -0.1, 34.8]],
+  KOR: [['Seoul', 37.6, 127], ['Busan', 35.2, 129.1], ['Daejeon', 36.4, 127.4]],
+  MAR: [['Casablanca', 33.6, -7.6], ['Rabat', 34, -6.8], ['Marrakesh', 31.6, -8]],
+  MEX: [['Mexico City', 19.4, -99.1], ['Guadalajara', 20.7, -103.3], ['Monterrey', 25.7, -100.3]],
+  MYS: [['Kuala Lumpur', 3.1, 101.7], ['Johor Bahru', 1.5, 103.7], ['Ipoh', 4.6, 101.1]],
+  NGA: [['Lagos', 6.5, 3.4], ['Abuja', 9.1, 7.5], ['Kano', 12, 8.5]],
+  NLD: [['Amsterdam', 52.4, 4.9], ['Rotterdam', 51.9, 4.5], ['Groningen', 53.2, 6.6]],
+  NOR: [['Oslo', 59.9, 10.8], ['Bergen', 60.4, 5.3], ['Trondheim', 63.4, 10.4]],
+  PAK: [['Islamabad', 33.7, 73], ['Lahore', 31.5, 74.3], ['Karachi', 24.9, 67]],
+  PER: [['Lima', -12, -77], ['Ica', -14.1, -75.7], ['Trujillo', -8.1, -79]],
+  PHL: [['Manila', 14.6, 121], ['Clark', 15.2, 120.6], ['Legazpi', 13.1, 123.7]],
+  POL: [['Warsaw', 52.2, 21], ['Kraków', 50.1, 19.9], ['Gdańsk', 54.4, 18.6], ['Wrocław', 51.1, 17]],
+  PRT: [['Lisbon', 38.7, -9.1], ['Porto', 41.1, -8.6], ['Faro', 37, -7.9]],
+  ROU: [['Bucharest', 44.4, 26.1], ['Cluj-Napoca', 46.8, 23.6], ['Constanța', 44.2, 28.6]],
+  RUS: [['Moscow', 55.8, 37.6], ['Saint Petersburg', 59.9, 30.3], ['Kazan', 55.8, 49.1], ['Yekaterinburg', 56.8, 60.6]],
+  SAU: [['Riyadh', 24.7, 46.7], ['Jeddah', 21.5, 39.2], ['Dammam', 26.4, 50.1]],
+  SRB: [['Belgrade', 44.8, 20.5], ['Novi Sad', 45.3, 19.8], ['Niš', 43.3, 21.9]],
+  SWE: [['Stockholm', 59.3, 18.1], ['Gothenburg', 57.7, 12], ['Malmö', 55.6, 13]],
+  THA: [['Bangkok', 13.8, 100.5], ['Chiang Mai', 18.8, 99], ['Nakhon Ratchasima', 15, 102.1]],
+  TUR: [['Ankara', 39.9, 32.9], ['Istanbul', 41, 29], ['Izmir', 38.4, 27.1]],
+  TZA: [['Dar es Salaam', -6.8, 39.3], ['Dodoma', -6.2, 35.7], ['Mwanza', -2.5, 32.9]],
+  UKR: [['Kyiv', 50.5, 30.5], ['Lviv', 49.8, 24], ['Odesa', 46.5, 30.7]],
+  USA: [['New York', 40.7, -74], ['Washington', 38.9, -77], ['Chicago', 41.9, -87.6], ['Dallas', 32.8, -96.8], ['Houston', 29.8, -95.4], ['Los Angeles', 34.1, -118.2], ['Las Vegas', 36.2, -115.1]],
+  UZB: [['Tashkent', 41.3, 69.2], ['Samarkand', 39.7, 67], ['Bukhara', 39.8, 64.4]],
+  VNM: [['Hanoi', 21, 105.8], ['Da Nang', 16.1, 108.2], ['Ho Chi Minh City', 10.8, 106.7]],
+  ZAF: [['Johannesburg', -26.2, 28], ['Durban', -29.9, 31], ['Cape Town', -33.9, 18.4], ['Pretoria', -25.7, 28.2]],
+}
+
+/** Agreements still remembered every year. */
+export const PACTS: { name: string; md: string; year: number; ids: string[] }[] = [
+  { name: 'the Élysée Treaty', md: '01-22', year: 1963, ids: ['FRA', 'DEU'] },
+  { name: 'the Benelux Treaty', md: '02-03', year: 1958, ids: ['BEL', 'NLD', 'LUX'] },
+  { name: 'the Treaties of Rome', md: '03-25', year: 1957, ids: ['ITA', 'FRA', 'DEU', 'BEL', 'NLD', 'LUX'] },
+  { name: 'the Egypt–Israel peace treaty', md: '03-26', year: 1979, ids: ['EGY', 'ISR'] },
+  { name: 'the Treaty of Asunción', md: '03-26', year: 1991, ids: ['BRA', 'ARG', 'URY', 'PRY'] },
+  { name: 'the North Atlantic Treaty', md: '04-04', year: 1949, ids: ['USA', 'GBR', 'FRA', 'CAN', 'ITA', 'NLD', 'BEL', 'NOR', 'DNK', 'PRT', 'ISL', 'LUX'] },
+  { name: 'the Good Friday Agreement', md: '04-10', year: 1998, ids: ['GBR', 'IRL'] },
+  { name: 'the Treaty of Windsor', md: '05-09', year: 1386, ids: ['GBR', 'PRT'] },
+  { name: 'the treaty restoring relations between Japan and South Korea', md: '06-22', year: 1965, ids: ['JPN', 'KOR'] },
+  { name: 'the Simla Agreement', md: '07-02', year: 1972, ids: ['IND', 'PAK'] },
+  { name: 'the friendship treaty between China and North Korea', md: '07-11', year: 1961, ids: ['CHN', 'PRK'] },
+  { name: 'the Treaty of Good-Neighbourliness between China and Russia', md: '07-16', year: 2001, ids: ['CHN', 'RUS'] },
+  { name: 'the Bangkok Declaration that founded ASEAN', md: '08-08', year: 1967, ids: ['IDN', 'MYS', 'PHL', 'SGP', 'THA'] },
+  { name: 'the Treaty of Peace and Friendship between Japan and China', md: '08-12', year: 1978, ids: ['JPN', 'CHN'] },
+  { name: 'the ANZUS Treaty', md: '09-01', year: 1951, ids: ['AUS', 'NZL', 'USA'] },
+  { name: 'the Two Plus Four Treaty', md: '09-12', year: 1990, ids: ['DEU', 'FRA', 'GBR', 'USA', 'RUS'] },
+  { name: 'the Abraham Accords', md: '09-15', year: 2020, ids: ['ISR', 'ARE', 'BHR'] },
+  { name: 'the Indus Waters Treaty', md: '09-19', year: 1960, ids: ['IND', 'PAK'] },
+  { name: 'the Mutual Defense Treaty between the United States and South Korea', md: '10-01', year: 1953, ids: ['USA', 'KOR'] },
+  { name: 'the Israel–Jordan peace treaty', md: '10-26', year: 1994, ids: ['ISR', 'JOR'] },
+  { name: 'the Brasília peace agreement', md: '10-26', year: 1998, ids: ['PER', 'ECU'] },
+  { name: 'the Treaty of Peace and Friendship between Argentina and Chile', md: '11-29', year: 1984, ids: ['ARG', 'CHL'] },
+  { name: 'the Dayton Agreement', md: '12-14', year: 1995, ids: ['BIH', 'HRV', 'SRB'] },
+]
+
+/** Known bases abroad: owner, host, name. */
+export const BASES: [string, string, string][] = [
+  ['USA', 'DEU', 'Ramstein Air Base'], ['USA', 'JPN', 'Kadena Air Base'], ['USA', 'JPN', 'the naval base at Yokosuka'], ['USA', 'KOR', 'Camp Humphreys'], ['USA', 'ITA', 'Aviano Air Base'], ['USA', 'ESP', 'the naval station at Rota'],
+  ['USA', 'GBR', 'RAF Lakenheath'], ['USA', 'QAT', 'Al Udeid Air Base'], ['USA', 'BHR', 'the naval base in Bahrain'], ['USA', 'KWT', 'Camp Arifjan'], ['USA', 'DJI', 'Camp Lemonnier'], ['USA', 'TUR', 'Incirlik Air Base'],
+  ['GBR', 'CYP', 'RAF Akrotiri'], ['GBR', 'BRN', 'the garrison in Brunei'], ['GBR', 'KEN', 'the training base at Nanyuki'], ['GBR', 'BHR', 'the naval support base in Bahrain'], ['GBR', 'OMN', 'the logistics base at Duqm'],
+  ['FRA', 'DJI', 'the French base in Djibouti'], ['FRA', 'ARE', 'the naval base in Abu Dhabi'], ['RUS', 'ARM', 'the base at Gyumri'], ['RUS', 'TJK', 'the 201st Military Base'], ['RUS', 'KGZ', 'Kant Air Base'],
+  ['CHN', 'DJI', 'the support base in Djibouti'], ['JPN', 'DJI', 'the Japanese base in Djibouti'], ['ITA', 'DJI', 'the Italian base in Djibouti'], ['TUR', 'QAT', 'the Turkish base near Doha'], ['TUR', 'SOM', 'Camp Turksom'],
+]
+
+/** Real years of the count; every other country has a fixed year of its own. */
+export const CENSUS: Record<string, { year: number; every: number }> = {
+  USA: { year: 2030, every: 10 }, CHN: { year: 2030, every: 10 }, IND: { year: 2027, every: 10 }, GBR: { year: 2031, every: 10 }, DEU: { year: 2032, every: 10 }, JPN: { year: 2030, every: 5 }, KOR: { year: 2030, every: 5 },
+  CAN: { year: 2031, every: 5 }, AUS: { year: 2031, every: 5 }, IRL: { year: 2027, every: 5 }, NZL: { year: 2028, every: 5 }, BRA: { year: 2032, every: 10 }, MEX: { year: 2030, every: 10 }, IDN: { year: 2030, every: 10 }, ZAF: { year: 2032, every: 10 },
+  RUS: { year: 2031, every: 10 }, FRA: { year: 2031, every: 10 }, ITA: { year: 2031, every: 10 }, ESP: { year: 2031, every: 10 }, POL: { year: 2031, every: 10 }, EGY: { year: 2027, every: 10 }, KEN: { year: 2029, every: 10 }, GHA: { year: 2031, every: 10 },
+}
+
+/** Great competitions: when they are decided and how strong the teams are. */
+export interface Cup { id: string; name: string; year: number; every: number; month: number; crowd: number; teams: Record<string, number> }
+export const CUPS: Cup[] = [
+  { id: 'football', name: 'the football World Cup', year: 2030, every: 4, month: 7, crowd: 2.5, teams: { ARG: 9, FRA: 9, ESP: 9, BRA: 9, GBR: 8, DEU: 7, PRT: 8, NLD: 7, ITA: 5, BEL: 5, HRV: 5, URY: 5, COL: 5, MAR: 5, JPN: 4, USA: 3, SEN: 3, KOR: 2, MEX: 3, CHE: 3, DNK: 3 } },
+  { id: 'euro', name: 'the European football championship', year: 2028, every: 4, month: 7, crowd: 1.8, teams: { FRA: 9, ESP: 9, GBR: 8, DEU: 7, PRT: 8, NLD: 7, ITA: 6, BEL: 5, HRV: 5, DNK: 4, CHE: 4, AUT: 3, TUR: 4, POL: 2, SRB: 2, UKR: 2, HUN: 2, CZE: 2, GRC: 2 } },
+  { id: 'copa', name: 'the Copa América', year: 2028, every: 4, month: 7, crowd: 1.8, teams: { ARG: 9, BRA: 9, URY: 6, COL: 6, ECU: 4, CHL: 3, PER: 2, PRY: 3, USA: 3, MEX: 4, VEN: 2 } },
+  { id: 'afcon', name: 'the Africa Cup of Nations', year: 2027, every: 2, month: 7, crowd: 1.8, teams: { MAR: 8, SEN: 8, EGY: 6, NGA: 7, CIV: 7, CMR: 5, DZA: 6, TUN: 3, GHA: 4, MLI: 4, COD: 4, ZAF: 4, BFA: 3 } },
+  { id: 'asian', name: 'the Asian football cup', year: 2027, every: 4, month: 2, crowd: 1.6, teams: { JPN: 9, KOR: 7, IRN: 7, AUS: 6, SAU: 5, QAT: 5, UZB: 4, JOR: 4, IRQ: 4, ARE: 3, CHN: 2 } },
+  { id: 'cricket', name: 'the cricket World Cup', year: 2027, every: 4, month: 11, crowd: 2, teams: { IND: 10, AUS: 9, ZAF: 7, NZL: 7, GBR: 7, PAK: 6, LKA: 4, BGD: 3, AFG: 4 } },
+  { id: 'rugby', name: 'the rugby World Cup', year: 2027, every: 4, month: 11, crowd: 1.5, teams: { ZAF: 9, NZL: 9, IRL: 7, FRA: 8, GBR: 7, AUS: 5, ARG: 5, ITA: 2, JPN: 2, FJI: 2 } },
+  { id: 'basketball', name: 'the basketball World Cup', year: 2027, every: 4, month: 9, crowd: 1.2, teams: { USA: 9, DEU: 7, SRB: 7, ESP: 6, CAN: 7, FRA: 7, LTU: 5, AUS: 5, SVN: 4, GRC: 4, ARG: 3, ITA: 3, LVA: 4 } },
+  { id: 'handball', name: 'the handball world championship', year: 2027, every: 2, month: 1, crowd: 0.9, teams: { DNK: 10, FRA: 7, SWE: 6, NOR: 5, DEU: 6, ESP: 5, HRV: 5, EGY: 4, HUN: 4, ISL: 3, SVN: 3, PRT: 4 } },
+  { id: 'hockey', name: 'the ice hockey world championship', year: 2027, every: 1, month: 5, crowd: 0.8, teams: { CAN: 9, USA: 8, SWE: 8, FIN: 8, CZE: 7, CHE: 6, SVK: 4, DEU: 4, LVA: 3, DNK: 2 } },
+  { id: 'davis', name: 'the Davis Cup in tennis', year: 2027, every: 1, month: 11, crowd: 0.7, teams: { ITA: 9, ESP: 8, USA: 7, AUS: 6, DEU: 6, FRA: 5, GBR: 6, CAN: 5, SRB: 4, CZE: 4, NLD: 4, ARG: 4 } },
+  { id: 'summer', name: 'the medal table of the Summer Olympics', year: 2028, every: 4, month: 8, crowd: 2, teams: { USA: 10, CHN: 9.5, GBR: 4, JPN: 4, FRA: 3, AUS: 4, DEU: 2, ITA: 2, NLD: 2, KOR: 2 } },
+  { id: 'winter', name: 'the medal table of the Winter Olympics', year: 2030, every: 4, month: 2, crowd: 1.6, teams: { NOR: 10, DEU: 8, USA: 7, CAN: 6, NLD: 4, SWE: 4, AUT: 4, CHE: 4, FRA: 4, ITA: 4, CHN: 4 } },
+]
+
+/** Well-known festivals: country, month, name. */
+export const FESTIVALS: [string, number, string][] = [
+  ['BRA', 2, 'the Carnival of Rio de Janeiro'], ['CHN', 2, 'the Lantern Festival'], ['DEU', 2, 'the Berlin Film Festival'], ['ITA', 2, 'the Carnival of Venice'], ['IND', 3, 'Holi'], ['ESP', 3, 'the Fallas of Valencia'], ['IRL', 3, 'the St Patrick’s Festival'],
+  ['THA', 4, 'Songkran'], ['JPN', 4, 'the cherry blossom festivals'], ['IRN', 3, 'Nowruz'], ['FRA', 5, 'the Cannes Film Festival'], ['MAR', 6, 'the World Sacred Music Festival in Fez'], ['PER', 6, 'Inti Raymi in Cusco'], ['SWE', 6, 'Midsummer'],
+  ['CAN', 7, 'the Montreal Jazz Festival'], ['ESP', 7, 'the festival of San Fermín'], ['MNG', 7, 'Naadam'], ['GBR', 8, 'the Edinburgh Festival'], ['JPN', 8, 'the Awa Dance Festival'], ['COL', 8, 'the Flower Festival of Medellín'], ['ITA', 9, 'the Venice Film Festival'],
+  ['DEU', 10, 'the Oktoberfest'], ['KOR', 10, 'the Busan Film Festival'], ['IND', 11, 'Diwali'], ['MEX', 11, 'the Day of the Dead'], ['EGY', 11, 'the Cairo Film Festival'], ['CUB', 12, 'the Havana Film Festival'], ['NGA', 12, 'the Calabar Carnival'],
+  ['AUS', 1, 'the Sydney Festival'], ['CHE', 1, 'the Lausanne ballet prize'], ['USA', 1, 'the Sundance Film Festival'], ['USA', 2, 'the Mardi Gras of New Orleans'], ['KEN', 11, 'the Lamu Cultural Festival'], ['TUR', 12, 'the Whirling Dervishes Festival in Konya'],
+]

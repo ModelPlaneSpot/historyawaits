@@ -5,6 +5,7 @@ import { nameCountries } from '@/simulation/sim/mentions'
 import { countriesIn } from '@/simulation/validators/diplomacyActions'
 import { findOrg } from '@/simulation/sim/organizations'
 import { gestureIn, lawIn, themeOf } from '@/simulation/sim/publicOrders'
+import { diaryOrder } from '@/simulation/sim/diary/orders'
 import { levenshtein } from './fuzzyMatch'
 
 /**
@@ -245,6 +246,9 @@ const RULES: Rule[] = [
 
 /** Everyday wording the exact rules miss or would misread. */
 export function plainOrder(clause: string, a: Around): Reading | null {
+  const mine = a.world.entities[a.me]
+  const small = mine && a.world.sim ? diaryOrder(clause, { world: a.world, me: mine, country: a.country }) : null
+  if (small) return { actions: [{ action: 'civic_order', ...small }] }
   for (const t of new Set([clause, nameCountries(a.world, clause, a.me, /\b(?:embass|visit|travel|fly|go to|trip)/i.test(clause))])) {
     for (const [re, build] of RULES) {
       const m = t.match(re)

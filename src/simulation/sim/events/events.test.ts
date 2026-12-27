@@ -26,6 +26,8 @@ const print = (s: WorldState): string => { let p = prints.get(s); if (!p) prints
 
 /** A world with everything going wrong and right at once. */
 const eventful = edit(start, (d) => {
+  // Two large economies side by side, the smaller one growing faster.
+  { const [x, y] = Object.values(d.entities).sort((a, b) => b.economy.gdpUsd - a.economy.gdpUsd).slice(3, 5); y.economy.gdpUsd = x.economy.gdpUsd * 0.99; y.economy.growthRatePct = x.economy.growthRatePct + 1 }
   const sim = d.sim!
   applyDeclareWar(d, 'RUS', 'EST', 0)
   applyDeclareWar(d, 'IRN', 'IRQ', 0)
