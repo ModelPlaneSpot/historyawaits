@@ -38,5 +38,7 @@ export const NewsEvent = z.object({
   /** The persistent StoryEvent this news item is one stage of, if any --
    *  lets the player open the full developing narrative behind a headline. */
   storyEventId: z.string().nullable(),
+  /** The international event (sim/events) it reports, if any. */
+  worldEventId: z.string().optional(),
 })
 export type NewsEvent = z.infer<typeof NewsEvent>

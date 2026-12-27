@@ -12,7 +12,7 @@ import { applyResearchTech, applySendAid, applySetMilitarySpending, applySetTaxR
 import { applyBuildUnits, applyDemobilize, applyMobilize } from '@/simulation/modules/military'
 import { pushNews } from '@/simulation/modules/news'
 import { remember } from '@/simulation/sim/relations'
-import { atWarWith, buildWorldIndex, isAlive, type WorldIndex } from './context'
+import { atWarWith, buildWorldIndex, isAlive, maySign, noteSigned, type WorldIndex } from './context'
 import { ACT_THRESHOLD, isInternalMove, think, type IgptDecision } from './brain'
 import { evaluateOutcomes, recordDecision } from './memory'
 
@@ -78,6 +78,12 @@ function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, 
     pushNews(state, turn, headline, body, target ? [actor.id, target.id] : [actor.id], { category, importance, locationEntityId: actor.id })
 
   let done = true
+  // Several countries decide in one tick, so the limit is checked again here.
+  const mayAgree = (type: 'trade_agreement' | 'defense_pact') => {
+    if (!target || !maySign(index, type, actor.id, target.id)) return false
+    noteSigned(index, type, actor.id, target.id)
+    return true
+  }
   switch (d.move) {
     case 'declare_war':
       if (!target || atWarWith(index, actor.id, target.id) || state.wars[`WAR-${actor.id}-${target.id}-${turn}`]) return
@@ -102,12 +108,12 @@ function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, 
       applyImproveRelations(state, actor.id, target.id)
       break
     case 'form_alliance':
-      if (!target || index.allies.get(actor.id)?.has(target.id)) return
+      if (!target || index.allies.get(actor.id)?.has(target.id) || !mayAgree('defense_pact')) return
       applyFormAlliance(state, actor.id, target.id, turn)
       news(`${actor.name} and ${target.name} form an alliance`, `${actor.name} and ${target.name} have signed a mutual defense pact.`, 'major')
       break
     case 'sign_trade':
-      if (!target) return
+      if (!target || !mayAgree('trade_agreement')) return
       applySignTreaty(state, actor.id, target.id, 'trade_agreement', turn)
       news(`${actor.name} and ${target.name} sign a trade agreement`, `A new trade agreement between ${actor.name} and ${target.name} is expected to boost both economies.`, 'minor', 'economy')
       break

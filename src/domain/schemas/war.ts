@@ -34,6 +34,8 @@ export const War = z.object({
   lastTalksTurn: z.number().int().optional(),
   /** Ended, and a treaty has settled who keeps what. */
   settled: z.boolean().optional(),
+  /** A ceasefire holds until this tick: no assaults, no offensives. */
+  ceasefireUntil: z.number().int().nullable().optional(),
   /** A side's ongoing offensive: troops committed, until when, and the
    *  regions it is aiming for first. */
   offensive: z

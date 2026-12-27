@@ -148,6 +148,9 @@ interface GameStore {
   hubEntityId: string | null
   openHub: (tab: HubTab, entityId?: string | null) => void
   closeHub: () => void
+  /** The international event the World Events page shows on top. */
+  eventFocusId: string | null
+  openEvent: (eventId?: string | null) => void
   /** The diplomacy window: which government the player is talking to. */
   talkId: string | null
   openTalk: (entityId: string) => void
@@ -204,7 +207,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises'
+export type HubTab = 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -568,7 +571,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
   toggleStandings: () => set((s) => ({ standingsOpen: !s.standingsOpen })),
   hubTab: null,
   hubEntityId: null,
-  openHub: (tab, entityId = null) => set({ hubTab: tab, hubEntityId: entityId }),
+  openHub: (tab, entityId = null) => set({ hubTab: tab, hubEntityId: entityId, eventFocusId: null }),
+  eventFocusId: null,
+  openEvent: (eventId = null) => set({ hubTab: 'events', hubEntityId: null, eventFocusId: eventId }),
   closeHub: () => set({ hubTab: null }),
   talkId: null,
   openTalk: (entityId) => {

@@ -28,6 +28,10 @@ export interface WorldIndex {
   fitness: Map<string, number>
   worldFitness: number
   worldGdp: number
+  /** When each country last signed a trade agreement or defence pact, and
+   *  how many the world has signed in the last month. */
+  lastSigned: { trade_agreement: Map<string, number>; defense_pact: Map<string, number> }
+  signedLately: { trade_agreement: number; defense_pact: number }
   /** Rank in each victory category (1 = leading). */
   ranks: Map<string, { territory: number; economy: number; military: number }>
 }
@@ -95,7 +99,13 @@ export function buildWorldIndex(state: WorldState, turn: number): WorldIndex {
 
   const allies = new Map<string, Set<string>>()
   const tradePartners = new Map<string, Set<string>>()
+  const lastSigned = { trade_agreement: new Map<string, number>(), defense_pact: new Map<string, number>() }
+  const signedLately = { trade_agreement: 0, defense_pact: 0 }
   for (const t of Object.values(state.treaties)) {
+    if ((t.type === 'trade_agreement' || t.type === 'defense_pact') && t.signedTurn > 0 && t.memberIds.length === 2) {
+      if (turn - t.signedTurn < 10) signedLately[t.type] += 1
+      for (const id of t.memberIds) lastSigned[t.type].set(id, Math.max(t.signedTurn, lastSigned[t.type].get(id) ?? 0))
+    }
     if (!t.active) continue
     const target = t.type === 'defense_pact' ? allies : t.type === 'trade_agreement' ? tradePartners : null
     if (!target) continue
@@ -145,8 +155,23 @@ export function buildWorldIndex(state: WorldState, turn: number): WorldIndex {
     fitness: fit,
     worldFitness: alive.length ? fitSum / alive.length : 0,
     worldGdp,
+    lastSigned,
+    signedLately,
     ranks,
   }
+}
+
+/** Agreements take years to negotiate: a country signs one of a kind every
+ *  year and a half at most, and the world only a few a month. */
+const SIGN_GAP = { trade_agreement: 180, defense_pact: 360 }
+const WORLD_MONTH = { trade_agreement: 2, defense_pact: 1 }
+export function maySign(index: WorldIndex, type: 'trade_agreement' | 'defense_pact', a: string, b: string): boolean {
+  const last = index.lastSigned[type]
+  return index.signedLately[type] < WORLD_MONTH[type] && [a, b].every((id) => index.turn - (last.get(id) ?? -9999) >= SIGN_GAP[type])
+}
+export function noteSigned(index: WorldIndex, type: 'trade_agreement' | 'defense_pact', a: string, b: string): void {
+  index.signedLately[type] += 1
+  for (const id of [a, b]) index.lastSigned[type].set(id, index.turn)
 }
 
 export function atWarWith(index: WorldIndex, a: string, b: string): War | null {

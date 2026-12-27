@@ -7,7 +7,7 @@ import { buildWarNarrative } from './storyTemplates'
 import { armyLeft, capitalHeldBy, ensureFront, heldPopShare, scoreWar, stepFront } from './front'
 import { applyPeace, draftTerms, evaluatePeace, occupiedIn, settleBetween, settleConduct } from './peace'
 import { advanceAir, foreignAid, interventions, updatePhase, spendMunitions } from './warSupport'
-import { breakTreatiesByWar } from '../sim/relations'
+import { breakTreatiesByWar, changeConduct } from '../sim/relations'
 import { reactWorld } from '../sim/worldReaction'
 import { offerPeaceToPlayer } from '../sim/talks'
 import { doctrineFor } from '@/igpt/doctrines'
@@ -27,6 +27,11 @@ export function attackerHeldShare(state: WorldState, war: War): number {
 export function applyLaunchOffensive(state: WorldState, war: War, byId: string, commitmentPct: number, objectiveRegionIds: string[], turn: number): void {
   const e = state.entities[byId]
   const pct = Math.max(10, Math.min(100, commitmentPct))
+  // An attack during a ceasefire ends it, and the world takes note.
+  if ((war.ceasefireUntil ?? -1) > turn) {
+    war.ceasefireUntil = null
+    if (state.sim) changeConduct(state, byId, { credibility: -8, aggression: 6 })
+  }
   war.offensive = { byId, sinceTurn: turn, untilTurn: turn + OFFENSIVE_TICKS, commitmentPct: pct, objectiveRegionIds }
   if (e) {
     e.military.mobilizationLevel = Math.max(e.military.mobilizationLevel, Math.min(100, 50 + pct / 2))
@@ -209,6 +214,11 @@ export function advanceWars(state: WorldState, turn: number, rng: () => number):
   for (const war of Object.values(state.wars)) {
     if (!war.active) continue
     if (!war.attackerIds.some((id) => state.entities[id]) || !war.defenderIds.some((id) => state.entities[id])) continue
+    // The guns are silent while a ceasefire holds; talks go on.
+    if ((war.ceasefireUntil ?? -1) > turn) {
+      tryToEnd(state, war, turn)
+      continue
+    }
     // The ground war (front.ts): assaults, captures, losses, weariness.
     advanceAir(state, war)
     spendMunitions(state, war, turn)

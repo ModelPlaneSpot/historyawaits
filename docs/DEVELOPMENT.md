@@ -164,3 +164,36 @@ Corrected spelling and programmes stay below 0.8 confidence, so the player
 confirms them. What the game cannot do (nuclear strikes, killing a leader)
 is answered with the nearest order that exists. Currency rates are fixed
 constants. Tests: `command/plainWords.test.ts`.
+
+## 6. International events (December 2026)
+
+200 kinds of event in ten fields. None is a random headline: each has
+conditions on the live state, changes the world, and can be answered.
+
+| Part | File | What it does |
+|---|---|---|
+| Catalogue | `sim/events/catalog/*.ts` | One line per kind: candidates, conditions (`when`), story (`tell`), changes (`run`), answers, and what opens when it is finished (`finish`) |
+| Conditions and effects | `sim/events/context.ts` | Every condition records its reason, every effect writes the sentence that describes it. In a dry run only the sentence, so previews cannot differ from what happens |
+| Answers | `sim/events/answers.ts` | What a government can do; the same list for the player's buttons and the AI countries |
+| Engine | `sim/events/engine.ts` | About six events a month: samples kinds and countries, weighs them, follows events until they end |
+| Screen | `ui/hub/EventsTab.tsx` | World → World Events; "Decisions (n)" in the top bar; headlines link to their event |
+
+Rules worth knowing:
+
+- What the player's own government would decide is a proposal and does nothing
+  until the player agrees (on IGPT autopilot the AI decides). An open decision
+  waits at least one full turn; no answer counts as "take no action".
+- The same event cannot return to the same countries for `gap` years, and two
+  countries sign at most one agreement in 18 months (`eventLog`).
+- Lasting effects reach the economy monthly through `eventGrowth`,
+  `eventInflation`, `eventCost` and `eventMood` (`sim/budget.ts`).
+- Most damage to relations fades when an event is over. Without this, quarrels
+  piled up and wars became twice as common in test runs.
+- A ceasefire (`War.ceasefireUntil`) stops the fighting; an offensive ends it.
+- AI countries sign at most two trade agreements and one defence pact a month
+  worldwide (`maySign` in `igpt/context.ts`). Before, 43% of all news were
+  trade agreements.
+
+Tests: `sim/events/events.test.ts` (every kind happens, has reasons, changes
+something and can be answered), `ui/hub/eventsTab.test.tsx` and
+`scripts/smoke-test-world-events.mjs` (in the browser).

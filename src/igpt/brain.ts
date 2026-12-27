@@ -2,7 +2,7 @@ import { boundByPact, deterred } from '@/simulation/sim/relations'
 import type { IgptMove, StructuredAction, WorldEntity } from '@/domain/schemas'
 import { UNIT_COST_USD, equipmentValueUsd, maintainableEquipmentUsd } from '@/simulation/modules/military'
 import { isSanctioning } from '@/simulation/modules/diplomacy'
-import { atWarWith, effectiveDefense, isAlive, type WorldIndex } from './context'
+import { atWarWith, effectiveDefense, isAlive, maySign, type WorldIndex } from './context'
 import { LESSONS, type Candidate, type Situation } from './lessons'
 import { learnedBias } from './memory'
 import { yearsToTicks } from '@/simulation/gameDate'
@@ -189,7 +189,7 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
     }
     const theirDoctrine = index.doctrines.get(t)
     // Nobody signs up for a war that is already being fought.
-    if (!doctrine.neutral && !theirDoctrine?.neutral && !allied && !war && !(index.wars.get(t)?.length) && status === 'friendly' && opinion > 45 && (theirRel?.opinion ?? 0) > 40 && self.allianceIds.length < 4) {
+    if (!doctrine.neutral && !theirDoctrine?.neutral && !allied && !war && maySign(index, 'defense_pact', self.id, t) && !(index.wars.get(t)?.length) && status === 'friendly' && opinion > 45 && (theirRel?.opinion ?? 0) > 40 && self.allianceIds.length < 4) {
       const theirStrength = index.strength.get(t) ?? 0
       out.push({
         move: 'form_alliance',
@@ -198,7 +198,7 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
         reasons: [`${target.name} is a close friend (${opinion.toFixed(0)}) with ${theirStrength > strength ? 'a stronger' : 'a useful'} military.`],
       })
     }
-    if (!war && tradeCount < MAX_TRADE_DEALS && !(index.tradePartners.get(self.id)?.has(t)) && opinion > 10 && (theirRel?.opinion ?? 0) > 5 && !isSanctioned && !isSanctioning(index.state, t, self.id)) {
+    if (!war && tradeCount < MAX_TRADE_DEALS && maySign(index, 'trade_agreement', self.id, t) && !(index.tradePartners.get(self.id)?.has(t)) && opinion > 10 && (theirRel?.opinion ?? 0) > 5 && !isSanctioned && !isSanctioning(index.state, t, self.id)) {
       const share = index.worldGdp > 0 ? target.economy.gdpUsd / index.worldGdp : 0
       out.push({
         move: 'sign_trade',

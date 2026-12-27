@@ -22,6 +22,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },
   ] },
   { title: 'World', tabs: [
+    { id: 'events', label: 'World Events', hint: 'What is happening between countries, why, and what you can do about it' },
     { id: 'rankings', label: 'Rankings', hint: 'Global statistics and comparisons' },
     { id: 'diplomacy', label: 'Diplomacy', hint: 'International organizations, memberships, conferences and votes' },
     { id: 'intelligence', label: 'Intelligence', hint: 'Your agency, what it knows, covert operations and reports' },

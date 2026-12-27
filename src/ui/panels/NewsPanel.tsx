@@ -6,6 +6,7 @@ export function NewsPanel({ news, worldState }: { news: NewsEvent[]; worldState:
   const focusOn = useGameStore((s) => s.focusOn)
   const toggleNews = useGameStore((s) => s.toggleNews)
   const openStory = useGameStore((s) => s.openStory)
+  const openEvent = useGameStore((s) => s.openEvent)
   const recent = [...news].slice(-30).reverse()
 
   return (
@@ -19,9 +20,10 @@ export function NewsPanel({ news, worldState }: { news: NewsEvent[]; worldState:
       {recent.length === 0 && <div style={{ color: 'var(--text-dim)', fontSize: '0.82rem' }}>Nothing yet.</div>}
       {recent.map((n) => {
         const color = worldState.entities[n.entityIds[0]]?.mapColor
-        const clickable = !!(n.storyEventId || n.locationEntityId || n.locationRegionId)
+        const clickable = !!(n.worldEventId || n.storyEventId || n.locationEntityId || n.locationRegionId)
         function handleClick() {
-          if (n.storyEventId) openStory(n.storyEventId)
+          if (n.worldEventId) openEvent(n.worldEventId)
+          else if (n.storyEventId) openStory(n.storyEventId)
           else if (n.locationEntityId || n.locationRegionId) focusOn({ entityId: n.locationEntityId, regionId: n.locationRegionId })
         }
         return (

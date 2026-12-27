@@ -10,6 +10,7 @@ export function NewsFeedPanel() {
   const worldState = useGameStore((s) => s.worldState)
   const focusOn = useGameStore((s) => s.focusOn)
   const openStory = useGameStore((s) => s.openStory)
+  const openEvent = useGameStore((s) => s.openEvent)
   const cameraAutoFollow = useGameStore((s) => s.cameraAutoFollow)
   const setCameraAutoFollow = useGameStore((s) => s.setCameraAutoFollow)
   const [activeCategories, setActiveCategories] = useState<Set<NewsCategory>>(new Set())
@@ -105,6 +106,11 @@ export function NewsFeedPanel() {
                   <span className="news-feed-turn">{formatShortGameDate(n.turn)}</span>
                 </header>
                 <p className="news-feed-body">{n.body}</p>
+                {n.worldEventId && (
+                  <button className="read-full-story-link" onClick={() => openEvent(n.worldEventId!)}>
+                    Causes, consequences and answers →
+                  </button>
+                )}
                 {n.storyEventId && (
                   <button className="read-full-story-link" onClick={() => openStory(n.storyEventId!)}>
                     Read full story →

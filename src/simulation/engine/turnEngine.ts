@@ -11,6 +11,7 @@ import { advanceProjects } from '../modules/projects'
 import { advanceWars } from '../modules/war'
 import { runIgpt } from '@/igpt/igpt'
 import { considerCivilWar } from '../modules/civilWar'
+import { advanceEvents } from '../sim/events'
 import { generateWorldEvents, forceWorldEvent } from '../modules/worldEvents'
 import { finalTick } from '../gameDate'
 import { ensureSim, nationOf, MONTH_TICKS } from '../sim'
@@ -144,6 +145,7 @@ export const STAGES: Stage[] = [
     advanceWars(s, c.turn, c.rng)
   } },
   { id: 'events', label: 'World events', cadence: 'tick', run: (s, c) => {
+    advanceEvents(s, c.turn, c.monthEnd, c.rng)
     generateWorldEvents(s, c.turn, c.rng)
     // Every tick is an event round -- guarantee at least one event.
     if (!s.news.some((n) => n.turn === c.turn)) forceWorldEvent(s, c.turn, c.rng)

@@ -7,6 +7,7 @@ import { MarketsTab } from './MarketsTab'
 import { PoliticsTab } from './PoliticsTab'
 import { InfrastructureTab, ResearchTab, SpaceTab } from './TechTabs'
 import { DiplomacyTab } from './DiplomacyTab'
+import { EventsTab } from './EventsTab'
 import { CrisesTab, IntelligenceTab } from './IntelTabs'
 import { CompaniesTab, EconomyTab, SocietyTab } from './EconomyTabs'
 import { NewspaperTab } from './NewspaperTab'
@@ -24,6 +25,7 @@ export function WorldHub() {
   const entityId = useGameStore((s) => s.hubEntityId)
   const openHub = useGameStore((s) => s.openHub)
   const closeHub = useGameStore((s) => s.closeHub)
+  const eventFocusId = useGameStore((s) => s.eventFocusId)
   const state = useGameStore((s) => s.worldState)
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export function WorldHub() {
           {tab === 'markets' && <MarketsTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'diplomacy' && <DiplomacyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'intelligence' && <IntelligenceTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'events' && <EventsTab state={state} entityId={entityId} setEntityId={setEntity} focusId={eventFocusId} />}
           {tab === 'crises' && <CrisesTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'research' && <ResearchTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'infrastructure' && <InfrastructureTab state={state} entityId={entityId} setEntityId={setEntity} />}

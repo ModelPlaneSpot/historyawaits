@@ -134,6 +134,7 @@ node scripts/smoke-test-economy.mjs [baseUrl]      # Economy & Finance, Society 
 node scripts/smoke-test-systems.mjs [baseUrl]      # cabinet, plans, what-if, regions, climate, work, investment, documentary, data
 node scripts/smoke-test-diplomacy.mjs [baseUrl]    # Diplomacy tab: organizations, applications, conferences and votes
 node scripts/smoke-test-statecraft.mjs [baseUrl]   # talks with governments, a build-up, occupation, annexation, reload
+node scripts/smoke-test-world-events.mjs [baseUrl]  # international events: decisions, consequences, answers, links from the news
 node scripts/smoke-test-intel.mjs [baseUrl]        # Intelligence and Crises tabs, covert orders (not in the news), crisis responses, fog of war
 node scripts/smoke-test-newspaper.mjs [baseUrl]    # one newspaper edition per turn from that turn's history; map data layers and legend
 ```

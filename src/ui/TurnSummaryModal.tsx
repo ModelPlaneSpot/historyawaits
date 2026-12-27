@@ -8,6 +8,7 @@ export function TurnSummaryModal() {
   const dismiss = useGameStore((s) => s.dismissTurnSummary)
   const focusOn = useGameStore((s) => s.focusOn)
   const openStory = useGameStore((s) => s.openStory)
+  const openEvent = useGameStore((s) => s.openEvent)
 
   if (!show || !summary) return null
 
@@ -64,6 +65,17 @@ export function TurnSummaryModal() {
                     <span className="news-icon">{CATEGORY_ICONS[e.category]}</span>
                     {e.headline}
                   </span>
+                  {e.worldEventId && (
+                    <button
+                      className="read-full-story-link"
+                      onClick={() => {
+                        dismiss()
+                        openEvent(e.worldEventId!)
+                      }}
+                    >
+                      Causes, consequences and answers →
+                    </button>
+                  )}
                   {e.storyEventId && (
                     <button
                       className="read-full-story-link"

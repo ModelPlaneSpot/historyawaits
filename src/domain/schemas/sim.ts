@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NewsImportance } from './news'
+import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
 import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
 
@@ -787,6 +788,10 @@ export const SimState = z.object({
   talks: z.record(z.string(), Talk).optional(),
   proposals: z.array(ProposalRecord).optional(),
   obligations: z.array(Obligation).optional(),
+  /** International events (sim/events), newest last. */
+  events: z.array(WorldEvent).optional(),
+  /** When each kind of event last happened: "kind", "kind|A|B", "A|B". */
+  eventLog: z.record(z.string(), z.number()).optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })
