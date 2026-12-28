@@ -167,6 +167,13 @@ interface GameStore {
   /** Set when the last message could not be handled. */
   chatError: string | null
   openChats: () => void
+  /** The United Nations window: which page of it is on the screen
+   *  ('menu', 'drafts', 'propose', 'council', 'votes', or a draft id;
+   *  'menu' is the list of pages on a phone and the drafts elsewhere). */
+  unOpen: boolean
+  unView: string
+  openUn: (view?: string) => void
+  closeUn: () => void
   openChat: (chatId: string) => void
   closeChat: () => void
   setChatPicker: (p: { ids: string[]; into: string | null } | null) => void
@@ -342,6 +349,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }))
       return
     }
+    // "UN", "open the United Nations", "show the Security Council": the UN window.
+    if (/^(?:(?:open|show|go to)\s+)?(?:the\s+)?(?:un|united nations|security council)(?:\s+(?:page|window))?$/i.test(text.trim().replace(/[.!]+$/, ''))) { get().openUn(/security council/i.test(text) ? 'council' : 'drafts'); return }
     // "talk to Japan", "open talks with Hamas", "message Brazil": the talks window.
     const talkTo = text.trim().replace(/[.!]+$/, '').match(/^(?:(?:i\s+want\s+to|let'?s|let\s+us)\s+)?(?:talk|speak|chat|negotiate|write)\s+(?:to|with)\s+(.+)$|^(?:open|start|begin|hold)\s+(?:talks|a\s+(?:conversation|dialogue|chat))\s+with\s+(.+)$|^(?:message|contact)\s+(.+)$/i)
     if (talkTo) {
@@ -608,9 +617,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
   chatWith: null,
   chatPicker: null,
   chatError: null,
-  openChats: () => set({ chatOpen: true, chatId: null, chatWith: null, chatPicker: null, chatError: null, hubTab: null }),
+  unOpen: false,
+  unView: 'menu',
+  openUn: (view = 'menu') => set({ unOpen: true, unView: view, chatOpen: false, chatPicker: null, hubTab: null }),
+  closeUn: () => set({ unOpen: false }),
+  openChats: () => set({ unOpen: false, chatOpen: true, chatId: null, chatWith: null, chatPicker: null, chatError: null, hubTab: null }),
   openChat: (chatId) => {
-    set({ chatOpen: true, chatId, chatWith: null, chatPicker: null, chatError: null, hubTab: null })
+    set({ unOpen: false, chatOpen: true, chatId, chatWith: null, chatPicker: null, chatError: null, hubTab: null })
   },
   closeChat: () => set({ chatOpen: false, chatPicker: null, chatError: null }),
   setChatPicker: (p) => set({ chatPicker: p, chatOpen: true }),
@@ -642,7 +655,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     else set({ chatOpen: true, chatId: null, chatWith: entityId, chatPicker: null, chatError: null, hubTab: null })
   },
   goToCountry: (id) => {
-    set({ hubTab: null })
+    set({ hubTab: null, unOpen: false })
     get().selectEntity(id)
     get().focusOn({ entityId: id, regionId: null })
   },

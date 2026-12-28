@@ -17,6 +17,7 @@ import { IgptPanel } from './IgptPanel'
 import { WorldHub } from './hub/WorldHub'
 import { ChatWindow } from './chat/ChatWindow'
 import { ChatButton, ChatToast } from './chat/ChatButton'
+import { UnButton, UnWindow } from './un/UnWindow'
 import { TopBarMore, type TopBarAction } from './TopBarMore'
 import { formatGameDate, isGameOver, campaignYear, TURN_LENGTH_OPTIONS, TICK_DAYS } from '@/simulation/gameDate'
 
@@ -93,6 +94,7 @@ export function GameScreen() {
           ))}
         </div>
         <TopBarMore actions={actions} />
+        <UnButton />
         <ChatButton />
         <select
           className="turn-length"
@@ -140,6 +142,7 @@ export function GameScreen() {
       <IgptPanel />
       <WorldHub />
       <ChatWindow />
+      <UnWindow />
       <ChatToast />
     </div>
   )
