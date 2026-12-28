@@ -95,6 +95,39 @@ describe('group conversations', () => {
     expect(to('France and Spain, what do you think?')).toEqual(['ESP', 'FRA'])
   })
 
+  it('hears a list of names, a complaint and a why', () => {
+    const c = start(BIG)
+    const m = (t: string) => readMatter(c.s, chat(c.s, c.id), t)
+    expect(m('Germany, France, China, Russia and the United States, what would you accept to end this war?').addressed.sort()).toEqual(['CHN', 'DEU', 'FRA', 'RUS', 'USA'])
+    expect(m('We must stop Russia, China and Iran.').addressed).toEqual([])
+    expect(m('What about Russia, China and Iran?').addressed).toEqual(expect.not.arrayContaining(['CHN', 'IRN']))
+    for (const [text, id, re] of [['China, why are you supporting Russia?', 'CHN', /Russia/], ['We are disappointed by the behaviour of the United States.', 'USA', /relations|decisions|criticism|friend|hear|marks|approval/i], ['Russia, why did you attack Ukraine?', 'RUS', /war/], ['Japan, what are your interests in Asia?', 'JPN', /concern|aim/]] as const) {
+      const a = spoke(say(c.s, c.id, text), c.id)[0]
+      expect(a.from, text).toBe(id)
+      expect(a.text, text).toMatch(re)
+    }
+  })
+
+  it('lets everyone be heard when the player asks for it, and lists where all stand', () => {
+    const c = start(BIG)
+    let s = say(c.s, c.id, 'What is the position of each of you on the war between Russia and Ukraine?')
+    const names = chat(s, c.id).messages.find((x) => x.from === 'note')!.text
+    for (const id of ['CHN', 'BRA', 'GRC']) expect(names).toContain(s.entities[id].name)
+    for (let i = 0; i < 4; i++) s = say(s, c.id, 'I want to hear from everyone who has not spoken yet.')
+    expect(new Set(spoke(s, c.id).map((x) => x.from)).size).toBe(BIG.length)
+    expect(chat(s, c.id).messages.at(-1)!.text).toMatch(/Everyone/)
+  })
+
+  it('never turns a request for protection into a promise to fight', () => {
+    for (const ids of [['DEU'], BIG]) {
+      const c = start(ids)
+      for (const text of ['We request a security guarantee.', 'We propose a security guarantee.', 'Would you give us a security guarantee?']) {
+        const s = say(c.s, c.id, text)
+        expect(Object.values(s.treaties).some((t) => t.type === 'guarantee' && t.active && t.memberIds[0] === 'ITA'), text).toBe(false)
+      }
+    }
+  })
+
   it('does not mistake "us" for the United States', () => {
     const c = start(BIG)
     const m = readMatter(c.s, chat(c.s, c.id), 'Would you trade with us?')

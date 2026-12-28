@@ -61,7 +61,7 @@ function late(state: WorldState, c: Chat, turn: number): void {
   if (turn <= c.topic!.turn) return
   const id = c.queue.shift()!
   if (!activeMembers(state, c).includes(id) || !state.sim!.nations[id] || turn - c.topic!.turn > 20) return
-  const m: Matter = { ...c.topic!, addressed: [], named: [], ask: 'statement', everyone: false, open: false, fresh: false }
+  const m: Matter = { ...c.topic!, addressed: [], named: [], ask: 'statement', everyone: false, rest: false, open: false, fresh: false }
   const last = [...c.messages].reverse().find((x) => x.from !== id && state.entities[x.from] && x.from !== state.playerEntityId)
   const earlier = last && c.views[last.from] ? [{ id: last.from, pos: positionOn(state, c, last.from, m), msg: last }] : []
   speak(state, c, id, m, positionOn(state, c, id, m), earlier, turn, null)

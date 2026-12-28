@@ -32,6 +32,7 @@ const POOLS: Record<string, Pool> = {
     formal: ['{X} cannot give its consent to this.'], confident: ["That's a non-starter for us."], diplomatic: ['{X} will not associate itself with this.'], strategic: ['{X} firmly opposes such a step.'], assertive: ['This is unacceptable to {X}.', 'Do not expect {X} to help with this.'], sovereign: ['This cannot be reconciled with our principles.'],
     authoritarian: ['The leadership rejects this.'], revolutionary: ['We reject this, and we suspect many here do so in silence.'], royal: ['With all respect, we cannot agree.'],
   },
+  peace: { any: ['{X} wants this war to end, whoever began it.', 'Let us be clear: the fighting must stop.', 'We are for an end to the fighting, and we do not hide it.', 'Every road out of this war has our support.', 'On one thing {X} has made up its mind: this must end at a table.', 'We side with whoever stops shooting first.'], strategic: ['{X} has always stood for a settlement by dialogue.'], confident: ["It's time to wrap this war up."] },
   same: { any: ['We share the view of {Y}.', '{Y} has put it well.', 'Like {Y}, we see it this way.', 'We join {Y} on this.', 'What {Y} said is also our position.'], strategic: ['The position of {Y} deserves consideration.'], assertive: ['{Y} is right on this point.'] },
   differ: {
     any: ['We see this differently from {Y}.', 'With respect to {Y}, we come to another conclusion.', 'We cannot follow {Y} here.', '{Y} leaves out half of the picture.'],

@@ -60,7 +60,7 @@ export function leaderTemper(state: WorldState, id: string): string | null {
 }
 
 const SAY: Record<Style, { open: string[]; yes: string[]; but: string[]; no: string[]; defy: string[] }> = {
-  formal: { open: ['The {X} government has examined the proposal with care.', 'We thank {P} for setting out its position clearly.'], yes: ['It serves the interests of both countries, and we agree.'], but: ['Before we can commit ourselves, certain points must be settled.'], no: ['After due consideration we are not in a position to agree.'], defy: ['Such language does not belong between governments. It will not change our position.'] },
+  formal: { open: ['Our government has examined the proposal with care.', 'We thank {P} for setting out its position clearly.'], yes: ['It serves the interests of both countries, and we agree.'], but: ['Before we can commit ourselves, certain points must be settled.'], no: ['After due consideration we are not in a position to agree.'], defy: ['Such language does not belong between governments. It will not change our position.'] },
   confident: { open: ['Let\'s get right to it.', 'We appreciate you coming to us with this.'], yes: ['This is a good deal for both of us. You have our yes.'], but: ['We can work with this, but it has to work for us too.'], no: ['This one isn\'t in our interest.'], defy: ['We don\'t respond to threats, and we would think hard before making them.'] },
   diplomatic: { open: ['{X} is always open to dialogue between friends and rivals alike.', '{X} has listened to {P} with attention.'], yes: ['We believe this strengthens both our nations, and we accept.'], but: ['We share the intention; the form it takes still needs work.'], no: ['{X} must preserve its freedom of decision, and cannot subscribe to this.'], defy: ['{X} is not in the habit of negotiating under pressure.'] },
   strategic: { open: ['{X} attaches importance to stable relations with {P}.', 'We have noted the proposal.'], yes: ['It is of mutual benefit. We are ready to proceed.'], but: ['Cooperation must rest on mutual benefit. Some conditions are necessary.'], no: ['The conditions for such a step are not yet ripe.'], defy: ['Pressure of this kind has never worked on {X} and will not work now.'] },
@@ -180,7 +180,8 @@ export function dealIn(state: WorldState, text: string, me: string, them: string
   if (/economic union|customs union|common market|join (?:our|the) (?:\w+ )?union/i.test(t)) return withConds(mk('economic_union'))
   if (/technolog\w*|research (?:partnership|cooperation|agreement)|scientific/i.test(t) && /partnership|cooperat|agreement|joint|together|shar/i.test(t) && !/defen[cs]e (?:agreement|pact|treaty)|trade agreement/i.test(t)) return withConds(mk('technology'), ['technology'])
   if (/guarantee (?:your|austria|the security|the independence)|security guarantee|protect (?:you|us)|guarantee our/i.test(t)) {
-    const we = !/(?:guarantee our|protect us|your guarantee|guarantee us|you guarantee|from you)/i.test(t)
+    // Only a clear offer binds the player to fight for somebody else.
+    const we = /guarantee (?:your|you\b|austria|the (?:security|independence) of)|protect you\b|guarantees? (?:to|for) you\b|\b(?:offer|give|grant|extend|provide)\b.*guarantee/i.test(t) && !/(?:guarantee our|protect us|your guarantee|guarantee us|you guarantee|from you|\b(?:you|your \w+) (?:offer|give|grant|extend|provide))/i.test(t)
     return withConds(mk('guarantee', { terms: [{ kind: 'guarantee', fromId: we ? me : them, toId: we ? them : me }] }))
   }
   if (/non.{0,2}ag+res+ion|not (?:to )?attack each other/i.test(t)) return withConds(mk('non_aggression'), ['non_aggression'])
@@ -257,7 +258,7 @@ export function talk(state: WorldState, id: string, text: string, turn: number):
   if (intent === 'accept' || intent === 'reject') return reply('There is no proposal on the table at the moment. What do you suggest?')
   if (intent === 'why' ) { const last = [...(state.sim!.proposals ?? [])].reverse().find((p) => p.toId === id && p.fromId === me); return reply(last ? `On the ${DEAL_NAME[last.kind]}: ${explain(state, newDeal(last.kind, me, id), id)}` : status(state, id)) }
   if (intent === 'thanks') return reply(opinionOf(state, id, me) >= 0 ? 'The feeling is mutual. We look forward to working together.' : 'We take note of it. Deeds will matter more than words.')
-  if (intent === 'greeting') return reply(`${voice(state, id, 'open', 'g')} ${opinionOf(state, id, me) >= 20 ? 'How can we help?' : opinionOf(state, id, me) <= -20 ? 'State your business.' : 'What would you like to discuss?'}`)
+  if (intent === 'greeting') return reply(`${opinionOf(state, id, me) >= 20 ? `It is good to hear from ${nameOf(state, me)}.` : opinionOf(state, id, me) <= -20 ? `${nameOf(state, id)} is listening.` : `${nameOf(state, id)} greets ${nameOf(state, me)}.`} ${opinionOf(state, id, me) >= 20 ? 'How can we help?' : opinionOf(state, id, me) <= -20 ? 'State your business.' : 'What would you like to discuss?'}`)
   // The state of the world, not of relations between the two.
   const world = intent === 'status' || intent === 'question' || intent === null ? worldTalk.answer(state, id, said, intent === 'status') : null
   if (intent === 'status' && world) return reply(world)

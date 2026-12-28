@@ -247,6 +247,7 @@ Rules: growth, inflation, cost and mood change only through `nation.bonuses` par
 - `topic.ts`: what a message is about, who is spoken to, what it asks for.
 - `positions.ts`: each participant's position (a score) and the facts it can bring up, each read from the state.
 - `converse.ts`: two stages. `relevance` ranks all participants (cheap, any number); `speak` writes for the few that have most reason to. Also replies between governments, common positions, compromises, invitations, walk-outs.
+- `account.ts`: a government explains itself: why it supports or opposes somebody, what it would sign, its interests, how it takes a complaint.
 - `phrases.ts`: wording by temperament. `chat.said` keeps a phrase or fact from coming back.
 - `actions.ts`: formal proposals. Each has a `judge` (accept, refuse, other terms, or an answer in a few days) and a `carry` (what it changes). Nothing changes without a yes. Treaties go through `agreements.ts`, like everywhere else.
 - `advance.ts`: late answers, lapsing offers, and what governments write on their own; each message needs a cause in the state, and at most one new matter arises at a time.

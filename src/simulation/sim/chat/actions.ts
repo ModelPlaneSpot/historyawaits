@@ -429,7 +429,7 @@ function report(s: WorldState, c: Chat, p: ChatProposal, done: string[], total: 
   if (c.group && total > spoken) return
   if (c.group && total > 6) {
     const k = (v: ChatAnswer['answer']) => Object.values(p.answers).filter((a) => a.answer === v).length
-    post(c, 'note', `${p.title}: ${k('accept')} accepted, ${k('reject')} refused, ${k('modify')} want other terms${k('pending') ? `, ${k('pending')} are still deliberating` : ''}.`, turn, { proposalId: p.id })
+    post(c, 'note', `${p.title}: ${([['accept', 'accepted'], ['reject', 'refused'], ['modify', 'want other terms'], ['pending', 'still deliberating']] as const).filter(([a]) => k(a)).map(([a, w]) => `${k(a)} ${w}`).join(', ')}.`, turn, { proposalId: p.id })
   }
 }
 /** Everyone has answered: what needs all of them is now concluded. */
@@ -548,13 +548,14 @@ export function proposeFromText(s: WorldState, c: Chat, text: string, m: Matter,
   if (/\bintelligence\b.*\bshar|\bshar\w*\b.*\bintelligence\b/i.test(text)) return go({ action: 'intelligence' })
   if (/\bexercises?\b|\bmanoeuvres\b|\bdrills?\b/i.test(text)) return go({ action: 'defense', form: 'exercises' })
   if (/\binfrastructure\b|\brailway|\bpipeline|\bbridge\b/i.test(text)) return go({ action: 'infrastructure' })
-  if (/\bmeet(?:ing)?\b/i.test(text) && !m.warId) return go({ action: 'meeting' })
+  if (/\bmeet(?:ing)?\b/i.test(text) && !(m.fresh && m.warId)) return go({ action: 'meeting' })
   if (m.named.length && !/\bto (?:all|each)\b/i.test(text)) return false
   const d = dealIn(s, text, s.playerEntityId, to[0])
   if (!d) return false
   const form = (Object.keys(FORM_DEAL) as string[]).find((k) => FORM_DEAL[k] === d.kind)
   if (d.kind === 'aid') return d.usd ? go({ action: d.quantity === 1 ? 'offer_aid' : 'ask_aid', usd: d.usd }) : false
-  if (d.kind === 'guarantee') { const t = d.terms[0]; return go({ action: 'guarantee', form: t?.kind === 'guarantee' && t.fromId === s.playerEntityId ? 'offer' : 'ask' }) }
+  // A promise to fight for twenty countries is only made in so many words.
+  if (d.kind === 'guarantee') return go({ action: 'guarantee', form: /\bguarantee (?:your|you\b|the (?:security|independence) of|all of your)|\b(?:protect|defend) (?:you|all of you|each of you)\b|\bguarantees? (?:to|for) (?:you|all of you|each of you)\b|\boffer\b.*\bguarantee/i.test(text) ? 'offer' : 'ask' })
   if (!form) return false
   return go({ action: ['pact', 'base'].includes(form) ? 'defense' : ['trade', 'union', 'technology'].includes(form) ? 'partnership' : 'diplomatic', form })
 }

@@ -6,6 +6,7 @@ import { opinionOf } from '../negotiation'
 import { listed, nameOf } from '../order/base'
 import { areAllied, atWarTogether, conductOf, nearness, remember } from '../relations'
 import { talk, threaten } from '../talks'
+import { COMPLAINT, explainSelf, hearComplaint, INTERESTS, interestsOf, ownWords, warTerms, WHY } from './account'
 import { proposeFromText } from './actions'
 import { phrase, usedUp } from './phrases'
 import { matterWar, partiesOf, positionOn, sideIn, viewOf, type Fact, type Position } from './positions'
@@ -135,10 +136,11 @@ export function speak(state: WorldState, chat: Chat, id: string, m: Matter, pos:
   } else if (friendSaid && hash01(`${id}f${chat.nextId}`) < 0.6) { parts.push(phrase(state, chat, id, 'same', friendSaid.id)); ref = friendSaid.msg.id }
   const asked = m.addressed.includes(id) && m.open
   if (m.targetId === id && m.aim === 'press') parts.push(phrase(state, chat, id, 'hurt'))
+  else if (asked && war && partiesOf(war).includes(id) && m.aim !== 'press' && m.aim !== 'help') parts.push(warTerms(state, war, id))
   else if (asked && !foreign?.own) parts.push(advice(state, id, m, pos.score, foreign?.side ?? pos.side))
   else if (foreign?.own) { /* the facts speak for a country at war */ }
   else if (foreign) {
-    if (!foreign.side && !parts.length) parts.push(phrase(state, chat, id, 'open'))
+    if (!foreign.side && !parts.length) parts.push(phrase(state, chat, id, view === 'for' ? 'peace' : view === 'open' ? 'open' : 'doubt'))
   } else if (!parts.length || rivalSaid) parts.push(phrase(state, chat, id, pos.score > 0.4 ? 'yes' : view === 'for' ? 'mild' : view === 'open' ? 'open' : pos.score > -0.35 ? 'doubt' : 'no'))
   const facts = argue(chat, id, pos.facts, parts.length > 1 && !asked ? 1 : 2, m.addressed.includes(id))
   parts.push(...facts)
@@ -147,6 +149,8 @@ export function speak(state: WorldState, chat: Chat, id: string, m: Matter, pos:
     const line = c ? freshLine(chat, c, `${id}${chat.nextId}`) : null
     if (line) parts.push(line)
   }
+  // Nothing but a phrase is no contribution.
+  if (!facts.length && (!asked || parts.length < 2)) { const own = ownWords(state, chat, id, m); if (own) parts.push(own) }
   if (!parts.length) parts.push(phrase(state, chat, id, 'open'))
   chat.views[id] = { view, text: pos.reason, turn, subject: m.subject, ids: m.ids }
   return post(chat, id, parts.join(' '), turn, { replyTo: ref, to: to.length ? to : m.addressed.includes(id) ? [me] : [], mood: view === 'for' ? 'agree' : view === 'against' ? 'object' : 'open' })
@@ -174,6 +178,7 @@ export function sayInChat(state: WorldState, chatId: string, text: string, turn:
   }
   // A formal proposal written out in words goes to everyone it names.
   if (proposeFromText(state, chat, said, m, turn, mine)) { chat.queue = []; return }
+  if (m.ask === 'why' || m.ask === 'complaint') { if (faceToFace(state, chat, m, said, turn, mine.id)) return }
   if (!m.fresh && !chat.topic) {
     const id = members.map((x) => ({ x, w: doctrineFor(state.entities[x]).diplomacy + hash01(`${x}${chat.nextId}`) * 0.5 + (m.addressed.includes(x) ? 5 : 0) })).sort((a, b) => b.w - a.w)[0].x
     post(chat, id, `${phrase(state, chat, id, 'what')} ${agenda(state, members)}`.trim(), turn, { replyTo: mine.id })
@@ -187,20 +192,47 @@ const agenda = (state: WorldState, members: string[]): string => {
   return w ? `There is, for example, the war between ${nameOf(state, w.attackerIds[0])} and ${nameOf(state, w.defenderIds[0])}.` : 'Trade, security and the climate would all deserve our time.'
 }
 
+/** A question or reproach to certain governments is theirs to answer. */
+function faceToFace(state: WorldState, chat: Chat, m: Matter, said: string, turn: number, replyTo: number): boolean {
+  const me = state.playerEntityId
+  let any = false
+  for (const id of m.addressed.slice(0, 6)) {
+    const a = m.ask === 'complaint' ? hearComplaint(state, chat, id, turn, true) : INTERESTS.test(said) ? interestsOf(state, id) : explainSelf(state, chat, id, m, said)
+    if (!a) continue
+    any = true
+    const msg = post(chat, id, a, turn, { replyTo, to: [me], mood: m.ask === 'complaint' && opinionOf(state, id, me) < -20 ? 'object' : 'open' })
+    // Somebody with a stake in it has a word to add.
+    const about = m.ask === 'why' && !INTERESTS.test(said) ? m.named.find((x) => x !== id) : null
+    const by = INTERESTS.test(said) ? undefined : activeMembers(state, chat).filter((x) => x !== id && !m.addressed.includes(x) && (x === about || (about ? (opinionOf(state, x, id) < -35 || opinionOf(state, x, about) < -45) : areAllied(state, x, id) && opinionOf(state, x, id) > 45))).sort((x, y) => Number(y === about) - Number(x === about) || state.entities[y].economy.gdpUsd - state.entities[x].economy.gdpUsd)[0]
+    if (by && m.addressed.length < 3) {
+      const X = nameOf(state, id)
+      const o = opinionOf(state, by, id)
+      const text = m.ask === 'complaint' ? (opinionOf(state, by, me) > 25 ? `Both ${X} and ${nameOf(state, me)} are close to us. We would be glad to help clear this up before it grows.` : `${X} is our ally. We do not share this criticism.`) : by === about ? (o > 15 ? `We value what ${X} has said about us. Good relations between two countries are directed against nobody.` : o > -20 ? `We know where we stand with ${X}, and it is enough for both of us.` : `We have listened carefully to what ${X} says about us, and we will remember it.`) : `${X} calls this an explanation. We see what its choice means for others${m.warId && about ? `, above all for those who are fighting ${nameOf(state, about)}` : ''}.`
+      post(chat, by, text, turn, { replyTo: msg.id, to: [id], mood: o > 15 ? 'agree' : 'object' })
+    }
+  }
+  return any
+}
+
 export function discuss(state: WorldState, chat: Chat, m: Matter, turn: number, replyTo: number | null, max?: number): void {
   const members = activeMembers(state, chat)
   const all = members.map((id) => { const pos = positionOn(state, chat, id, m); return { id, pos, r: relevance(state, chat, id, m, pos.score) } }).sort((a, b) => b.r - a.r)
   for (const x of all) chat.views[x.id] = { view: viewOf(x.pos.score), text: x.pos.reason, turn, subject: m.subject, ids: m.ids }
   const n = max ?? (m.everyone ? Math.min(10, members.length) : m.addressed.length ? Math.min(8, m.addressed.length) + (all.filter((x) => x.r > 60 && !m.addressed.includes(x.id)).length ? 1 : 0) : Math.round(clamp(2 + members.length / 6, 2, 5)))
-  const chosen = all.slice(0, n).filter((x, i) => i < 2 || x.r > 8)
+  const heard = new Set(chat.messages.filter((x) => turn - x.turn < 60).map((x) => x.from))
+  const pool = m.rest ? all.filter((x) => !heard.has(x.id)) : all
+  if (m.rest && !pool.length) { post(chat, 'note', 'Everyone in this conversation has already spoken.', turn); return }
+  const chosen = m.rest ? pool.slice(0, Math.max(n, 10)) : pool.slice(0, n).filter((x, i) => i < 2 || x.r > 8)
   // Those it concerns speak first, then the debate alternates where it can.
   const spoken: { id: string; pos: Position; msg: ChatMessage }[] = []
   for (const x of chosen) spoken.push({ id: x.id, pos: x.pos, msg: speak(state, chat, x.id, m, x.pos, spoken, turn, replyTo) })
   rejoin(state, chat, m, spoken, turn)
   for (const x of spoken) for (const y of spoken) if (x.id < y.id) weigh(state, chat, x, y, m, turn)
-  if (m.everyone && members.length > n) {
-    const c = (v: string) => all.filter((x) => viewOf(x.pos.score) === v).length
-    post(chat, 'note', `Positions on ${SUBJECT_NAME[m.subject]}: ${c('for')} in favour, ${c('against')} against, ${c('open')} undecided. The list of participants shows who stands where.`, turn)
+  if ((m.everyone || m.rest) && members.length > n) {
+    // Nobody is left out: a roll call for those who did not take the floor.
+    const c = (v: string, word: string) => { const l = all.filter((x) => viewOf(x.pos.score) === v); return l.length ? `${l.length} ${word}${all.length <= 60 ? ` (${l.map((x) => nameOf(state, x.id)).join(', ')})` : ''}` : '' }
+    const what = m.aim === 'press' && m.targetId ? `pressure on ${nameOf(state, m.targetId)}` : m.aim === 'help' && m.targetId ? `help for ${nameOf(state, m.targetId)}` : matterWar(state, m) ? 'an end to the fighting' : SUBJECT_NAME[m.subject]
+    post(chat, 'note', `Positions on ${what}: ${[c('for', 'in favour'), c('against', 'against'), c('open', 'undecided')].filter(Boolean).join('; ')}. The list of participants gives the reasons.${m.rest && pool.length <= chosen.length ? ' Everyone has now spoken.' : ''}`, turn)
   }
   if (!bloc(state, chat, m, all, turn)) if (!askToInvite(state, chat, m, all, turn)) compromise(state, chat, m, all, turn)
   walkOut(state, chat, m, all, turn)
@@ -338,6 +370,10 @@ function sayPrivately(state: WorldState, chat: Chat, said: string, turn: number)
   if (chat.asked && !/^\s*(?:hello|hi)\b/i.test(said) && !t[id].open) {
     const a = explained(state, chat, said, turn)
     if (a) { post(chat, me, said, turn, { to: [id] }); post(chat, id, a, turn, { to: [me] }); return }
+  }
+  if (COMPLAINT.test(said) || INTERESTS.test(said) || (!t[id].open && WHY.test(said))) {
+    const a = COMPLAINT.test(said) ? hearComplaint(state, chat, id, turn, false) : INTERESTS.test(said) ? interestsOf(state, id) : explainSelf(state, chat, id, readMatter(state, chat, said), said)
+    if (a) { chat.archived = false; post(chat, me, said, turn, { to: [id] }); post(chat, id, a, turn, { to: [me] }); t[id].lastTurn = turn; return }
   }
   if (!talk(state, id, said, turn)) { post(chat, me, said, turn, { to: [id] }); post(chat, 'note', 'There is nobody left who could answer for this government.', turn) }
   syncAnswers(state, chat)
