@@ -19,6 +19,7 @@ import { openDecisions } from './pending'
 import { DiaryTab } from './DiaryTab'
 import { DiplomaticLifeTab, NationalLifeTab } from './LifeTabs'
 import { CalendarTab, ForcesTab, OrderTab, SupplyTab, UnTab } from './OrderTabs'
+import { NavyTab } from './NavyTab'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
 
 
@@ -84,6 +85,7 @@ export function WorldHub() {
           {tab === 'regions' && <RegionsTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'order' && <OrderTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'forces' && <ForcesTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'navy' && <NavyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'supply' && <SupplyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'un' && <UnTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'diary' && <DiaryTab state={state} entityId={entityId} setEntityId={setEntity} />}

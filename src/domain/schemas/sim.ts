@@ -5,6 +5,7 @@ import { Portfolio } from './portfolio'
 import { PublicLife } from './life'
 import { Diary } from './diary'
 import { Chat } from './chat'
+import { Navy } from './navy'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
 import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
@@ -800,6 +801,8 @@ export const SimState = z.object({
   diary: Diary.optional(),
   /** International Chat (sim/chat). */
   chats: z.record(z.string(), Chat).optional(),
+  /** Fleets at sea (sim/navy). */
+  navy: Navy.optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })

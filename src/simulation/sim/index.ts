@@ -17,6 +17,8 @@ import './society'
 import './companies'
 import './parties'
 import './order'
+// Fleets: their phrases ("send the Sixth Fleet to...") come before the strait orders.
+import './navy'
 // Before the other orders: its phrases are the more specific ones.
 import './order/orders'
 import './life'

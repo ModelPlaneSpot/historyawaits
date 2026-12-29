@@ -10,6 +10,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   { title: 'Country', tabs: [
     { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
     { id: 'forces', label: 'Armed Forces', hint: 'Doctrine, readiness, arms suppliers, tenders and the nuclear balance' },
+    { id: 'navy', label: 'Navies & Fleets', hint: 'Your fleets and their orders, every navy at sea, and foreign warships off your coasts' },
     { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
     { id: 'society', label: 'Society', hint: 'Age structure, births, migration and living conditions' },
     { id: 'climate', label: 'Climate & Health', hint: 'Emissions, air, water, disasters and epidemics' },

@@ -3,6 +3,7 @@ import { advanceOrder } from '../sim/order'
 import { advanceLife } from '../sim/life'
 import { advanceDiary } from '../sim/diary'
 import { advanceChats } from '../sim/chat'
+import { aiFleets, moveFleets, navalMonth, navyRng } from '../sim/navy'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
@@ -145,6 +146,10 @@ export const STAGES: Stage[] = [
   { id: 'order', label: 'Leaders, blocs, rivalries, armed forces, straits, the UN and national ambitions', cadence: 'month', run: (s, c) => advanceOrder(s, c.turn, c.rng) },
   { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
+  { id: 'navy', label: 'Fleets at sea: voyages, presence, escorts, blockades and naval battles', cadence: 'tick', run: (s, c) => {
+    moveFleets(s, c.turn)
+    if (c.monthEnd) { const rng = navyRng(c.turn); aiFleets(s, c.turn, rng); navalMonth(s, c.turn, rng) }
+  } },
   { id: 'military', label: 'Military readiness and conflicts', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceMilitary(e, c.atWarIds.has(e.id), c.turn)
     advanceWars(s, c.turn, c.rng)

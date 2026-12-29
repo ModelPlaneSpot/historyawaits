@@ -1,4 +1,4 @@
-import { openEmbassy, recallAmbassador } from '../../life/abroad'
+import { isRecalled, openEmbassy, recallAmbassador } from '../../life/abroad'
 import { applyRecognize, applyWithdrawRecognition } from '../../../modules/diplomacy'
 import { appointMinister } from '../../people'
 import type { EventDef } from '../types'
@@ -8,7 +8,8 @@ import { pairsAfter, unrecognized } from './pools'
 const QUARRELS = ['expulsion', 'spy_arrest', 'border_incident', 'airspace_violation', 'naval_faceoff', 'cyber_blame', 'consular_crisis', 'election_meddling', 'ship_detained', 'asylum', 'opposition_visit', 'cyber_spying', 'nationalization']
 export const DIPLOMACY: EventDef[] = [
   { id: 'ambassador_recall', no: 1, name: 'Ambassador recall', cat: 'diplomacy', sev: 'moderate', pool: 'foe', by: 'a', months: 4, gap: 3, answers: 'talks expel accept',
-    when: (c) => (c.fighting ? 0 : c.bad(-22) && c.bad(-22) + c.f(c.sanctions(c.b, c.a), 1, `${c.B} has sanctions on ${c.A}`) + c.f(!!c.after(60, ...QUARRELS), 2, 'A recent quarrel between them')),
+    // Only an ambassador who is there can be called home.
+    when: (c) => (c.fighting || !c.s.sim?.life?.posts[c.a.id]?.includes(c.b.id) || isRecalled(c.s, c.a.id, c.b.id) ? 0 : c.bad(-22) && c.bad(-22) + c.f(c.sanctions(c.b, c.a), 1, `${c.B} has sanctions on ${c.A}`) + c.f(!!c.after(60, ...QUARRELS), 2, 'A recent quarrel between them')),
     tell: (c) => [`${c.A} recalls its ambassador from ${c.B}`, `${c.A} has called its ambassador in ${c.b.capital} home for consultations. The foreign ministry says relations cannot go on as usual.`],
     run: (c) => { c.rel(-7); if (!c.dry) recallAmbassador(c.s, c.a.id, c.b.id) } },
   { id: 'expulsion', no: 2, name: 'Diplomatic expulsion', cat: 'diplomacy', sev: 'moderate', pool: 'foe', by: 'a', months: 4, gap: 3, answers: 'expel talks protest',
