@@ -575,6 +575,22 @@ export const PersonRole = z.enum([
 ])
 export type PersonRole = z.infer<typeof PersonRole>
 
+/** How a minister is doing: a score 0-100 that follows results, the
+ *  figures it is judged by as of last month, and the notable results. */
+export const MinisterRecord = z.object({
+  score: z.number(),
+  /** Score a year ago, for the trend. */
+  past: z.array(z.number()),
+  base: z.record(z.string(), z.number()),
+  /** The same figures when the minister took office. */
+  first: z.record(z.string(), z.number()).optional(),
+  months: z.number().int(),
+  /** Months in a row below 30. */
+  failing: z.number().int(),
+  log: z.array(z.object({ turn: z.number().int(), good: z.boolean(), text: z.string() })),
+})
+export type MinisterRecord = z.infer<typeof MinisterRecord>
+
 export const Person = z.object({
   id: z.string(),
   name: z.string(),
@@ -605,6 +621,8 @@ export const Person = z.object({
   gender: z.enum(['m', 'f']).optional(),
   /** Turn of death, retirement or removal from office. */
   endTurn: z.number().int().nullable().optional(),
+  /** A minister's record in office (sim/ministers.ts). */
+  perf: MinisterRecord.optional(),
 })
 export type Person = z.infer<typeof Person>
 
