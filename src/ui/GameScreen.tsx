@@ -1,3 +1,5 @@
+import { UnReport } from './UnReport'
+import { FlagStyles } from './FlagStyles'
 import { useEffect, useRef } from 'react'
 import { openDecisions } from './hub/pending'
 import { useGameStore } from '@/state/gameStore'
@@ -144,6 +146,8 @@ export function GameScreen() {
       <ChatWindow />
       <UnWindow />
       <ChatToast />
+      <UnReport />
+      <FlagStyles />
     </div>
   )
 }

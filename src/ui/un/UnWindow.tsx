@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { UnResolution, WorldState } from '@/domain/schemas'
 import { useGameStore } from '@/state/gameStore'
 import { formatShortGameDate } from '@/simulation/gameDate'
-import { countUp, councilOf, influenceAtUn, nameOf } from '@/simulation/sim/order'
+import { countUp, councilOf, influenceAtUn, nameOf, openSessions, sessionsOf } from '@/simulation/sim/order'
 import { UnCouncil, UnDraft, UnPastVotes, UnPropose, UnStanding } from '../hub/OrderTabs'
+import { AssemblyHall } from './AssemblyHall'
+import { CouncilChamber } from './CouncilChamber'
+import { DelegationCard, Proceedings } from './HallPanel'
+import { draftToShow, sessionToShow, useTally, useVoting, type Give } from './hallData'
+import { DelegationsPage, SessionsPage } from './UnPages'
+import { VoteMap } from './VoteMap'
+import './un.css'
 import { unAwaiting, unDrafts, unSeat } from './unData'
 
 export const UnIcon = () => (
@@ -22,7 +29,7 @@ export function UnButton() {
   const waiting = useAwaiting()
   const open = useGameStore((s) => s.openUn)
   return (
-    <button className={`topbar-un${waiting ? ' has-unread' : ''}`} onClick={() => open(waiting ? 'drafts' : undefined)} aria-label={`United Nations${waiting ? `, ${waiting} vote${waiting > 1 ? 's' : ''} waiting` : ''}`} title="United Nations: drafts, votes, vetoes and the Security Council">
+    <button className={`topbar-un${waiting ? ' has-unread' : ''}`} onClick={() => open()} aria-label={`United Nations${waiting ? `, ${waiting} vote${waiting > 1 ? 's' : ''} waiting` : ''}`} title="United Nations: the assembly hall, debates, votes and the Security Council">
       <UnIcon />
       <span className="topbar-un-long">United Nations</span><span className="topbar-un-short">UN</span>
       {waiting > 0 && <span className="chat-badge">{waiting}</span>}
@@ -31,47 +38,87 @@ export function UnButton() {
 }
 
 const PAGES = [
-  { id: 'drafts', label: 'Drafts before the UN' },
-  { id: 'propose', label: 'Propose a resolution' },
-  { id: 'council', label: 'Security Council' },
-  { id: 'votes', label: 'Past votes' },
+  { id: 'hall', label: 'Assembly hall', wide: true },
+  { id: 'council', label: 'Security Council', wide: true },
+  { id: 'map', label: 'World voting map', wide: false },
+  { id: 'delegations', label: 'Country delegations', wide: false },
+  { id: 'sessions', label: 'Meetings', wide: false },
+  { id: 'drafts', label: 'Drafts before the UN', wide: false },
+  { id: 'propose', label: 'Propose a resolution', wide: false },
+  { id: 'votes', label: 'Past votes', wide: false },
 ] as const
 
-/** The United Nations, as a window of its own: pages on the left,
- *  the page on the right. Orders sent from here keep it open. */
+/** The United Nations, as a window of its own: the hall of the General
+ *  Assembly first, the other pages beside it. Orders keep it open. */
 export function UnWindow() {
   const open = useGameStore((s) => s.unOpen)
   const hidden = useGameStore((s) => s.chatOpen || s.hubTab !== null)
   const world = useGameStore((s) => s.worldState)
+  if (!open || hidden || !world?.sim) return null
+  return <Window world={world} />
+}
+interface Shown { session: string | null; councilSession: string | null; draft: string | null; speech: string | null }
+function Window({ world }: { world: WorldState }) {
   const view = useGameStore((s) => s.unView)
   const show = useGameStore((s) => s.openUn)
   const close = useGameStore((s) => s.closeUn)
   const submit = useGameStore((s) => s.submitCommand)
+  const prepared = useGameStore((s) => s.submitLibraryAction)
   const busy = useGameStore((s) => s.busy)
   const [reply, setReply] = useState<{ view: string; text: string; ok: boolean } | null>(null)
+  const [shown, setShown] = useState<Shown>({ session: null, councilSession: null, draft: null, speech: null })
+  const [picked, setPicked] = useState<string | null>(null)
   useEffect(() => {
-    if (!open || hidden) return
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [open, hidden, close])
-  if (!open || hidden || !world?.sim) return null
-  const order = async (text: string) => {
+  }, [close])
+  const alive = !!world.sim!.order?.un && !!world.sim!.orgs.UN?.active
+  const drafts = useMemo(() => (alive ? unDrafts(world) : []), [alive, world])
+  const council = view === 'council'
+  // An open draft, or one just decided while its page is on the screen.
+  const single = alive ? world.sim!.order!.un.resolutions.find((x) => x.id === view) ?? null : null
+  const session = alive ? sessionToShow(world, council ? shown.councilSession : shown.session, council) : null
+  // Pages without a hall show the draft last looked at, in either body.
+  const pageDraft = view === 'map' || view === 'delegations' ? (alive ? world.sim!.order!.un.resolutions.find((x) => x.id === shown.draft) ?? drafts[0] ?? world.sim!.order!.un.resolutions[world.sim!.order!.un.resolutions.length - 1] ?? null : null) : null
+  const draft = pageDraft ?? (alive ? draftToShow(world, session, shown.draft) : null)
+  const tally = useTally(world, draft)
+  const { progress, replay } = useVoting(draft)
+  const speech = session ? session.speeches.find((x) => x.id === shown.speech) ?? session.speeches[session.speeches.length - 1] ?? null : null
+  const give: Give = (o) => {
     const before = useGameStore.getState().log.length
     setReply(null)
-    await submit(text)
-    const added = useGameStore.getState().log.slice(before).filter((x) => x.kind !== 'player')
-    const last = added.find((x) => x.kind === 'result' || x.kind === 'error') ?? added[added.length - 1]
-    if (last) setReply({ view: useGameStore.getState().unView, text: last.text, ok: last.kind !== 'error' })
+    const note = typeof o === 'string' ? '' : o.note
+    if (note.startsWith('un_ballot|')) setShown((x) => ({ ...x, draft: note.slice(10) }))
+    void (async () => {
+      if (typeof o === 'string') await submit(o)
+      else await prepared(o.label, { steps: [{ actor: world.playerEntityId, action: 'civic_order', target: o.target ?? null, organization: null, treatyType: null, quantity: null, unit: null, percent: null, note: o.note }] }, false)
+      const now = useGameStore.getState()
+      const added = now.log.slice(before).filter((x) => x.kind !== 'player')
+      const last = added.find((x) => x.kind === 'result' || x.kind === 'error') ?? added[added.length - 1]
+      if (!last) return
+      const ok = last.kind !== 'error'
+      if (ok && /^un_(?:next|hear|speak|session)/.test(note)) setShown((x) => ({ ...x, speech: null }))
+      if (ok && note.startsWith('un_session|') && now.worldState) {
+        const x = [...sessionsOf(now.worldState)].reverse().find((y) => y.callerId === world.playerEntityId)
+        if (x) { setShown((y) => ({ ...y, [x.council ? 'councilSession' : 'session']: x.id, draft: null, speech: null })); setPicked(null); show(x.council ? 'council' : 'hall') }
+      }
+      // What was said in the hall is on the screen already.
+      if (!ok || !/^un_(?:next|hear)/.test(note)) setReply({ view: useGameStore.getState().unView, text: last.text, ok })
+    })()
   }
-  const go = (text: string) => void order(text)
+  const go = (text: string) => give(text)
+  const goPage = (v: string) => { if (v === 'hall' || v === 'council' || v === 'map') setPicked(null); show(v) }
   const said = reply && reply.view === view ? reply : null
-  const alive = !!world.sim.order?.un && !!world.sim.orgs.UN?.active
-  const drafts = alive ? unDrafts(world) : []
-  const draft = drafts.find((x) => x.id === view) ?? null
-  const page = draft || view === 'menu' ? 'drafts' : view
+  const page = single ? 'drafts' : view === 'menu' ? 'hall' : view
+  const wide = page === 'hall' || page === 'council'
+  const pickSession = (id: string, inCouncil = council) => setShown({ ...shown, [inCouncil ? 'councilSession' : 'session']: id, draft: null, speech: null })
+  const watch = (x: UnResolution) => { setShown({ ...shown, [x.council ? 'councilSession' : 'session']: x.sessionId ?? null, draft: x.id, speech: null }); setPicked(null); show(x.council ? 'council' : 'hall') }
+  const Scene = council ? CouncilChamber : AssemblyHall
+  const answer = (busy || said) && <div className={`un-reply${said && !said.ok ? ' bad' : ''}`} role="status">{busy ? 'Our diplomats are on it…' : said!.text}</div>
+  const card = picked && <DelegationCard key={picked} state={world} id={picked} draft={draft} session={wide ? session : null} give={give} close={() => setPicked(null)} />
   return (
-    <div className="chat-overlay" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
+    <div className="chat-overlay un-overlay" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
       <div className={`chat-window un-window${view !== 'menu' ? ' has-main' : ''}`} role="dialog" aria-label="United Nations">
         <nav className="chat-side" aria-label="United Nations pages">
           <div className="chat-side-head"><UnIcon /><h2>United Nations</h2><button className="chat-x chat-side-close" onClick={close} aria-label="Close">✕</button></div>
@@ -79,9 +126,10 @@ export function UnWindow() {
           <div className="chat-list">
             {PAGES.map((p) => (
               <div key={p.id} className="un-group">
-                <button className={`chat-item un-page${page === p.id && !draft ? ' on' : ''}`} onClick={() => show(p.id)}>
+                <button className={`chat-item un-page${page === p.id && !single ? ' on' : ''}`} onClick={() => goPage(p.id)}>
                   <span className="chat-item-text"><span className="chat-item-top"><strong>{p.label}</strong></span></span>
                   {p.id === 'drafts' && drafts.length > 0 && <span className="un-count">{drafts.length}</span>}
+                  {(p.id === 'hall' || p.id === 'council') && alive && openSessions(world).some((x) => x.council === (p.id === 'council')) && <span className="un-live">In session</span>}
                 </button>
                 {p.id === 'drafts' && drafts.map((x) => <DraftItem key={x.id} world={world} x={x} on={x.id === view} pick={() => show(x.id)} />)}
               </div>
@@ -91,18 +139,34 @@ export function UnWindow() {
         <div className="chat-main un-main">
           <div className="un-head">
             <button className="chat-x chat-back" onClick={() => show('menu')} aria-label="Back">‹</button>
-            <h3>{draft ? draft.title : PAGES.find((p) => p.id === page)?.label ?? 'United Nations'}</h3>
+            <h3>{single ? single.title : PAGES.find((p) => p.id === page)?.label ?? 'United Nations'}</h3>
+            {(page === 'map' || page === 'delegations') && draft && <select aria-label="Draft" className="un-pick" value={draft.id} onChange={(e) => setShown({ ...shown, draft: e.target.value })}>{[...world.sim!.order!.un.resolutions].reverse().map((x) => <option key={x.id} value={x.id}>{x.passed === null ? 'Open: ' : ''}{x.title} ({formatShortGameDate(x.voteTurn)})</option>)}</select>}
             <button className="chat-x" onClick={close} aria-label="Close United Nations">✕</button>
           </div>
-          <div className="un-body hub-sys">
-            {(busy || said) && <div className={`un-reply${said && !said.ok ? ' bad' : ''}`} role="status">{busy ? 'Our diplomats are on it…' : said!.text}</div>}
-            {!alive ? <div className="hub-empty">The United Nations no longer exists.</div>
-              : draft ? <UnDraft key={draft.id} state={world} x={draft} order={go} />
-                : page === 'propose' ? <UnPropose state={world} order={go} />
-                  : page === 'council' ? <UnCouncil state={world} order={go} />
-                    : page === 'votes' ? <UnPastVotes state={world} max={60} />
-                      : <Drafts world={world} drafts={drafts} order={go} pick={show} />}
-          </div>
+          {!alive ? <div className="un-body hub-sys"><div className="hub-empty">The United Nations no longer exists.</div></div> : wide ? (
+            <div className={`un-stage${picked ? ' picked' : ''}`}>
+              <Scene state={world} session={session} draft={draft} tally={tally} speech={speech} progress={progress} selected={picked} pick={setPicked} />
+              <aside className="un-aside" aria-label={picked ? 'Delegation' : 'Proceedings'}>
+                {answer}
+                {card || <Proceedings key={session?.id ?? 'none'} state={world} session={session} draft={draft} speech={speech} showSpeech={(id) => setShown({ ...shown, speech: id })} give={give} busy={busy} go={goPage} pickSession={pickSession} council={council} replay={replay} />}
+                {council && !picked && <UnCouncil state={world} order={go} />}
+              </aside>
+            </div>
+          ) : (
+            <div className={`un-split${card ? ' picked' : ''}`}>
+              <div className="un-body hub-sys">
+                {answer}
+                {single ? <><UnDraft key={single.id} state={world} x={single} order={go} />{single.sessionId && <button className="primary un-watch" onClick={() => watch(single)}>{single.passed === null ? 'Follow it in the hall' : 'See it in the hall'}</button>}</>
+                  : page === 'propose' ? <UnPropose state={world} order={go} />
+                    : page === 'map' ? <VoteMap state={world} tally={tally} selected={picked} pick={setPicked} />
+                      : page === 'delegations' ? <DelegationsPage state={world} tally={tally} selected={picked} pick={setPicked} />
+                        : page === 'sessions' ? <SessionsPage state={world} give={give} busy={busy} show={(id, c) => { pickSession(id, c); goPage(c ? 'council' : 'hall') }} />
+                          : page === 'votes' ? <UnPastVotes state={world} max={60} />
+                            : <Drafts world={world} drafts={drafts} order={go} pick={show} />}
+              </div>
+              {card && (page === 'map' || page === 'delegations') && <aside className="un-aside">{card}</aside>}
+            </div>
+          )}
         </div>
       </div>
     </div>

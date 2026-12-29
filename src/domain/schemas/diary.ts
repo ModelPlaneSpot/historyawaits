@@ -7,6 +7,12 @@ export const DIARY_KIND_IDS = [
   'delivery', 'inspection', 'defence_budget', 'retirement', 'patrol', 'recruitment', 'defence_minister', 'tech_test',
   'factory', 'airport', 'rail_link', 'headquarters', 'budget', 'delay', 'university', 'tourism',
   'census', 'sport', 'festival', 'embassy_feast',
+  // Public affairs (sim/affairs)
+  'trust', 'foreign_policy', 'mediation', 'voting', 'alliance_row', 'violation', 'invitation', 'recognition', 'readiness',
+  'modernization', 'doctrine', 'arms_export', 'personnel', 'fleet', 'procurement', 'minister_rating', 'cabinet', 'regional_vote',
+  'party_pact', 'promise', 'poll', 'inquiry', 'succession', 'debt', 'fdi', 'bankruptcy', 'industry',
+  'relocation', 'labour_pact', 'forecast', 'currency', 'flag', 'capitals', 'uni_rank', 'loan', 'census_call',
+  'sympathy',
 ] as const
 export const DiaryKind = z.enum(DIARY_KIND_IDS)
 export type DiaryKind = z.infer<typeof DiaryKind>

@@ -3988,6 +3988,44 @@ h4.dispatch-headline {
   .chat-pick-gov { display: none; }
 }
 
+/* Public affairs: vote reports, fleets, debt clock, atlas, looking back */
+.vote { margin: 4px 0; }
+.vote-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--border); }
+.vote-bar i { display: block; height: 100%; }
+.vote-bar .for { background: var(--success); }
+.vote-bar .against { background: var(--danger); }
+.vote-bar .abstain { background: #7d8b92; }
+.vote-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.vote-key span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+.vote-key .for::before { background: var(--success); }
+.vote-key .against::before { background: var(--danger); }
+.vote-key .abstain::before { background: #7d8b92; }
+.vote-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.vote-row > summary { cursor: pointer; }
+.vote-head { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.un-report { position: fixed; left: 1rem; bottom: 1rem; z-index: 60; width: min(22rem, calc(100vw - 2rem)); max-height: 60vh; overflow: auto; padding: 0.8rem; background: var(--bg-panel-raised); border: 1px solid var(--accent); border-radius: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); font-size: 13px; }
+.un-report-head { display: flex; justify-content: space-between; align-items: center; }
+.un-report-vote { padding: 6px 0; }
+.map-legend-fleet { background: #f4f7f8; clip-path: polygon(0 60%, 45% 60%, 45% 5%, 85% 60%, 100% 60%, 78% 95%, 22% 95%); }
+.debt-clock { font-size: clamp(1.3rem, 4vw, 2.2rem); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--danger); overflow-wrap: anywhere; margin: 4px 0 10px; }
+.hub-table .wo-meter { min-width: 150px; grid-template-columns: minmax(0, 60px) minmax(50px, 1fr) minmax(26px, auto); }
+.hub-btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.look-back { display: flex; flex-direction: column; gap: 12px; }
+.look-back > * { flex: none; }
+.hub-num { width: 4.5rem; }
+.atlas-profile { display: flex; flex-wrap: wrap; gap: 16px; }
+.atlas-profile > div { flex: 1 1 280px; min-width: 0; }
+.atlas-flag { font-size: 6rem; line-height: 1em; height: 1em; flex: none; border: 1px solid var(--border); }
+.flag-preview { display: inline-block; width: 64px; height: 48px; border: 1px solid var(--border); }
+.look-year input[type='range'] { flex: 1 1 160px; }
+.look-num { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.look-line { display: flex; gap: 12px; width: 100%; padding: 4px 6px; text-align: left; background: none; border: none; border-radius: 4px; font-size: 13px; }
+.look-line.on, .look-line:hover { background: var(--bg-panel-raised); }
+.atlas-profile .hub-pair { gap: 12px; }
+.atlas-profile .hub-pair span { white-space: normal; min-width: 0; }
+.atlas-profile .hub-pair span:last-child { text-align: right; }
+
+
 /* ---- United Nations window (top bar), built on the chat window ---- */
 .topbar-un { display: inline-flex; align-items: center; gap: 0.45rem; border-color: var(--accent-dim); font-weight: 600; white-space: nowrap; flex: none; }
 .topbar-un.has-unread { border-color: var(--accent); color: var(--accent); }
@@ -4017,3 +4055,7 @@ h4.dispatch-headline {
   .topbar-un-short { display: none; }
   .topbar-un { padding-left: 0.5rem; padding-right: 0.5rem; }
 }
+
+/* Flags of Northern Cyprus and Somaliland, which the flag set lacks. */
+.fi-xn { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20480%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M0%200h640v480H0z%22%2F%3E%3Cpath%20fill%3D%22%23e30a17%22%20d%3D%22M0%2048h640v56H0zM0%20376h640v56H0z%22%2F%3E%3Cpath%20fill%3D%22%23e30a17%22%20d%3D%22M262%20168a84%2084%200%201%200%200%20144%2067%2067%200%201%201%200-144zM258.0%20240.0L287.0%20230.6L287.0%20200.1L305.0%20224.7L334.0%20215.3L316.0%20240.0L334.0%20264.7L305.0%20255.3L287.0%20279.9L287.0%20249.4z%22%2F%3E%3C%2Fsvg%3E"); }
+.fi-xs { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20480%22%3E%3Cpath%20fill%3D%22%23006c35%22%20d%3D%22M0%200h640v160H0z%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M0%20160h640v160H0z%22%2F%3E%3Cpath%20fill%3D%22%23d21034%22%20d%3D%22M0%20320h640v160H0z%22%2F%3E%3Cpath%20d%3D%22M320.0%20176.0L335.3%20223.0L384.7%20223.0L344.7%20252.0L360.0%20299.0L320.0%20270.0L280.0%20299.0L295.3%20252.0L255.3%20223.0L304.7%20223.0z%22%2F%3E%3Ctext%20x%3D%22320%22%20y%3D%22106%22%20font-size%3D%2266%22%20font-family%3D%22serif%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%20direction%3D%22rtl%22%3E%D9%84%D8%A7%20%D8%A5%D9%84%D9%87%20%D8%A5%D9%84%D8%A7%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B1%D8%B3%D9%88%D9%84%20%D8%A7%D9%84%D9%84%D9%87%3C%2Ftext%3E%3C%2Fsvg%3E"); }

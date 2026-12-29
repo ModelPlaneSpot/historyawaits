@@ -45,7 +45,7 @@ await shot('diary')
 const fields = card('diary-list').locator('select')
 await fields.nth(0).selectOption('military')
 const labels = await card('diary-list').locator('.diary-kind').allInnerTexts()
-check(labels.length > 0 && labels.every((x) => ['Equipment delivery', 'Base inspection', 'Defence spending', 'Equipment retired', 'Joint patrol', 'Recruitment', 'Defence minister', 'Technology test'].includes(x)), 'the field filter works')
+check(labels.length > 0 && labels.every((x) => ['Equipment delivery', 'Base inspection', 'Defence spending', 'Equipment retired', 'Joint patrol', 'Recruitment', 'Defence minister', 'Technology test', 'Military alerts', 'Renewed equipment', 'Military doctrine', 'Arms exports', 'People in uniform', 'Fleets abroad', 'Late equipment'].includes(x)), 'the field filter works')
 await fields.nth(0).selectOption('all')
 await card('diary-list').locator('input[type=checkbox]').check()
 const own = (await diary()).entries.filter((e) => e.ids.includes('DEU')).length

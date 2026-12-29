@@ -1,0 +1,110 @@
+import type { FlagDesign, Fleet, PolicyGoal } from '@/domain/schemas'
+
+/** Facts about the real world behind public affairs. Figures are rounded. */
+export interface Sea { id: string; name: string; at: [number, number]; re: RegExp; strait?: string; near: string[] }
+export const SEAS: Sea[] = [
+  { id: 'med', name: 'the Mediterranean Sea', at: [34.6, 18.5], re: /\bmediterranean\b/i, near: ['ITA', 'GRC', 'TUR', 'EGY', 'LBY', 'ISR', 'LBN', 'SYR', 'TUN', 'DZA', 'FRA', 'ESP', 'CYP', 'MLT', 'MAR'] },
+  { id: 'red', name: 'the Red Sea', at: [20.5, 38.4], re: /\bred sea\b/i, strait: 'bab', near: ['EGY', 'SAU', 'YEM', 'SDN', 'ERI', 'DJI', 'ISR', 'JOR'] },
+  { id: 'gulf', name: 'the Persian Gulf', at: [27, 51.3], re: /\b(?:persian|arabian) gulf\b|\bthe gulf\b(?! of)/i, strait: 'hormuz', near: ['IRN', 'SAU', 'ARE', 'QAT', 'KWT', 'BHR', 'IRQ', 'OMN'] },
+  { id: 'aden', name: 'the Gulf of Aden', at: [12.6, 48.6], re: /\bgulf of aden\b|\bhorn of africa\b/i, strait: 'bab', near: ['YEM', 'SOM', 'DJI', 'SOL', 'OMN'] },
+  { id: 'indian', name: 'the Indian Ocean', at: [-7, 74], re: /\bindian ocean\b/i, near: ['IND', 'LKA', 'MDV', 'MUS', 'IDN', 'KEN', 'TZA', 'MDG', 'PAK'] },
+  { id: 'scs', name: 'the South China Sea', at: [13, 114], re: /\bsouth china sea\b/i, near: ['CHN', 'VNM', 'PHL', 'MYS', 'BRN', 'TWN', 'IDN', 'SGP'] },
+  { id: 'taiwan', name: 'the waters around Taiwan', at: [22.2, 123.6], re: /\b(?:waters|sea) (?:around|near|off) taiwan\b|\bphilippine sea\b/i, strait: 'taiwan', near: ['TWN', 'CHN', 'JPN', 'PHL'] },
+  { id: 'japan', name: 'the Sea of Japan', at: [39.7, 134.6], re: /\bsea of japan\b|\beast sea\b/i, near: ['JPN', 'KOR', 'PRK', 'RUS'] },
+  { id: 'pacific', name: 'the western Pacific', at: [17, 146], re: /\bpacific\b/i, near: ['JPN', 'PHL', 'AUS', 'PNG', 'FSM', 'PLW'] },
+  { id: 'baltic', name: 'the Baltic Sea', at: [56.6, 18.8], re: /\bbaltic\b/i, strait: 'danish', near: ['SWE', 'FIN', 'EST', 'LVA', 'LTU', 'POL', 'DEU', 'DNK', 'RUS'] },
+  { id: 'black', name: 'the Black Sea', at: [43.4, 34.2], re: /\bblack sea\b/i, strait: 'bosporus', near: ['UKR', 'RUS', 'TUR', 'ROU', 'BGR', 'GEO'] },
+  { id: 'northsea', name: 'the North Sea', at: [56.5, 3], re: /\bnorth sea\b/i, near: ['GBR', 'NOR', 'DNK', 'DEU', 'NLD', 'BEL'] },
+  { id: 'arctic', name: 'the Arctic Ocean', at: [73.5, 30], re: /\barctic\b|\bbarents\b/i, near: ['RUS', 'NOR', 'USA', 'CAN', 'DNK', 'ISL'] },
+  { id: 'atlantic', name: 'the North Atlantic', at: [44, -36], re: /\b(?:north )?atlantic\b/i, near: ['USA', 'CAN', 'GBR', 'IRL', 'PRT', 'ISL', 'ESP', 'FRA'] },
+  { id: 'southatl', name: 'the South Atlantic', at: [-34, -30], re: /\bsouth(?:ern)? atlantic\b/i, near: ['ARG', 'BRA', 'ZAF', 'URY', 'NAM', 'AGO'] },
+  { id: 'guinea', name: 'the Gulf of Guinea', at: [2, 3.5], re: /\bgulf of guinea\b/i, near: ['NGA', 'GHA', 'CMR', 'CIV', 'GAB', 'GNQ', 'BEN', 'TGO'] },
+  { id: 'carib', name: 'the Caribbean Sea', at: [15, -73.5], re: /\bcaribbean\b/i, near: ['VEN', 'COL', 'CUB', 'HTI', 'DOM', 'JAM', 'PAN', 'USA', 'TTO'] },
+]
+export const SEA: Record<string, Sea> = Object.fromEntries(SEAS.map((s) => [s.id, s]))
+/** "south atlantic" must not be read as the North Atlantic. */
+export const seaIn = (t: string): Sea | null => SEA.southatl.re.test(t) ? SEA.southatl : (SEAS.find((s) => s.re.test(t)) ?? null)
+/** Navies that are usually far from home, 2020s: [owner, sea, ships]. */
+export const USUAL_FLEETS: [string, string, number, Fleet['mission']][] = [
+  ['USA', 'gulf', 12, 'presence'], ['USA', 'med', 14, 'presence'], ['USA', 'pacific', 45, 'presence'], ['USA', 'red', 6, 'escort'], ['USA', 'carib', 5, 'presence'],
+  ['CHN', 'aden', 3, 'escort'], ['CHN', 'scs', 40, 'presence'], ['RUS', 'arctic', 20, 'presence'], ['RUS', 'med', 4, 'presence'],
+  ['GBR', 'gulf', 3, 'presence'], ['GBR', 'southatl', 1, 'presence'], ['FRA', 'indian', 5, 'presence'], ['FRA', 'gulf', 2, 'presence'], ['IND', 'aden', 4, 'escort'], ['JPN', 'aden', 1, 'escort'], ['KOR', 'aden', 1, 'escort'], ['ITA', 'red', 2, 'escort'],
+]
+
+/** Universities with their standing in the world, 0-100 (a rounded average
+ *  of the well-known international tables, mid 2020s). */
+export const UNIVERSITIES: [string, string, number][] = [
+  ['Massachusetts Institute of Technology', 'USA', 98], ['University of Oxford', 'GBR', 97.6], ['Harvard University', 'USA', 97.5], ['Stanford University', 'USA', 97.2], ['University of Cambridge', 'GBR', 96.9], ['California Institute of Technology', 'USA', 95.4], ['Imperial College London', 'GBR', 94.8],
+  ['Princeton University', 'USA', 94.6], ['ETH Zurich', 'CHE', 94.2], ['University of California, Berkeley', 'USA', 94], ['Yale University', 'USA', 93], ['University College London', 'GBR', 92.6], ['Tsinghua University', 'CHN', 92.4], ['Peking University', 'CHN', 92], ['University of Chicago', 'USA', 91.6],
+  ['National University of Singapore', 'SGP', 91.4], ['University of Pennsylvania', 'USA', 91], ['University of Toronto', 'CAN', 89.4], ['University of Tokyo', 'JPN', 88.6], ['EPFL Lausanne', 'CHE', 88], ['University of Melbourne', 'AUS', 87.6], ['University of Edinburgh', 'GBR', 87.2], ['Technical University of Munich', 'DEU', 87],
+  ['PSL University Paris', 'FRA', 86.6], ['Nanyang Technological University', 'SGP', 86.4], ['Seoul National University', 'KOR', 85.4], ['Fudan University', 'CHN', 85.2], ['McGill University', 'CAN', 85], ['LMU Munich', 'DEU', 84.8], ['University of Sydney', 'AUS', 84.6], ['Zhejiang University', 'CHN', 84.4], ['Kyoto University', 'JPN', 84],
+  ['Delft University of Technology', 'NLD', 83.6], ['University of Amsterdam', 'NLD', 83], ['Paris-Saclay University', 'FRA', 83], ['KU Leuven', 'BEL', 82.8], ['Karolinska Institute', 'SWE', 82.6], ['Heidelberg University', 'DEU', 82.4], ['KAIST', 'KOR', 82], ['University of Copenhagen', 'DNK', 80.6], ['National Taiwan University', 'TWN', 80],
+  ['Trinity College Dublin', 'IRL', 77], ['University of Helsinki', 'FIN', 77], ['University of Oslo', 'NOR', 76.6], ['University of Vienna', 'AUT', 75.6], ['Lomonosov Moscow State University', 'RUS', 74.6], ['Tel Aviv University', 'ISR', 74], ['Hebrew University of Jerusalem', 'ISR', 74], ['Technion', 'ISR', 73.6],
+  ['Politecnico di Milano', 'ITA', 75], ['University of Bologna', 'ITA', 74.4], ['University of Barcelona', 'ESP', 74.6], ['University of Buenos Aires', 'ARG', 73], ['University of São Paulo', 'BRA', 74], ['National Autonomous University of Mexico', 'MEX', 72], ['University of Auckland', 'NZL', 76], ['University of Cape Town', 'ZAF', 71.6],
+  ['Indian Institute of Technology Bombay', 'IND', 72.6], ['Indian Institute of Science', 'IND', 72], ['University of Malaya', 'MYS', 74.6], ['King Abdulaziz University', 'SAU', 71], ['Khalifa University', 'ARE', 70.6], ['Charles University', 'CZE', 71], ['University of Warsaw', 'POL', 69.6], ['Cairo University', 'EGY', 65],
+  ['University of Tehran', 'IRN', 66], ['Middle East Technical University', 'TUR', 67], ['Chulalongkorn University', 'THA', 68], ['University of Indonesia', 'IDN', 67], ['University of Lisbon', 'PRT', 70], ['University of Athens', 'GRC', 68], ['Pontifical Catholic University of Chile', 'CHL', 73], ['Quaid-i-Azam University', 'PAK', 64],
+  ['University of Nairobi', 'KEN', 58], ['University of Ibadan', 'NGA', 57], ['Taras Shevchenko National University of Kyiv', 'UKR', 61], ['University of the Philippines', 'PHL', 65], ['Vietnam National University', 'VNM', 62], ['Al-Farabi Kazakh National University', 'KAZ', 67],
+]
+
+/** People in the capital and its suburbs, millions, mid 2020s. */
+export const CAPITAL_PEOPLE: Record<string, number> = {
+  JPN: 37, IDN: 34, IND: 33.8, BGD: 23.9, EGY: 22.6, MEX: 22.5, CHN: 22.2, PHL: 24.5, KOR: 25.5, PAK: 1.3, ARG: 15.6, RUS: 17.3, TUR: 5.9, COD: 17.8, GBR: 14.9, FRA: 11.3, PER: 11.4, THA: 17.4, COL: 11.7, AGO: 9.7, IRN: 9.6, VNM: 8.6, IRQ: 8, SAU: 7.8, CHL: 7, ESP: 6.8, TZA: 0.8,
+  MMR: 0.9, SGP: 6, USA: 6.3, SDN: 6.6, KEN: 5.5, ETH: 5.7, AFG: 4.7, JOR: 2.3, GHA: 2.8, DEU: 5.5, ITA: 4.3, GRC: 3.1, PRT: 3, ISR: 1.3, UKR: 3, POL: 3.1, AUT: 2.9, HUN: 3, ROU: 2.3, BLR: 2, CZE: 2.7, SWE: 2.4, DNK: 2.1, NOR: 1.6, FIN: 1.6, IRL: 2.1, BEL: 2.1, NLD: 2.5, CHE: 0.4, BGR: 1.7, SRB: 1.7,
+  HRV: 1.1, SVK: 0.7, SVN: 0.6, LTU: 0.8, LVA: 0.9, EST: 0.6, BIH: 0.6, ALB: 0.9, MKD: 0.6, MNE: 0.2, MDA: 0.7, XKX: 0.5, ISL: 0.25, LUX: 0.6, MLT: 0.4, CYP: 0.35, BRA: 4.9, CAN: 1.5, AUS: 0.5, NZL: 0.42, NGA: 4, ZAF: 2.9, DZA: 4, MAR: 2, TUN: 2.5, LBY: 1.2, SEN: 3.5, CIV: 0.4, MLI: 3, BFA: 3.4, NER: 1.5,
+  TCD: 1.7, CMR: 4.7, CAF: 1, COG: 2.7, GAB: 0.9, UGA: 4.1, RWA: 1.3, BDI: 1.2, SOM: 2.8, DJI: 0.6, ERI: 1.1, ZMB: 3.3, ZWE: 1.6, MOZ: 1.2, MDG: 4, MWI: 1.3, NAM: 0.5, BWA: 0.3, GIN: 2.2, SLE: 1.3, LBR: 1.7, TGO: 2.1, BEN: 0.3, MRT: 1.5, CUB: 2.1, DOM: 3.6, HTI: 3.1, JAM: 1.2, GTM: 3.2, HND: 1.6, SLV: 1.2,
+  NIC: 1.1, CRI: 1.5, PAN: 2, VEN: 3, ECU: 2, BOL: 1.9, PRY: 3.6, URY: 1.8, GUY: 0.2, SUR: 0.24, SYR: 2.6, LBN: 2.4, KWT: 3.4, QAT: 2.6, ARE: 1.6, OMN: 1.7, BHR: 0.7, YEM: 3.4, KAZ: 1.4, UZB: 3, TKM: 1, KGZ: 1.2, TJK: 1, AZE: 2.5, GEO: 1.1, ARM: 1.1, MNG: 1.7, PRK: 3.2, NPL: 1.6, LKA: 0.6, BTN: 0.15, MDV: 0.2,
+  KHM: 2.4, LAO: 0.7, MYS: 8.8, BRN: 0.2, TWN: 7, PNG: 0.42, FJI: 0.18,
+}
+
+export interface Identity { symbol: string; known: string }
+/** National symbols and heritage. */
+export const IDENTITY: Record<string, Identity> = {
+  USA: { symbol: 'Bald eagle, rose', known: 'Statue of Liberty, Grand Canyon, jazz and Hollywood' }, CHN: { symbol: 'Dragon, peony', known: 'Great Wall, Forbidden City, calligraphy and tea' }, RUS: { symbol: 'Bear, double-headed eagle', known: 'Red Square, Hermitage, ballet and literature' },
+  GBR: { symbol: 'Lion, rose, thistle, daffodil and shamrock', known: 'Stonehenge, Tower of London, Shakespeare and pop music' }, FRA: { symbol: 'Gallic rooster, Marianne', known: 'Eiffel Tower, Louvre, Versailles, cuisine and fashion' }, DEU: { symbol: 'Federal eagle, oak', known: 'Brandenburg Gate, Cologne Cathedral, Bach and Beethoven' },
+  ITA: { symbol: 'Italian wolf, the Tricolore', known: 'Colosseum, Venice, Renaissance art, opera and cuisine' }, ESP: { symbol: 'Bull, carnation', known: 'Alhambra, Sagrada Família, flamenco' }, PRT: { symbol: 'Rooster of Barcelos, armillary sphere', known: 'Tower of Belém, fado, the age of discovery' }, NLD: { symbol: 'Lion, tulip', known: 'Canals of Amsterdam, windmills, Rembrandt and Van Gogh' },
+  BEL: { symbol: 'Lion, poppy', known: 'Grand-Place, chocolate, comics' }, CHE: { symbol: 'Edelweiss, the white cross', known: 'The Alps, watches, direct democracy' }, AUT: { symbol: 'Eagle, edelweiss', known: 'Schönbrunn, Mozart, coffee houses' }, SWE: { symbol: 'Elk, the three crowns', known: 'Nobel Prize, midsummer, design' }, NOR: { symbol: 'Lion, purple saxifrage', known: 'Fjords, Viking ships, winter sport' },
+  DNK: { symbol: 'Mute swan, the Dannebrog', known: 'The Little Mermaid, Andersen, design' }, FIN: { symbol: 'Brown bear, lily of the valley', known: 'Sauna, lakes, the Kalevala' }, ISL: { symbol: 'Gyrfalcon', known: 'Sagas, geysers, the old Althing' }, IRL: { symbol: 'Harp, shamrock', known: 'Book of Kells, folk music, literature' }, POL: { symbol: 'White eagle', known: 'Old towns of Kraków and Warsaw, Chopin' },
+  CZE: { symbol: 'Double-tailed lion, linden', known: 'Prague Castle, glass, beer' }, HUN: { symbol: 'Turul, tulip', known: 'Parliament in Budapest, thermal baths, folk music' }, ROU: { symbol: 'Golden eagle, dog rose', known: 'Painted monasteries, Carpathian castles' }, BGR: { symbol: 'Lion, rose', known: 'Rila Monastery, rose oil, Cyrillic script' }, GRC: { symbol: 'Owl of Athena, olive', known: 'Acropolis, Olympia, philosophy and theatre' },
+  TUR: { symbol: 'Crescent and star, tulip', known: 'Hagia Sophia, Cappadocia, Ephesus' }, UKR: { symbol: 'Trident, sunflower', known: 'Saint Sophia in Kyiv, embroidery, wheat fields' }, SRB: { symbol: 'Double-headed eagle', known: 'Medieval monasteries, epic songs' }, HRV: { symbol: 'Chequerboard, marten', known: 'Dubrovnik, Dalmatian coast' }, ISR: { symbol: 'Menorah, star of David, hoopoe', known: 'Old City of Jerusalem, Masada, the Dead Sea Scrolls' },
+  PSE: { symbol: 'Olive tree, sunbird', known: 'Bethlehem, Hebron, embroidery' }, GAZ: { symbol: 'Olive tree, phoenix', known: 'Ancient harbour, Great Omari Mosque, embroidery' }, EGY: { symbol: 'Eagle of Saladin, lotus', known: 'Pyramids of Giza, Luxor, the Nile' }, SAU: { symbol: 'Palm and swords, camel', known: 'Mecca and Medina, Al-Ula' }, ARE: { symbol: 'Falcon', known: 'Desert heritage, falconry, modern skylines' },
+  QAT: { symbol: 'Arabian oryx', known: 'Pearl diving, falconry, Al Zubarah' }, JOR: { symbol: 'Arabian oryx, black iris', known: 'Petra, Wadi Rum, Jerash' }, LBN: { symbol: 'Cedar', known: 'Baalbek, Byblos, cuisine' }, SYR: { symbol: 'Eagle, jasmine', known: 'Old Damascus, Aleppo, Palmyra' }, IRQ: { symbol: 'Eagle of Saladin, rose', known: 'Babylon, Ur, the first writing' }, IRN: { symbol: 'Lion, Asiatic cheetah, tulip', known: 'Persepolis, Isfahan, poetry and carpets' },
+  IND: { symbol: 'Tiger, peacock, lotus', known: 'Taj Mahal, Varanasi, yoga, cinema and many faiths' }, PAK: { symbol: 'Markhor, jasmine', known: 'Mohenjo-daro, Lahore Fort' }, BGD: { symbol: 'Bengal tiger, water lily', known: 'Sundarbans, language movement' }, LKA: { symbol: 'Lion, blue water lily', known: 'Sigiriya, tea, Buddhist temples' }, NPL: { symbol: 'Cow, rhododendron', known: 'Mount Everest, Kathmandu Valley' }, AFG: { symbol: 'Snow leopard', known: 'Silk Road cities, Bamiyan, carpets' },
+  JPN: { symbol: 'Chrysanthemum, cherry blossom, crane', known: 'Temples of Kyoto, Mount Fuji, tea ceremony, manga' }, KOR: { symbol: 'Hibiscus, tiger', known: 'Palaces of Seoul, Hangul, K-pop' }, PRK: { symbol: 'Chollima, magnolia', known: 'Goguryeo tombs, Mount Paektu' }, TWN: { symbol: 'Plum blossom, Formosan bear', known: 'National Palace Museum, night markets' }, MNG: { symbol: 'Horse, Soyombo', known: 'Steppe nomads, Genghis Khan, Naadam' },
+  VNM: { symbol: 'Water buffalo, lotus', known: 'Ha Long Bay, Hue, Hoi An' }, THA: { symbol: 'Elephant, garuda', known: 'Ayutthaya, Grand Palace, cuisine' }, KHM: { symbol: 'Kouprey, rumdul', known: 'Angkor Wat, Apsara dance' }, IDN: { symbol: 'Garuda, Komodo dragon', known: 'Borobudur, batik, gamelan' }, MYS: { symbol: 'Tiger, hibiscus', known: 'George Town, rain forests' }, PHL: { symbol: 'Philippine eagle, sampaguita', known: 'Rice terraces, fiestas' }, SGP: { symbol: 'Merlion, orchid', known: 'Harbour, hawker food, garden city' },
+  AUS: { symbol: 'Kangaroo, emu, golden wattle', known: 'Uluru, Sydney Opera House, Aboriginal art' }, NZL: { symbol: 'Kiwi, silver fern', known: 'Maori culture, Milford Sound' }, CAN: { symbol: 'Maple leaf, beaver', known: 'Rocky Mountains, Old Québec, ice hockey' }, MEX: { symbol: 'Golden eagle, dahlia', known: 'Teotihuacan, Chichén Itzá, Day of the Dead' }, CUB: { symbol: 'Tocororo, royal palm', known: 'Old Havana, son and salsa' },
+  BRA: { symbol: 'Rufous-bellied thrush, ipê', known: 'Carnival, Amazon, samba and football' }, ARG: { symbol: 'Sun of May, ceibo', known: 'Tango, Patagonia, gauchos' }, CHL: { symbol: 'Condor, copihue', known: 'Easter Island, Atacama, poetry' }, PER: { symbol: 'Vicuña, cantuta', known: 'Machu Picchu, Nazca lines' }, COL: { symbol: 'Andean condor, orchid', known: 'Cartagena, gold museum, coffee' }, VEN: { symbol: 'Troupial, orchid', known: 'Angel Falls, joropo' }, BOL: { symbol: 'Condor, kantuta', known: 'Tiwanaku, Uyuni salt flat' },
+  ZAF: { symbol: 'Springbok, protea', known: 'Table Mountain, Robben Island, eleven languages and more' }, NGA: { symbol: 'Eagle, yellow trumpet', known: 'Benin bronzes, Nollywood, Afrobeats' }, ETH: { symbol: 'Lion of Judah, calla lily', known: 'Churches of Lalibela, Axum, coffee' }, KEN: { symbol: 'Lion', known: 'Maasai Mara, long-distance running' }, GHA: { symbol: 'Black star, tawny eagle', known: 'Ashanti kingdom, kente cloth' }, SEN: { symbol: 'Lion, baobab', known: 'Gorée Island, mbalax music' },
+  MAR: { symbol: 'Barbary lion, green star', known: 'Medinas of Fez and Marrakesh' }, DZA: { symbol: 'Fennec fox', known: 'Casbah of Algiers, Roman Timgad' }, TUN: { symbol: 'Jasmine', known: 'Carthage, El Djem' }, KAZ: { symbol: 'Golden eagle, snow leopard', known: 'Steppe riders, yurts, Baikonur' }, UZB: { symbol: 'Humo bird', known: 'Samarkand, Bukhara, silk' }, GEO: { symbol: 'Saint George, wolf', known: 'Polyphonic song, wine since 6000 BC' }, ARM: { symbol: 'Mount Ararat, apricot', known: 'Monasteries, khachkars' }, AZE: { symbol: 'Flame, Karabakh horse', known: 'Baku old city, mugham' },
+}
+
+/** Works that museums lend. */
+export const WORKS: { name: string; owner: string; from: string; re: RegExp }[] = [
+  { name: 'the Rosetta Stone', owner: 'GBR', from: 'British Museum', re: /\brosetta\b/i }, { name: 'sculptures from the Parthenon', owner: 'GBR', from: 'British Museum', re: /\bparthenon|elgin\b/i }, { name: 'the Venus de Milo', owner: 'FRA', from: 'Louvre', re: /\bvenus de milo\b/i }, { name: 'paintings by Monet', owner: 'FRA', from: "Musée d'Orsay", re: /\bmonet\b/i },
+  { name: 'treasures of Tutankhamun', owner: 'EGY', from: 'Grand Egyptian Museum', re: /\btutankhamu?n\b/i }, { name: 'warriors of the Terracotta Army', owner: 'CHN', from: 'Emperor Qinshihuang Museum', re: /\bterracotta\b/i }, { name: 'paintings by Rembrandt', owner: 'NLD', from: 'Rijksmuseum', re: /\brembrandt\b/i }, { name: 'paintings by Van Gogh', owner: 'NLD', from: 'Van Gogh Museum', re: /\bvan gogh\b/i },
+  { name: 'Dead Sea Scrolls', owner: 'ISR', from: 'Israel Museum', re: /\bdead sea scrolls?\b/i }, { name: 'drawings by Leonardo da Vinci', owner: 'ITA', from: 'Uffizi', re: /\bleonardo|da vinci\b/i }, { name: 'paintings by Velázquez', owner: 'ESP', from: 'Prado', re: /\bvel[aá]zquez\b/i }, { name: 'Impressionist paintings', owner: 'USA', from: 'Metropolitan Museum of Art', re: /\bimpressionists?\b/i },
+  { name: 'Scythian gold', owner: 'UKR', from: 'National Museum of History', re: /\bscythian\b/i }, { name: 'paintings by Matisse', owner: 'RUS', from: 'Hermitage', re: /\bmatisse\b/i }, { name: 'the bust collection of ancient Amarna', owner: 'DEU', from: 'Neues Museum', re: /\b(?:amarna|nefertiti)\b/i }, { name: 'the golden mask of Agamemnon', owner: 'GRC', from: 'National Archaeological Museum', re: /\bagamemnon\b/i },
+  { name: 'Persian reliefs and gold', owner: 'IRN', from: 'National Museum of Iran', re: /\bpersian (?:gold|reliefs?)\b/i }, { name: 'Aztec sculptures', owner: 'MEX', from: 'National Museum of Anthropology', re: /\baztec\b/i }, { name: 'samurai armour and woodblock prints', owner: 'JPN', from: 'Tokyo National Museum', re: /\bsamurai\b/i }, { name: 'Benin bronzes', owner: 'NGA', from: 'Edo Museum', re: /\bbenin bronzes?\b/i },
+  { name: 'gold of the Inca', owner: 'PER', from: 'Larco Museum', re: /\binca\b/i }, { name: 'Celadon pottery', owner: 'KOR', from: 'National Museum of Korea', re: /\bceladon\b/i }, { name: 'Ottoman treasures', owner: 'TUR', from: 'Topkapı Palace', re: /\bottoman\b/i }, { name: 'Chola bronzes', owner: 'IND', from: 'National Museum', re: /\bchola\b/i }, { name: 'paintings by Klimt', owner: 'AUT', from: 'Belvedere', re: /\bklimt\b/i }, { name: 'paintings by Munch', owner: 'NOR', from: 'Munch Museum', re: /\bmunch\b/i },
+]
+
+/** Who recognizes whom, 2025. For Kosovo: the states that do not. */
+export const RECOGNIZERS: Record<string, { only?: string[]; not?: string[] }> = {
+  TWN: { only: ['PRY', 'GTM', 'BLZ', 'HTI', 'SWZ', 'PLW', 'MHL', 'TUV', 'VAT', 'KNA', 'LCA', 'VCT'] },
+  XKX: { not: ['SRB', 'RUS', 'CHN', 'ESP', 'GRC', 'ROU', 'SVK', 'CYP', 'IND', 'BRA', 'UKR', 'GEO', 'MDA', 'BLR', 'KAZ', 'IRN', 'IRQ', 'SYR', 'DZA', 'ARG', 'CHL', 'VEN', 'CUB', 'BOL', 'MEX', 'IDN', 'VNM', 'PRK', 'LKA', 'ZAF', 'ETH', 'AGO', 'NGA', 'PHL', 'ARM', 'AZE', 'BIH', 'VAT', 'TWN', 'MAR', 'TUN', 'LBN', 'PSE'] },
+  CYN: { only: ['TUR'] }, SOL: { only: [] }, GAZ: { only: [] },
+}
+
+export const GOAL_TEXT: Record<PolicyGoal, { name: string; re: RegExp }> = {
+  trade: { name: 'more trade', re: /\btrade|econom\w*|business\b/i }, alliances: { name: 'stronger alliances', re: /\balli\w+|partners?\w*\b/i }, peace: { name: 'peace and mediation', re: /\bpeace|mediat\w*|diplomacy\b/i }, rights: { name: 'democracy and human rights', re: /\brights|democra\w*|freedom\b/i },
+  energy: { name: 'secure energy', re: /\benergy|oil|gas\b/i }, climate: { name: 'climate protection', re: /\bclimate|environment\b/i }, region: { name: 'a leading role in the region', re: /\bregion\w*|neighbou?r\w*\b/i }, strength: { name: 'military strength', re: /\bmilitary|strength|security|defen[cs]e|deterrence\b/i }, development: { name: 'help for poorer countries', re: /\bdevelopment|aid|poor\w*|humanitarian\b/i },
+}
+
+export const COLOURS: Record<string, string> = { red: '#c8102e', green: '#00843d', blue: '#0033a0', white: '#ffffff', black: '#101010', yellow: '#fcd116', gold: '#e5b700', orange: '#ff7900', purple: '#5b2d8e', 'light blue': '#6ab2e7', brown: '#6b4423', grey: '#8a8d8f' }
+/** Colours chosen when a country renews its flag, by the kind of change. */
+export const NEW_FLAGS: Record<string, FlagDesign[]> = {
+  democracy: [{ dir: 'h', colors: ['#0033a0', '#ffffff', '#00843d'], emblem: 'sun', emblemColor: '#fcd116' }, { dir: 'v', colors: ['#ffffff', '#6ab2e7', '#ffffff'], emblem: 'star', emblemColor: '#0033a0' }],
+  military_junta: [{ dir: 'h', colors: ['#c8102e', '#101010', '#00843d'], emblem: 'star', emblemColor: '#fcd116' }, { dir: 'h', colors: ['#101010', '#c8102e', '#ffffff'], emblem: 'star', emblemColor: '#00843d' }],
+  communist_state: [{ dir: 'h', colors: ['#c8102e', '#c8102e', '#fcd116'], emblem: 'star', emblemColor: '#fcd116' }],
+  theocracy: [{ dir: 'h', colors: ['#00843d', '#ffffff', '#101010'], emblem: 'crescent', emblemColor: '#00843d' }],
+  other: [{ dir: 'v', colors: ['#0033a0', '#fcd116', '#c8102e'], emblem: 'none', emblemColor: '#ffffff' }, { dir: 'h', colors: ['#00843d', '#fcd116', '#0033a0'], emblem: 'circle', emblemColor: '#ffffff' }],
+}

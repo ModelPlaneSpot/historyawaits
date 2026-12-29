@@ -2,6 +2,7 @@ import type { WorldState } from '@/domain/schemas'
 import type { HubTab } from '@/state/gameStore'
 import { awaits } from '@/simulation/sim/events'
 import { openAid, openProtests, unmourned } from '@/simulation/sim/life'
+import { openInvites, openMediations } from '@/simulation/sim/affairs'
 import { openUltimatums, talksOpen } from '@/simulation/sim/order'
 
 export interface Pending { tab: HubTab; label: string; n: number }
@@ -15,6 +16,7 @@ export function openDecisions(state: WorldState): Pending[] {
     { tab: 'politics', label: 'Coalition talks', n: talksOpen(state) ? 1 : 0 },
     { tab: 'forces', label: 'Arms tenders', n: (state.sim?.order?.tenders ?? []).filter((x) => x.buyerId === me && !x.winnerId && !x.why).length },
     { tab: 'diplolife', label: 'Visits, aid and protests', n: (life?.visits ?? []).filter((v) => v.status === 'asked').length + openAid(state).length + openProtests(state).length },
+    { tab: 'affairs', label: 'Invitations and mediation', n: openInvites(state).length + openMediations(state).length },
     { tab: 'nationlife', label: 'National mourning', n: unmourned(state, me).length ? 1 : 0 },
   ]
   return l.filter((x) => x.n > 0)

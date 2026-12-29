@@ -26,12 +26,13 @@ check(await page.locator('.top-bar .topbar-un').isVisible(), 'the United Nations
 await page.click('.topbar-un')
 await page.waitForSelector('.un-window')
 check(/Permanent, with veto/.test(await page.locator('.un-seat').innerText()), 'France is shown as a permanent member')
-check((await page.locator('.un-page').count()) === 4, 'four pages: drafts, propose, council, past votes')
+check((await page.locator('.un-page').count()) === 8, 'eight pages beside the hall')
+check(await page.locator('.hall').isVisible(), 'the assembly hall opens first')
 await shot('un-open')
 
 // The Security Council page.
 await page.click('.un-page:has-text("Security Council")')
-const chips = await page.locator('.un-body .hub-chip').count()
+const chips = await page.locator('.cs-seat:not(.guest)').count()
 check(chips === 15, `the Council has 15 members (${chips})`)
 
 // Proposing a resolution keeps the window open and shows the answer.
@@ -81,7 +82,7 @@ check(/abstain/.test(await page.locator('.un-reply').innerText()), 'the vote is 
 
 // Clicking a country flies the map there and closes the window.
 await page.click('.un-page:has-text("Security Council")')
-await page.locator('.un-body .hub-chip').first().click()
+await page.locator('.un-aside .hub-chip').first().click()
 check(!(await page.locator('.un-window').count()), 'a country chip closes the window and shows the map')
 
 // Typed commands.
@@ -101,6 +102,8 @@ await page.setViewportSize({ width: 390, height: 800 })
 await page.waitForTimeout(300)
 check(await page.locator('.topbar-un').isVisible(), 'the button stays on a phone-sized window')
 await page.click('.topbar-un')
+check(await page.locator('.hall-view').isVisible(), 'the hall opens on a phone')
+await page.click('.un-head .chat-back')
 await page.click('.un-page:has-text("Past votes")')
 check(await page.locator('.un-head h3').isVisible(), 'pages open full-screen on a phone')
 await page.click('.un-head .chat-back')

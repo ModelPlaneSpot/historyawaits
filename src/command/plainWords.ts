@@ -6,6 +6,7 @@ import { countriesIn } from '@/simulation/validators/diplomacyActions'
 import { findOrg } from '@/simulation/sim/organizations'
 import { gestureIn, lawIn, themeOf } from '@/simulation/sim/publicOrders'
 import { diaryOrder } from '@/simulation/sim/diary/orders'
+import { affairsOrder } from '@/simulation/sim/affairs/orders'
 import { levenshtein } from './fuzzyMatch'
 
 /**
@@ -124,6 +125,7 @@ const RULES: Rule[] = [
   [/^(?:build|construct|put up|finish)\s+(?:a\s+|the\s+)?(?:border\s+)?(?:wall|fence)\b.*$/i, (_m, _a, t) => civic(`initiative|border|${t}`)],
   [/^(?:deport|expel|kick out|remove|arrest)\s+(?:all\s+)?(?:the\s+)?(?:illegals?|foreigners|undocumented\w*)(?:\s+\w+)?$/i, () => ({ actions: [{ action: 'set_immigration_policy', percent: 5 }] })],
   [/^(?:make|arrange|negotiate|broker|bring|create)\s+(?:a\s+)?(?:peace|cease ?fire)(?:\s+(?:deal|agreement|treaty))?\s+between\s+(.+)$/i, (m) => ({ text: `mediate between ${m[1]}` })],
+  [/^(?:negotiate|(?:hold|open|start|have)\s+(?:wage\s+|pay\s+)?(?:talks|negotiations)|talk)\s+(?:with|to)\s+(?:the\s+|our\s+)?(?:trade\s+|labou?r\s+)?unions?$/i, () => civic('strike_settle')],
   [/^(?:negotiate|hold talks|open talks|start talks|have talks)\s+with\s+(.+)$/i, act('civic_order', { note: 'gesture|call' })],
   [/^free\s+palestine$/i, (_m, a) => (a.world.entities.PSE ? { actions: [{ action: 'recognize', target: 'PSE' }], sure: false } : null)],
   [/^sell\s+(.+?)\s+to\s+(.+)$/i, (m, a) => { const id = a.country(m[2]); const r = Object.values(a.world.regions).find((x) => x.countryId === a.me && x.name.toLowerCase() === m[1].toLowerCase()); return id && id !== a.me && r ? { answer: `Understood, but land of our own cannot be sold here. You can hand it over ("cede ${r.name} to ${name(a, id)}") or let it go ("grant independence to ${r.name}").` } : null }],
@@ -201,7 +203,7 @@ const RULES: Rule[] = [
     return /\b(?:money|aid|help|food|medicine|support|cash|assistance|supplies|doctors|vaccines|relief|funds|humanitarian)\b/i.test(t) ? { text: `send aid to ${name(a, id)}` } : null
   }],
   [/^(?:help|assist|aid|rescue|save|rebuild|feed)\s+(.+)$/i, (m, a) => { const id = a.country(m[1]); return id && id !== a.me ? { text: `send aid to ${name(a, id)}` } : null }],
-  [/^(?:ask|tell|urge|beg|convince|persuade|pressure|force|get|warn|order|demand|request|encourage)\s+(?:that\s+)?(.+?)\s+(?:to|that|for|if|about|not to)\s+(.+)$/i, (m, a, t) => { const id = a.country(m[1]); if (!id || id === a.me || /\bUN draft\b/i.test(t) || m[1].split(' ').length > 5) return null; return say(id, /^warn/i.test(t) ? `Last warning: ${m[2]}` : / not to /i.test(t) ? `We ask you not to ${m[2]}.` : / for /i.test(t.slice(0, m[0].length - m[2].length)) ? `We ask you for ${m[2]}.` : `We ask you to ${m[2]}.`) }],
+  [/^(?:ask|tell|urge|beg|convince|persuade|pressure|force|get|warn|order|demand|request|encourage)\s+(?:that\s+)?(.+?)\s+(?:to|that|for|if|about|not to)\s+(.+)$/i, (m, a, t) => { const id = a.country(m[1]); if (!id || id === a.me || /\bUN draft\b/i.test(t) || /\b(?:speak|give a speech|make a statement|take the floor)\b.*\b(?:UN|United Nations|UNS\w+)\b/i.test(t) || m[1].split(' ').length > 5) return null; return say(id, /^warn/i.test(t) ? `Last warning: ${m[2]}` : / not to /i.test(t) ? `We ask you not to ${m[2]}.` : / for /i.test(t.slice(0, m[0].length - m[2].length)) ? `We ask you for ${m[2]}.` : `We ask you to ${m[2]}.`) }],
   [/^(?:demand|request|ask for|seek|claim)\s+(.+?)\s+(?:from|of)\s+(.+)$/i, (m, a) => { const id = a.country(m[2]); return id && id !== a.me ? say(id, `We ask you for ${m[1]}${/reparation|compensation/i.test(m[1]) && !moneyIn(m[1]) ? ' of $1 billion' : ''}.`) : null }],
   [/^(?:unite|merge|unify|reunite|form a union|join)\s+with\s+(.+)$/i, tell('We propose that your country becomes part of ours.')],
   [/^(?:buy|purchase)\s+(.+)$/i, (m, a) => { const l = Object.values(a.world.regions).find((r) => r.countryId !== a.me && r.name.toLowerCase() === m[1].toLowerCase().replace(/^the\s+/, '')); if (l) return say(l.countryId, `We want to buy ${l.name} for ${dollars(Math.max(1e9, (a.world.entities[l.countryId]?.economy.gdpUsd ?? 0) * l.gdpShare * 5))}.`); const id = a.country(m[1]); if (!id && /^(?:the\s+)?[A-Z]/.test(m[1]) && !unitOf(m[1])) return { answer: `There is no country or region called "${m[1]}" on this map, so it cannot be bought. For land that is on the map, try "buy Alsace" or write to its government with Talk.` }; return id && id !== a.me ? say(id, 'We propose that your country becomes part of ours.') : null }],
@@ -247,7 +249,8 @@ const RULES: Rule[] = [
 /** Everyday wording the exact rules miss or would misread. */
 export function plainOrder(clause: string, a: Around): Reading | null {
   const mine = a.world.entities[a.me]
-  const small = mine && a.world.sim ? diaryOrder(clause, { world: a.world, me: mine, country: a.country }) : null
+  const help = { world: a.world, me: mine, country: a.country }
+  const small = mine && a.world.sim ? (affairsOrder(clause, help) ?? diaryOrder(clause, help)) : null
   if (small) return { actions: [{ action: 'civic_order', ...small }] }
   for (const t of new Set([clause, nameCountries(a.world, clause, a.me, /\b(?:embass|visit|travel|fly|go to|trip)/i.test(clause))])) {
     for (const [re, build] of RULES) {

@@ -168,7 +168,8 @@ export function positions(r: Day): void {
 }
 
 export function condolences(r: Day): void {
-  for (const t of lifeOf(r.state).tragedies.filter((x) => x.turn > r.from && x.turn <= r.turn)) {
+  // Great losses move the whole world: sim/affairs/world.ts.
+  for (const t of lifeOf(r.state).tragedies.filter((x) => x.turn > r.from && x.turn <= r.turn && x.deaths < 100)) {
     const e = r.state.entities[t.countryId]
     if (!e || !living(r.state, e.id) || recently(r.state, 'condolence', [e.id], 10)) continue
     const l = r.alive.filter((x) => x.id !== e.id && !x.isPlayerControlled && op(r, x.id, e.id) > 0).sort((a, b) => b.economy.gdpUsd * (0.3 + op(r, b.id, e.id) / 100) - a.economy.gdpUsd * (0.3 + op(r, a.id, e.id) / 100)).slice(0, 5)

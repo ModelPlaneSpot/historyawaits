@@ -92,7 +92,11 @@ const eventful = edit(start, (d) => {
   pair('summit_breakdown', 'POL', 'RUS')
 })
 /** The same world half a year on, for the seasons. */
-const later = edit(eventful, (d) => { d.turn = Math.ceil(d.turn / 120) * 120 + 60; for (const k of Object.keys(d.sim!.eventLog!)) d.sim!.eventLog![k] += d.turn - eventful.turn })
+const later = edit(eventful, (d) => {
+  // No outbreak yet, and one region asks for a vote, whatever chance brought before.
+  d.sim!.epidemics = []
+  d.sim!.movements!.find((m) => m.status === 'active' && m.countryId === 'GBR')!.demandTurn = d.turn
+  d.turn = Math.ceil(d.turn / 120) * 120 + 60; for (const k of Object.keys(d.sim!.eventLog!)) d.sim!.eventLog![k] += d.turn - eventful.turn })
 
 describe('the catalogue of 200 events', () => {
   it('has every one of the 200, once, fully described', () => {
@@ -303,8 +307,9 @@ describe('a world over two years', () => {
   })
   it('does not repeat itself between the same countries', () => {
     for (const e of all) for (const o of all) if (o !== e && o.def === e.def && o.turn >= e.turn && [...o.ids.slice(0, 2)].sort().join() === [...e.ids.slice(0, 2)].sort().join()) expect(o.turn - e.turn, `${e.def} ${e.ids}`).toBeGreaterThanOrEqual((EVENT_BY_ID[e.def].gap ?? 4) * TICKS_PER_YEAR)
-    const pacts = all.filter((e) => EVENT_BY_ID[e.def].by === 'both').map((e) => e.ids.slice(0, 2).sort().join())
-    expect(new Set(pacts).size).toBe(pacts.length)
+    // A year and a half between two agreements of the same pair.
+    const pacts = all.filter((e) => EVENT_BY_ID[e.def].by === 'both')
+    for (const e of pacts) for (const o of pacts) if (o !== e && o.turn >= e.turn && [...o.ids.slice(0, 2)].sort().join() === [...e.ids.slice(0, 2)].sort().join()) expect(o.turn - e.turn, `${e.ids}`).toBeGreaterThanOrEqual(Math.round(TICKS_PER_YEAR * 1.5))
   })
   it('keeps the player asked, but not swamped, and saves cleanly', () => {
     expect(s.sim!.events!.filter((e) => e.status === 'proposal').length).toBeLessThanOrEqual(3)

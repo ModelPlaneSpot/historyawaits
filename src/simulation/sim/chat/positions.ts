@@ -80,7 +80,7 @@ export function positionOn(state: WorldState, chat: Chat, id: string, m: Matter)
 }
 export const viewOf = (score: number): ChatView['view'] => (score > 0.12 ? 'for' : score < -0.12 ? 'against' : 'open')
 
-function factsFor(state: WorldState, chat: Chat, id: string, m: Matter, score: number): Fact[] {
+export function factsFor(state: WorldState, chat: Chat, id: string, m: Matter, score: number): Fact[] {
   const out: Fact[] = []
   const e = state.entities[id]
   const n = state.sim!.nations[id]

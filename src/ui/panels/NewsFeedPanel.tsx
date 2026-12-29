@@ -28,6 +28,8 @@ export function NewsFeedPanel() {
   }
 
   const query = search.trim().toLowerCase()
+  // Old events are cleared away in time; their news stays, without the link.
+  const known = new Set((worldState.sim?.events ?? []).map((e) => e.id))
   const items = [...worldState!.news]
     .reverse()
     .filter((n) => activeCategories.size === 0 || activeCategories.has(n.category))
@@ -106,7 +108,7 @@ export function NewsFeedPanel() {
                   <span className="news-feed-turn">{formatShortGameDate(n.turn)}</span>
                 </header>
                 <p className="news-feed-body">{n.body}</p>
-                {n.worldEventId && (
+                {n.worldEventId && known.has(n.worldEventId) && (
                   <button className="read-full-story-link" onClick={() => openEvent(n.worldEventId!)}>
                     Causes, consequences and answers →
                   </button>

@@ -1,3 +1,4 @@
+import { SEA } from '@/simulation/sim/affairs/data'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { geoPath, geoNaturalEarth1, type GeoPath, type GeoProjection } from 'd3-geo'
 import { zoom as d3zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
@@ -437,6 +438,27 @@ export function MapView({
       if (!p) continue
       ctx.beginPath(); ctx.arc(p[0], p[1], r * (1 + c.escalation / 100), 0, Math.PI * 2)
       ctx.lineWidth = 2 / k; ctx.strokeStyle = '#f0905a'; ctx.stroke()
+    }
+    // Fleets far from home: a small ship per navy, with the number of ships.
+    const berths = new Map<string, number>()
+    for (const f of [...(worldState.sim?.affairs?.fleets ?? [])].sort((a, b) => Number(b.ownerId === worldState.playerEntityId) - Number(a.ownerId === worldState.playerEntityId) || b.ships - a.ships)) {
+      const sea = SEA[f.seaId]
+      const p = sea && projection([sea.at[1], sea.at[0]])
+      const e = worldState.entities[f.ownerId]
+      if (!p || !e) continue
+      const n = berths.get(f.seaId) ?? 0
+      berths.set(f.seaId, n + 1)
+      if (n >= 4) continue
+      const [x, y] = [p[0], p[1] + (n * 11) / k]
+      ctx.beginPath()
+      ctx.moveTo(x - 6 / k, y); ctx.lineTo(x + 6 / k, y); ctx.lineTo(x + 3.5 / k, y + 3.5 / k); ctx.lineTo(x - 3.5 / k, y + 3.5 / k); ctx.closePath()
+      ctx.moveTo(x, y - 0.5 / k); ctx.lineTo(x, y - 5 / k); ctx.lineTo(x + 4 / k, y - 0.5 / k); ctx.closePath()
+      ctx.fillStyle = e.mapColor; ctx.fill(); ctx.lineWidth = 0.9 / k; ctx.strokeStyle = f.ownerId === worldState.playerEntityId ? '#e2b23c' : '#f4f7f8'; ctx.stroke()
+      if (k > 1.6) {
+        ctx.font = `${9 / k}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+        const text = `${k > 3 ? `${e.name} ` : ''}${f.ships}`
+        ctx.lineWidth = 2.4 / k; ctx.strokeStyle = 'rgba(12,20,24,0.85)'; ctx.strokeText(text, x + 8 / k, y); ctx.fillStyle = '#f4f7f8'; ctx.fillText(text, x + 8 / k, y)
+      }
     }
     const mine = (worldState.entities[worldState.playerEntityId]?.projects ?? []).filter((p) => p.status === 'in_progress').slice(0, 4)
     mine.forEach((_, n) => {

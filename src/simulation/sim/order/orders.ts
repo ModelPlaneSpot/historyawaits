@@ -30,7 +30,7 @@ const ITEM_WORD: [RegExp, Tender['item']][] = [[/\bsubmarines?\b/i, 'submarines'
 const WAY_WORD: [RegExp, InfluenceWay][] = [[/\b(?:invest\w*|loans?|infrastructure|economic(?:ally)?)\b/i, 'investment'], [/\b(?:military|arms|weapons|training)\b/i, 'military'], [/\b(?:media|cultur\w*|television|schools?|scholarships?|propaganda)\b/i, 'media'], [/\b(?:pressure|threats?|coercion|force)\b/i, 'pressure'], [/\b(?:politic\w*|part(?:y|ies)|allies|groups?|prox(?:y|ies))\b/i, 'politics']]
 const pick = <T,>(l: [RegExp, T][], t: string): T | null => l.find(([re]) => re.test(t))?.[1] ?? null
 const DEMAND_WORD: [RegExp, Demand][] = [[/\bsanctions?\b/i, 'lift_sanctions'], [/\bnuclear\b/i, 'end_nuclear'], [/\b(?:ties|alliance|links|relations)\s+(?:with|to)\b|\bbreak (?:with|off)\b|\bcut (?:ties|links)\b/i, 'cut_ties'], [/\b(?:pay|compensat\w*|reparations?|money)\b/i, 'pay'], [/\b(?:disarm\w*|troops|army|armed forces|military|demobili[sz]e|withdraw|stand down)\b/i, 'disarm']]
-const UN_WORD: [RegExp, UnKind][] = [[/\bcondemn\w*/i, 'condemn'], [/\b(?:cease ?-?fire|truce|end(?:ing)? the war|stop(?:ping)? the war|peace between)\b/i, 'ceasefire'], [/\bsanction\w*/i, 'sanctions'], [/\b(?:peace ?-?keep\w*|blue helmets)\b/i, 'peacekeepers'], [/\b(?:nuclear|proliferation)\b/i, 'nonproliferation'], [/\b(?:humanitarian|aid|food|help)\b/i, 'humanitarian'], [/\b(?:epidemic|pandemic|vaccine|health)\b/i, 'health'], [/\b(?:passage|shipping|strait|canal|navigation)\b/i, 'passage']]
+const UN_WORD: [RegExp, UnKind][] = [[/\bcondemn\w*/i, 'condemn'], [/\b(?:cease ?-?fire|truce|end(?:ing)? the war|stop(?:ping)? the war|peace between)\b/i, 'ceasefire'], [/\bsanction\w*/i, 'sanctions'], [/\b(?:peace ?-?keep\w*|blue helmets)\b/i, 'peacekeepers'], [/\b(?:nuclear|proliferation)\b/i, 'nonproliferation'], [/\b(?:humanitarian|aid|food|help)\b/i, 'humanitarian'], [/\bclimate\b/i, 'climate'], [/\b(?:negotiat\w*|talks)\b/i, 'talks'], [/\bdevelopment\b/i, 'development'], [/\b(?:epidemic|pandemic|vaccine|health)\b/i, 'health'], [/\b(?:passage|shipping|strait|canal|navigation)\b/i, 'passage']]
 const AMBITION_WORD: [RegExp, AmbitionKind][] = [[/\bjoin\b|\bmember(?:ship)?\b/i, 'join_org'], [/\b(?:trade routes?|strait|canal|red sea)\b/i, 'trade_route'], [/\b(?:region\w*|neighbou?rhood|hegemon\w*)\b/i, 'regional_power'], [/\b(?:energy|oil|gas)\b/i, 'energy'], [/\b(?:debt|deficit|finances)\b/i, 'debt'], [/\b(?:cultur\w*|soft power)\b/i, 'culture'], [/\b(?:technolog\w*|science|innovation|research)\b/i, 'technology'], [/\b(?:military|army|armed forces|defen[cs]e)\b/i, 'military'], [/\b(?:stab\w*|order|peace at home|unity)\b/i, 'stability'], [/\b(?:reunif\w*|unite with|reunite|recover (?:our|all))\b/i, 'reunify'], [/\b(?:living standards?|incomes?|prosper\w*|richer|wealth\w*|poverty)\b/i, 'prosperity'], [/\b(?:econom\w*|gdp)\b/i, 'economy_rank']]
 
 /** The open draft a text is about. */
@@ -375,7 +375,7 @@ registerOrders(
   },
   // ------------------------------------------------------ united nations
   {
-    kind: 'un_propose', category: 'diplomacy', importance: 'major', prompt: 'un_propose|condemn, ceasefire, sanctions, peacekeepers, humanitarian, nonproliferation, health or passage + country ids: bring a draft before the UN',
+    kind: 'un_propose', category: 'diplomacy', importance: 'major', prompt: 'un_propose|condemn, ceasefire, sanctions, peacekeepers, humanitarian, nonproliferation, health, talks, climate, development or passage + country ids: bring a draft before the UN',
     parse: (t, h) => {
       if (!/\b(?:un|united nations|security council|general assembly)\b/i.test(t) || !/\b(?:resolution|propose|draft|bring|call for|ask|table|submit)\b/i.test(t) || /\b(?:vote|lobby|persuade|seat)\b/i.test(t)) return null
       const k = pick(UN_WORD, t)
@@ -383,7 +383,7 @@ registerOrders(
       const b = between(t, h)
       const id = other(t.replace(/\b(?:the\s+)?(?:un|united nations|security council|general assembly)\b/gi, ' '), h)
       const s = straitIn(t)
-      return { detail: [k, ...(b ?? (id ? [id] : [])), ...(k === 'passage' && s ? [s.id] : [])].join(' ') }
+      return { quantity: /\bgeneral assembly\b/i.test(t) ? 0 : /\bsecurity council\b/i.test(t) ? 1 : null, detail: [k, ...(b ?? (id ? [id] : [])), ...(k === 'passage' && s ? [s.id] : [])].join(' ') }
     },
     label: (p, w) => { const [k, ...ids] = p.detail.split(' '); return `UN draft resolution: ${k}${ids.length ? ` (${listed(ids.map((i) => STRAIT[i]?.name ?? nameOf(w, i)))})` : ''}` },
     apply: (d, id, p, turn) => {
@@ -403,10 +403,15 @@ registerOrders(
         if (!s || !blockedNow(d, s)) refuse('Shipping is free; there is nothing to demand.')
         ids = [orderOf(d).straits[s!].byId ?? '', s!]
         why = `Ships held up in ${STRAIT[s!].name}`
-      } else if (kind === 'health') ids = []
+      } else if (kind === 'talks') {
+        if (ids.length < 2) refuse('Which two countries should negotiate?')
+        ids = ids.slice(0, 2)
+        why = `The tension between ${nameOf(d, ids[0])} and ${nameOf(d, ids[1])}`
+      } else if (kind === 'development') ids = ids.filter((i) => i !== id).slice(0, 1)
+      else if (kind === 'health' || kind === 'climate') ids = []
       else if (!ids.length || (ids[0] === id && kind !== 'humanitarian')) refuse('Which country should the resolution be about?')
       if (kind === 'nonproliferation' && !d.sim!.nations[ids[0]]?.bonuses.nukeCost) refuse(`${nameOf(d, ids[0])} has no nuclear weapons programme we know of.`)
-      const x = propose(d, kind, ids, id, why, turn)
+      const x = propose(d, kind, ids, id, why, turn, p.quantity === 1 ? true : p.quantity === 0 ? false : undefined)
       const c = countUp(d, x)
       return say(`Our draft is before the ${x.council ? 'Security Council' : 'General Assembly'}: "${x.title}". The vote is on ${formatGameDate(x.voteTurn)}. As things stand ${c.yes.length} would vote yes and ${c.no.length} no (${c.needed} needed)${c.veto.length ? `, and ${listed(c.veto.map((v) => nameOf(d, v)))} would use the veto` : ''}. We have two months to win others over.`)
     },
@@ -450,7 +455,7 @@ registerOrders(
       pay(d, id, usd)
       d.entities[id].economy.treasuryUsd -= usd
       n.bonuses.unCampaign = 40
-      return 'Our diplomats tour the capitals for votes ($150 million). The members for the next year are elected each January.'
+      return 'Our diplomats tour the capitals for votes ($150 million). Five members are elected each January, for two years.'
     },
   },
   // ---------------------------------------------------- nation and party

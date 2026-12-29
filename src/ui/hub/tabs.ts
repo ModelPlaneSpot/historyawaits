@@ -9,6 +9,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   ] },
   { title: 'Country', tabs: [
     { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
+    { id: 'cabinet', label: 'Government Watch', hint: 'Ratings of ministers, polls, promises, regional elections, party alliances, investigations and succession' },
     { id: 'forces', label: 'Armed Forces', hint: 'Doctrine, readiness, arms suppliers, tenders and the nuclear balance' },
     { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
     { id: 'society', label: 'Society', hint: 'Age structure, births, migration and living conditions' },
@@ -17,6 +18,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   ] },
   { title: 'Economy', tabs: [
     { id: 'economy', label: 'Economy & Finance', hint: 'Budget, central bank, debt, currency, banks and national accounts' },
+    { id: 'money', label: 'Economy Watch', hint: 'Debt clock, foreign investors, risk of bankruptcy, forecasts, industry and currencies' },
     { id: 'work', label: 'Work & Industry', hint: 'Wages, strikes, industrial clusters, zones and lobbying' },
     { id: 'investment', label: 'Investment & Loans', hint: 'Foreign investment, the IMF, the World Bank and national funds' },
     { id: 'companies', label: 'Companies', hint: 'Corporations, their accounts and the stock exchanges' },
@@ -25,6 +27,9 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   ] },
   { title: 'World', tabs: [
     { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
+    { id: 'affairs', label: 'Foreign Affairs', hint: 'Trust, priorities, mediation, voting records, invitations, broken agreements and recognition' },
+    { id: 'watch', label: 'Defence Watch', hint: 'Fleets at sea, alerts, defence budgets compared, renewed equipment, arms exports and people in uniform' },
+    { id: 'atlas', label: 'World Atlas', hint: 'National profiles and flags, capitals, universities, museum loans and solidarity after disasters' },
     { id: 'un', label: 'United Nations', hint: 'Drafts, votes, vetoes and how to win a majority' },
     { id: 'diary', label: 'World Diary', hint: 'Meetings, deliveries, openings, budgets, sport, festivals and other smaller news, and what is under way' },
     { id: 'diplolife', label: 'Diplomatic Life', hint: 'State visits, embassies, protests, statements, aid requests, visas and scholarships' },
@@ -39,7 +44,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'space', label: 'Space', hint: 'Space agencies, missions, satellites and the space race' },
   ] },
   { title: 'History', tabs: [
-    { id: 'timeline', label: 'Timeline', hint: 'Everything that has happened, searchable' },
+    { id: 'timeline', label: 'Timeline', hint: 'Everything that has happened, searchable, and a look back at any year' },
     { id: 'documentary', label: 'Documentary', hint: 'The story of the campaign, chapter by chapter' },
   ] },
 ]

@@ -1,5 +1,6 @@
 import type { WorldState, WorldEntity, RelationStatus, TreatyType } from '@/domain/schemas'
 import { naturalEquilibrium } from '@/domain/geopolitics'
+import { noteRecognition } from '../sim/affairs/store'
 import { WEEK_FRACTION } from '../gameDate'
 
 export function getOrCreateRelation(entity: WorldEntity, otherId: string) {
@@ -156,13 +157,13 @@ export function applyLiftSanction(state: WorldState, actorId: string, targetId: 
 
 export function applyRecognize(state: WorldState, actorId: string, targetId: string): void {
   const target = state.entities[targetId]
-  if (target?.kind === 'disputed_entity') target.recognitionCount += 1
+  if (noteRecognition(state, actorId, targetId, true) && target?.kind === 'disputed_entity') target.recognitionCount += 1
   adjustOpinion(state, actorId, targetId, 25)
 }
 
 export function applyWithdrawRecognition(state: WorldState, actorId: string, targetId: string): void {
   const target = state.entities[targetId]
-  if (target?.kind === 'disputed_entity') target.recognitionCount = Math.max(0, target.recognitionCount - 1)
+  if (noteRecognition(state, actorId, targetId, false) && target?.kind === 'disputed_entity') target.recognitionCount = Math.max(0, target.recognitionCount - 1)
   adjustOpinion(state, actorId, targetId, -25)
 }
 

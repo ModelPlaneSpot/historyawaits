@@ -9,6 +9,7 @@ import { advanceNations, livingIndex, pickAmbition, startingAxis } from './natio
 import { advancePacts } from './pacts'
 import { advanceSupply } from './supply'
 import { advanceUn, electSeats, unOf } from './un'
+import './assembly'
 import { hash01 } from '../ids'
 
 /**
@@ -62,6 +63,7 @@ export * from './leaders'
 export * from './forces'
 export * from './supply'
 export * from './un'
+export * from './assembly'
 export * from './pacts'
 export * from './nation'
 export * from './coalition'

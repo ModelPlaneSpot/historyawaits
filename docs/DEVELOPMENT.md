@@ -253,3 +253,27 @@ Rules: growth, inflation, cost and mood change only through `nation.bonuses` par
 - `advance.ts`: late answers, lapsing offers, and what governments write on their own; each message needs a cause in the state, and at most one new matter arises at a time.
 
 A private conversation is the old bilateral talk (`talks.ts`), mirrored line by line. Deleting a conversation never touches treaties.
+
+## 11. Public affairs (December 2026)
+
+`src/simulation/sim/affairs/` (stage `affairs`; saves from version 25 on; schema `src/domain/schemas/affairs.ts`). Pages: "Foreign Affairs", "Defence Watch", "Government Watch", "Economy Watch", "World Atlas", and "Look back" on the Timeline page. Forty ideas in five files, each computed from the state of the world:
+
+- `store.ts`: the records (`sim.affairs`), free of other imports. `noteBallot`, `noteSale` and `noteRecognition` are called where votes, arms sales and recognitions really happen.
+- `abroad.ts`: trust, priorities, mediation, voting records, quarrels among allies, broken agreements, invitations, recognition. `unReport` and `lastVotes` count every UN vote; `ui/UnReport.tsx` shows the count after a turn, and `order/un.ts` writes it into the news.
+- `forces.ts`: alerts, renewal programmes and their delays, arms exports, fleets (drawn on the map by `MapView.tsx`).
+- `home.ts`: ratings of ministers, cabinet approval, regional elections, joint lists, promises, polls, investigations, succession.
+- `economy.ts`: debt clock, investors, risk of bankruptcy, industry, relocations, labour agreements, forecasts, currencies.
+- `world.ts`: flags (`flagCode` starting with `x`; the picture is made by `ui/FlagStyles.tsx`), capitals, universities, profiles, museum loans, condolences, and a page for every year (`yearPage`).
+- `orders.ts`: the player's orders. `affairsOrder` runs before the diary's, so keep its patterns narrow.
+
+## The United Nations hall
+
+Rules live in `src/simulation/sim/order`, the window in `src/ui/un`.
+
+- `un.ts`: Council seats (real for 2026 and 2027, then two-year terms by regional group), `positionOn` (score, vote and weighed reasons), `isAbsent`, `countUp`. Assembly texts are recommendations, Council texts bind.
+- `assembly.ts`: seating, ambassadors, presidents, meetings (`un.sessions`), amendments. `speech.ts` writes speeches from facts of the world. `hallOrders.ts` holds the orders given in the hall; no time passes for those in `HALL_ORDERS`.
+- `hallLayout.ts` places the desks: it must never let two overlap (`hallLayout.test.ts`). `AssemblyHall.tsx` draws the room, `CouncilChamber.tsx` the horseshoe table, `HallPanel.tsx` the debate and one delegation, `VoteMap.tsx` the map, `UnPages.tsx` meetings and the list.
+- Before a vote the lamps are outlines (expected votes); after it they are filled. `tallyOf` in `hallData.ts` feeds desks, board and map alike.
+- Save upgrade 26 adds all this to older games and takes the Holy See, an observer, off the member list.
+- The game autosaves after every order that is carried out.
+- Browser checks: `scripts/smoke-test-un.mjs` and `scripts/smoke-test-un-hall.mjs`.

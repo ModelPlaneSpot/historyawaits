@@ -65,6 +65,11 @@ export function closeEmbassy(state: WorldState, a: string, b: string): boolean {
   return true
 }
 /** The ambassador is called home for a while; the embassy stays open. */
+/** Is there an ambassador who could be called home? */
+export function hasAmbassador(state: WorldState, a: string, b: string): boolean {
+  const life = state.sim?.life
+  return !life || (!!life.posts[a]?.includes(b) && !life.recalled[`${a}|${b}`])
+}
 export function recallAmbassador(state: WorldState, a: string, b: string, ticks = 60): void {
   const life = state.sim?.life
   if (life?.posts[a]?.includes(b)) life.recalled[`${a}|${b}`] = state.turn + ticks

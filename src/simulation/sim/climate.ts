@@ -154,7 +154,7 @@ function aiClimate(state: WorldState, e: WorldEntity, n: NationSim, c: NationCli
   const poorFit = e.economy.debtToGdpPct > 110 ? 0.4 : 1
   c.spend = [round(clamp((60 - c.adaptation) * 0.004 * c.exposure, 0, 0.25) * poorFit), round(clamp((c.waterStress - 70) * 0.004, 0, 0.2) * poorFit), c.spend[2]]
 }
-function setCarbon(n: NationSim, c: NationClimate, price: number): void {
+export function setCarbon(n: NationSim, c: NationClimate, price: number): void {
   // A higher price reaches shops and heating bills within a year.
   n.bonuses.carbonShock = round((n.bonuses.carbonShock ?? 0) + clamp((price - c.carbonPrice) * 0.02, -1, 3), 3)
   c.carbonPrice = price

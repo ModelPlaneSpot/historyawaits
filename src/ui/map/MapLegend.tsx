@@ -28,6 +28,10 @@ export function MapLegend() {
         <span className="map-legend-swatch" style={{ background: '#5B7C5A' }} />
         Neutral / normal control
       </div>
+      <div className="map-legend-row">
+        <span className="map-legend-swatch map-legend-fleet" />
+        Fleet far from home (ships)
+      </div>
     </div>
   )
 }

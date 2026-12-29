@@ -106,7 +106,9 @@ export function regionalGovernment(state: WorldState, r: Region): { party: strin
   // Unhappy regions elect the opposition; each keeps its own leanings.
   const anger = (r.unrest - 25) / 60 + (45 - n.politics.approval) / 100
   const w = parties.map((p) => ({ p, v: (n.politics.seats[p.id] ?? p.seatShare) * (0.45 + hash01(`${r.id}|${p.id}|region`) * 1.5) * (n.politics.coalition.includes(p.id) ? 1 - anger : 1 + anger) }))
-  const top = w.sort((a, b) => b.v - a.v)[0].p
+  // The last regional election counts, if there was one (sim/affairs).
+  const elected = state.sim!.affairs?.regionParty[r.id]
+  const top = (elected ? parties.find((p) => p.id === elected) : undefined) ?? w.sort((a, b) => b.v - a.v)[0].p
   return { party: top.name, leaning: leaning(top), approval: Math.round(clamp(n.politics.approval * 0.5 + (60 - r.unrest) * 0.5 + (r.infrastructureLevel - 50) * 0.1, 3, 92)), opposition: !n.politics.coalition.includes(top.id) }
 }
 

@@ -1,3 +1,4 @@
+import { HALL_ORDERS } from '@/simulation/sim/order/hallOrders'
 import { create } from 'zustand'
 import type { StructuredAction, StructuredPlan, WorldState, ExecutedAction } from '@/domain/schemas'
 import { workerClient } from './workerClient'
@@ -229,7 +230,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife'
+export type HubTab = 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -350,7 +351,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return
     }
     // "UN", "open the United Nations", "show the Security Council": the UN window.
-    if (/^(?:(?:open|show|go to)\s+)?(?:the\s+)?(?:un|united nations|security council)(?:\s+(?:page|window))?$/i.test(text.trim().replace(/[.!]+$/, ''))) { get().openUn(/security council/i.test(text) ? 'council' : 'drafts'); return }
+    if (/^(?:(?:open|show|go to)\s+)?(?:the\s+)?(?:un|united nations|security council)(?:\s+(?:page|window))?$/i.test(text.trim().replace(/[.!]+$/, ''))) { get().openUn(/security council/i.test(text) ? 'council' : 'hall'); return }
     // "talk to Japan", "open talks with Hamas", "message Brazil": the talks window.
     const talkTo = text.trim().replace(/[.!]+$/, '').match(/^(?:(?:i\s+want\s+to|let'?s|let\s+us)\s+)?(?:talk|speak|chat|negotiate|write)\s+(?:to|with)\s+(.+)$|^(?:open|start|begin|hold)\s+(?:talks|a\s+(?:conversation|dialogue|chat))\s+with\s+(.+)$|^(?:message|contact)\s+(.+)$/i)
     if (talkTo) {
@@ -396,6 +397,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   executePlan: async (plan: StructuredPlan, source: CommandSource, label?: string) => {
     const { worldState } = get()
     if (!worldState) return
+    let carried = false
     set({ busy: true })
     try {
       const res = await workerClient.submitAction(plan, label)
@@ -412,6 +414,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
       const done = res.executed.filter((e) => e.status === 'executed')
       if (done.length === 0) return // a refused or invalid order never costs a turn
+      carried = true
+
+      // What happens in the hall of the UN takes place within one sitting.
+      if (plan.steps.every((x) => x.action === 'civic_order' && HALL_ORDERS.includes((x.note ?? '').split('|')[0]))) return
 
       // Fly the camera over the countries involved: actor, then target(s).
       const player = worldState.playerEntityId
@@ -451,6 +457,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }))
     } finally {
       set({ busy: false })
+      // What was ordered should not be lost with the browser tab.
+      const now = get().worldState
+      if (carried && now) void saveGame(now, 'Autosave', true).catch(() => undefined)
     }
   },
 
@@ -619,7 +628,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   chatError: null,
   unOpen: false,
   unView: 'menu',
-  openUn: (view = 'menu') => set({ unOpen: true, unView: view, chatOpen: false, chatPicker: null, hubTab: null }),
+  openUn: (view = 'hall') => set({ unOpen: true, unView: view, chatOpen: false, chatPicker: null, hubTab: null }),
   closeUn: () => set({ unOpen: false }),
   openChats: () => set({ unOpen: false, chatOpen: true, chatId: null, chatWith: null, chatPicker: null, chatError: null, hubTab: null }),
   openChat: (chatId) => {

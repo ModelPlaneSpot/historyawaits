@@ -4,6 +4,7 @@ import { NationPower, WorldOrder } from './order'
 import { Portfolio } from './portfolio'
 import { PublicLife } from './life'
 import { Diary } from './diary'
+import { Affairs } from './affairs'
 import { Chat } from './chat'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
@@ -798,6 +799,7 @@ export const SimState = z.object({
   order: WorldOrder.optional(),
   life: PublicLife.optional(),
   diary: Diary.optional(),
+  affairs: Affairs.optional(),
   /** International Chat (sim/chat). */
   chats: z.record(z.string(), Chat).optional(),
   /** Turn of the last month-end processing. */

@@ -3,6 +3,7 @@ import type { HistoryCategory, HistoryRecord, NewsImportance, WorldState } from 
 import { HISTORY_CATEGORY_LABELS } from '@/simulation/sim'
 import { campaignYear, formatGameDate } from '@/simulation/gameDate'
 import { CountryChip, CountryPicker } from './common'
+import { LookBack } from './LookBack'
 
 const IMPORTANCE_RANK: Record<NewsImportance, number> = { minor: 0, medium: 1, major: 2, critical: 3 }
 const PAGE = 150
@@ -17,6 +18,7 @@ export function TimelineTab({ state, entityId, setEntityId }: { state: WorldStat
   const [toYear, setToYear] = useState(100)
   const [limit, setLimit] = useState(PAGE)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [view, setView] = useState<'events' | 'back'>('events')
   const history = useMemo(() => state.sim?.history ?? [], [state.sim?.history])
   const byId = useMemo(() => new Map(history.map((h) => [h.id, h])), [history])
   const lastYear = campaignYear(state.turn)
@@ -46,10 +48,19 @@ export function TimelineTab({ state, entityId, setEntityId }: { state: WorldStat
   const years = Array.from({ length: Math.max(1, lastYear) }, (_, i) => i + 1)
   let lastHeader = ''
 
+  const pick = (
+    <>
+      <CountryPicker state={state} value={entityId} onChange={setEntityId} allLabel="Whole world" />
+      <button className="hub-btn" aria-pressed={view === 'events'} onClick={() => setView('events')}>All events</button>
+      <button className="hub-btn" aria-pressed={view === 'back'} onClick={() => setView('back')}>Look back</button>
+    </>
+  )
+  if (view === 'back') return <div className="hub-tab"><div className="hub-filters">{pick}</div><LookBack state={state} id={entityId} /></div>
+
   return (
     <div className="hub-tab">
       <div className="hub-filters">
-        <CountryPicker state={state} value={entityId} onChange={setEntityId} allLabel="Whole world" />
+        {pick}
         <select value={category} onChange={(e) => setCategory(e.target.value as HistoryCategory | 'all')}>
           <option value="all">All categories</option>
           {(Object.keys(HISTORY_CATEGORY_LABELS) as HistoryCategory[]).map((c) => (

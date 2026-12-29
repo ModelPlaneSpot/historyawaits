@@ -19,10 +19,10 @@ const day = (d: WorldState, turn: number, from = turn - 10): Day => ({ ...newRou
 const kindsOf = (s: WorldState) => new Set(diaryOf(s).entries.map((e) => e.kind))
 
 describe('the world diary', () => {
-  it('knows 30 kinds and brings nearly all of them within two years', () => {
-    expect(DIARY_KIND_IDS.length).toBe(30)
+  it('knows 30 kinds of its own and brings nearly all of them within two years', () => {
+    expect(DIARY_KIND_IDS.indexOf('embassy_feast')).toBe(29)
     expect(Object.keys(KINDS).sort()).toEqual([...DIARY_KIND_IDS].sort())
-    expect(kindsOf(twoYears).size).toBeGreaterThanOrEqual(24)
+    expect(DIARY_KIND_IDS.slice(0, 30).filter((k) => kindsOf(twoYears).has(k)).length).toBeGreaterThanOrEqual(24)
     const text = JSON.stringify(diaryOf(twoYears))
     expect(text).not.toMatch(/undefined|NaN|\[object/)
     expect(WorldState.safeParse(twoYears).success).toBe(true)

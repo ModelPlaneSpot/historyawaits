@@ -408,7 +408,18 @@ function succeedHeadOfState(state: WorldState, e: WorldEntity, n: NationSim, dea
       // government if there is one, otherwise a power broker from the
       // inner circle. The transition shakes the regime.
       const hog = pol.hogId ? sim.people[pol.hogId] : null
-      if (hog && hog.alive) {
+      const plan = sim.affairs?.successors[e.id]
+      const chosen = plan ? sim.people[plan.personId] : null
+      const planned = !!chosen?.alive && chosen.status === 'active' && chosen.countryId === e.id && chosen.id !== dead.id
+      if (planned && chosen.id !== hog?.id) {
+        // The succession was settled in advance (sim/affairs/home.ts).
+        successor = chosen
+        const pf = chosen.portfolio
+        if (pf) {
+          n.cabinet[pf] = null
+          appointMinister(state, e, pf, turn, { reason: 'promoted' })
+        }
+      } else if (hog && hog.alive) {
         successor = hog
         pol.hogId = null
         const pm = addPerson(state, e, { role: 'head_of_government', title: e.government.headOfGovernmentTitle ?? 'Prime Minister', note: 'Appointed head of government by the new leader' }, turn)
@@ -426,8 +437,8 @@ function succeedHeadOfState(state: WorldState, e: WorldEntity, n: NationSim, dea
       successor.title = title
       successor.portfolio = null
       careerNote(successor, turn, `Became ${title}`)
-      how = `${successor.name} has taken power`
-      stabilityHit = sys === 'junta' ? 10 : sys === 'theocracy' ? 6 : 8
+      how = planned ? `${successor.name}, the chosen successor, has taken over` : `${successor.name} has taken power`
+      stabilityHit = planned ? 3 : sys === 'junta' ? 10 : sys === 'theocracy' ? 6 : 8
       e.government.coupRisk = clamp(e.government.coupRisk + stabilityHit, 0, 100)
       break
     }
@@ -462,7 +473,8 @@ export function succeedHeadOfGovernment(state: WorldState, e: WorldEntity, n: Na
     // The ruling party picks one of its senior ministers.
     const ruling = e.government.rulingPartyId
     const cands = peopleOf(state, e.id).filter((x) => x.role === 'minister' && (!ruling || x.partyId === ruling))
-    next = cands.sort((a, b) => b.competence + b.ambition + b.popularity - (a.competence + a.ambition + a.popularity))[0] ?? null
+    const plan = state.sim!.affairs?.successors[e.id]?.personId
+    next = cands.find((x) => x.id === plan) ?? cands.sort((a, b) => b.competence + b.ambition + b.popularity - (a.competence + a.ambition + a.popularity))[0] ?? null
     if (next?.portfolio) {
       const pf = next.portfolio
       n.cabinet[pf] = null

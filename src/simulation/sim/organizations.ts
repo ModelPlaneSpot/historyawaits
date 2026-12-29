@@ -5,6 +5,7 @@ import { pushNews } from '../modules/news'
 import { registerUpgrade } from './core'
 import { clamp, nextSimId, round } from './ids'
 import { opinionOf, stanceOn, tallyPasses } from './negotiation'
+import { noteBallot } from './affairs/store'
 import { setBilateralTariff } from './tradePolicy'
 
 /** Region fields exist on countries only. */
@@ -435,6 +436,7 @@ function aiApplications(state: WorldState, turn: number, rng: () => number): voi
   const name = state.entities[c.id].name
   if (c.leave) return removeMember(state, c.org, c.id, turn)
   const r = voteOnAdmission(state, c.org, c.id, rng)
+  noteBallot(state, c.org.id, c.id, r.votes, r.passed, turn)
   if (r.passed) admitMember(state, c.org, c.id, turn)
   else {
     const against = (r.vetoedBy.length ? r.vetoedBy : Object.keys(r.votes).filter((m) => r.votes[m] === 'no')).slice(0, 3).map((m) => state.entities[m]?.name ?? m)

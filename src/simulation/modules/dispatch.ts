@@ -151,6 +151,11 @@ function lead(s: WorldState, a: ExecutedAction): string {
       return `Voters in ${C} have gone to the polls in a snap election called by ${L}.`
     case 'reshuffle_cabinet':
       return `${ucFirst(L)} has ${(a.params.percent ?? 2) <= 1 ? 'appointed a new minister' : 'reshuffled the cabinet'}.`
+    // These answer the player in whole sentences, so they are quoted.
+    case 'civic_order':
+      return `${pick(a.id, ['In a statement', 'In a message to the press', 'In a short statement'])}, the government of ${C} said: “${a.message}”`
+    case 'recognize':
+      return `${C} has formally recognized ${T}. ${ucFirst(L)} ${pick(a.id, ['signed the declaration', 'announced the decision'])}.`
     case 'set_tax_rate':
       return `${C} will set its tax rate at ${a.params.percent}%, ${L} ${verb}.`
     case 'nationalize':

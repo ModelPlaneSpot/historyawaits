@@ -204,16 +204,22 @@ export function holdElection(state: WorldState, e: WorldEntity, turn: number): E
   const shares: Record<string, number> = {}
   for (const x of w) shares[x.p.id] = round((x.v / total) * 100, 1)
   // Seats: the electoral system rewards the largest parties a little.
-  const sw = w.map((x) => ({ id: x.p.id, s: Math.pow(x.v / total, 1.15) }))
+  // Parties that run together (sim/affairs) count as one large party.
+  const list: Record<string, string> = {}
+  for (const p of sim.affairs?.pacts ?? []) if (p.countryId === e.id && !p.over && p.kind === 'list' && w.some((x) => x.p.id === p.aId) && w.some((x) => x.p.id === p.bId)) list[p.aId] = list[p.bId] = p.id
+  const joint = (x: (typeof w)[number]) => (list[x.p.id] ? w.filter((y) => list[y.p.id] === list[x.p.id]).reduce((a, y) => a + y.v, 0) : x.v)
+  const sw = w.map((x) => ({ id: x.p.id, s: (x.v / total) * Math.pow(joint(x) / total, 0.15) }))
   const sTotal = sw.reduce((a, x) => a + x.s, 0)
   const seats: Record<string, number> = {}
   for (const x of sw) seats[x.id] = round((x.s / sTotal) * 100, 1)
-  // The largest party forms a government, with partners if it lacks a majority.
-  const ranked = [...parties].sort((a, b) => seats[b.id] - seats[a.id])
+  // The largest party or joint list forms a government, with partners if it
+  // lacks a majority. Parties of one list govern together.
+  const block = (id: string) => (list[id] ? Object.keys(list).filter((x) => list[x] === list[id]) : [id]).reduce((a, x) => a + (seats[x] ?? 0), 0)
+  const ranked = [...parties].sort((a, b) => block(b.id) - block(a.id) || seats[b.id] - seats[a.id])
   const winner = ranked[0]
   const coalition = [winner.id]
   let held = seats[winner.id]
-  const others = ranked.slice(1).sort((a, b) => ideologyDistance(winner, a) - ideologyDistance(winner, b))
+  const others = ranked.slice(1).sort((a, b) => Number(!!list[b.id] && list[b.id] === list[winner.id]) - Number(!!list[a.id] && list[a.id] === list[winner.id]) || ideologyDistance(winner, a) - ideologyDistance(winner, b))
   for (const o of others) {
     if (held > 50) break
     coalition.push(o.id)

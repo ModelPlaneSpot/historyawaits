@@ -119,10 +119,13 @@ export const Tender = z.object({
 })
 export type Tender = z.infer<typeof Tender>
 
-export const UnKind = z.enum(['condemn', 'ceasefire', 'sanctions', 'peacekeepers', 'humanitarian', 'nonproliferation', 'health', 'passage'])
+export const UnKind = z.enum(['condemn', 'ceasefire', 'sanctions', 'peacekeepers', 'humanitarian', 'nonproliferation', 'health', 'passage', 'talks', 'climate', 'development'])
 export type UnKind = z.infer<typeof UnKind>
 export const UnVote = z.enum(['yes', 'no', 'abstain'])
 export type UnVote = z.infer<typeof UnVote>
+/** A change to a draft, proposed before the vote. */
+export const UnAmendment = z.object({ byId: z.string(), kind: z.enum(['soften', 'strengthen', 'aid']), turn: z.number().int(), accepted: z.boolean() })
+export type UnAmendment = z.infer<typeof UnAmendment>
 export const UnResolution = z.object({
   id: z.string(),
   no: z.number().int(),
@@ -141,8 +144,47 @@ export const UnResolution = z.object({
   passed: z.boolean().nullable(),
   vetoedBy: z.array(z.string()),
   effect: z.string().nullable(),
+  /** Voters whose seat was empty at the vote. */
+  absent: z.array(z.string()).optional(),
+  amendments: z.array(UnAmendment).optional(),
+  /** What the speeches in the hall have changed, about -0.12 to 0.12. */
+  mood: z.number().optional(),
+  sessionId: z.string().optional(),
 })
 export type UnResolution = z.infer<typeof UnResolution>
+
+export const UnSessionKind = z.enum(['general', 'emergency', 'security', 'economy', 'climate', 'humanitarian', 'territory', 'sanctions', 'nuclear'])
+export type UnSessionKind = z.infer<typeof UnSessionKind>
+export const UnStance = z.enum(['for', 'against', 'neutral'])
+export type UnStance = z.infer<typeof UnStance>
+export const UnSpeech = z.object({ id: z.string(), turn: z.number().int(), countryId: z.string(), speaker: z.string(), role: z.string(), stance: UnStance, text: z.string(), draftId: z.string().nullable() })
+export type UnSpeech = z.infer<typeof UnSpeech>
+/** A meeting in the hall of the General Assembly or the Security Council. */
+export const UnSession = z.object({
+  id: z.string(),
+  no: z.number().int(),
+  kind: UnSessionKind,
+  council: z.boolean(),
+  title: z.string(),
+  /** Countries it is about. */
+  aboutIds: z.array(z.string()),
+  callerId: z.string(),
+  turn: z.number().int(),
+  closesTurn: z.number().int(),
+  closedTurn: z.number().int().nullable(),
+  agenda: z.array(z.string()),
+  invited: z.array(z.string()),
+  /** Speakers waiting for the floor; a written speech is read out in turn. */
+  queue: z.array(z.object({ id: z.string(), text: z.string().nullable(), stance: UnStance.nullable() })),
+  speeches: z.array(UnSpeech),
+  /** What the president of the meeting said, newest last. */
+  chair: z.array(z.object({ turn: z.number().int(), text: z.string() })),
+  outcome: z.string().nullable(),
+})
+export type UnSession = z.infer<typeof UnSession>
+/** Someone who holds an office of the United Nations. */
+export const UnOfficer = z.object({ name: z.string(), countryId: z.string(), gender: z.enum(['m', 'f']), since: z.number().int(), real: z.boolean(), acting: z.boolean().optional(), terms: z.number().int().optional() })
+export type UnOfficer = z.infer<typeof UnOfficer>
 
 /** What a partner wants for joining the player's government. */
 export const CoalitionDemand = z.object({ partyId: z.string(), ministry: Portfolio, policy: z.enum(['welfare', 'tax_cut', 'borders', 'climate', 'education', 'defence']) })
@@ -168,7 +210,16 @@ export const WorldOrder = z.object({
   secrets: z.array(SecretPact),
   ultimatums: z.array(Ultimatum),
   tenders: z.array(Tender),
-  un: z.object({ seats: z.array(z.string()), nextNo: z.number().int(), resolutions: z.array(UnResolution) }),
+  un: z.object({ seats: z.array(z.string()), nextNo: z.number().int(), resolutions: z.array(UnResolution),
+    /** Last year of each elected Council member's term, and the year of the last election. */
+    terms: z.record(z.string(), z.number().int()).optional(),
+    seatYear: z.number().int().optional(),
+    sessions: z.array(UnSession).optional(),
+    /** President of the General Assembly, and the number of its yearly session. */
+    president: UnOfficer.optional(),
+    assembly: z.number().int().optional(),
+    chief: UnOfficer.optional(),
+  }),
   /** Agreements limiting nuclear arsenals. */
   limits: z.array(z.object({ aId: z.string(), bId: z.string(), cap: z.number(), turn: z.number().int(), untilTurn: z.number().int() })),
   coalition: CoalitionTalks.nullable(),

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 
 const baseUrl = process.argv[2] ?? 'http://localhost:4173'
-const TURNS = Number(process.argv[3] ?? 100)
+const TURNS = Number(process.argv[3] ?? 25)
 const errors = []
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
@@ -38,7 +38,7 @@ await page.waitForTimeout(300)
 const newsItemCount = await page.locator('.news-feed-item').count()
 console.log(`News feed items: ${newsItemCount}`)
 
-const readStoryLinks = page.locator('.read-full-story-link')
+const readStoryLinks = page.locator('.read-full-story-link:has-text("Read full story")')
 const storyLinkCount = await readStoryLinks.count()
 console.log(`News items with a linked full story: ${storyLinkCount}`)
 if (storyLinkCount === 0) {

@@ -12,6 +12,7 @@ import { usdText } from './civicOrders'
 import { clamp, round } from './ids'
 import { opinionOf } from './negotiation'
 import { areAllied, atWarTogether, conductOf, endTreaty, nearness, remember, threatOf, TREATY_NAME, treatiesBetween } from './relations'
+import { noteSale } from './affairs/store'
 import { recognitionStance, reactWorld } from './worldReaction'
 
 /**
@@ -449,6 +450,7 @@ export function signDeal(state: WorldState, deal: Deal, turn: number): { ok: boo
       const buyer = deal.kind === 'arms_sale' ? T : F
       const price = deal.usd ?? fairPrice(deal)
       treaty!.delivery = { sellerId: seller.id, buyerId: buyer.id, unit: deal.unit ?? 'aircraft', total: deal.quantity!, left: deal.quantity! }
+      noteSale(state, seller.id, buyer.id, deal.unit ?? 'aircraft', deal.quantity!, price, turn)
       payUsd(buyer, null, price * 0.3)
       seller.economy.treasuryUsd += price * 0.3
       treaty!.owed = { fromId: buyer.id, toId: seller.id, usd: Math.round(price * 0.7), monthlyUsd: Math.ceil((price * 0.7) / 12) }

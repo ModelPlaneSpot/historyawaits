@@ -1,3 +1,4 @@
+import { affairsOf } from '../sim/affairs/store'
 import { current, isDraft, produce } from 'immer'
 import type { ExecutedAction, StructuredPlan, WorldState } from '@/domain/schemas'
 import { StructuredAction } from '@/domain/schemas'
@@ -363,6 +364,10 @@ function validateSetReadiness(state: WorldState, actorId: string, percent: numbe
   if (percent === null || Number.isNaN(percent)) return { ok: false, message: 'Set readiness to what level?' }
   const next = produce(state, (draft) => {
     applySetReadiness(draft.entities[actorId], percent)
+    // High readiness counts as a state of alert, with its costs (sim/affairs/forces.ts).
+    const level = percent >= 95 ? 3 : percent >= 75 ? 2 : percent >= 55 ? 1 : 0
+    if (draft.sim && level) affairsOf(draft).alerts[actorId] = { level, turn: draft.turn, untilTurn: draft.turn + 122, why: 'an order of the government' }
+    else if (draft.sim) delete affairsOf(draft).alerts[actorId]
   })
   return { ok: true, state: next, message: `Military readiness set to ${Math.round(percent)}%.` }
 }

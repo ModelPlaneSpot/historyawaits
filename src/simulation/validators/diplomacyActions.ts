@@ -6,6 +6,7 @@ import { hash01 } from '../sim/ids'
 import { opinionOf } from '../sim/negotiation'
 import { ORG_DEFS, ORG_POLICY_LABEL, admitMember, duesOf, findOrg, foundOrganization, removeMember, theOrg, voteOnAdmission } from '../sim/organizations'
 import type { ValidationResult } from './actionValidator'
+import { noteBallot } from '../sim/affairs/store'
 import { withSim } from './simActions'
 
 /** Orders of the diplomacy system: organizations and conferences. */
@@ -83,6 +84,7 @@ function validateJoin(state: WorldState, actorId: string, text: string | null, t
     const yes = Object.keys(r.votes).filter((m) => r.votes[m] === 'yes')
     const no = Object.keys(r.votes).filter((m) => r.votes[m] === 'no')
     passed = r.passed
+    noteBallot(d, o.id, actorId, r.votes, r.passed, turn)
     summary = `${yes.length} for, ${no.length} against, ${Object.keys(r.votes).length - yes.length - no.length} abstaining`
     if (r.passed) admitMember(d, o, actorId, turn)
     else {

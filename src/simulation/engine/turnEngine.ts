@@ -2,6 +2,7 @@ import { advanceStatecraft } from '../sim/statecraft'
 import { advanceOrder } from '../sim/order'
 import { advanceLife } from '../sim/life'
 import { advanceDiary } from '../sim/diary'
+import { advanceAffairs } from '../sim/affairs'
 import { advanceChats } from '../sim/chat'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
@@ -157,6 +158,7 @@ export const STAGES: Stage[] = [
   } },
   { id: 'life', label: 'Visits, embassies, national days, statements, aid and public works', cadence: 'tick', run: (s, c) => advanceLife(s, c.turn, c.monthEnd, c.rng) },
   { id: 'diary', label: 'Meetings, deliveries, openings, sport and other entries of the world diary', cadence: 'month', run: (s, c) => advanceDiary(s, c.turn, c.rng) },
+  { id: 'affairs', label: 'Trust, mediation, fleets, ministers, polls, forecasts, flags and other public affairs', cadence: 'month', run: (s, c) => advanceAffairs(s, c.turn, c.rng) },
   { id: 'chat', label: 'Answers and messages of other governments in International Chat', cadence: 'tick', run: (s, c) => advanceChats(s, c.turn, c.rng) },
   { id: 'rankings', label: 'Global rankings snapshot', cadence: 'month', run: (s) => takeSnapshot(s) },
   // Last: carrying out a law replaces parts of the state.

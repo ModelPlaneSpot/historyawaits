@@ -1,14 +1,16 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { Tender, UnResolution, WorldState } from '@/domain/schemas'
 import { formatGameDate, formatShortGameDate } from '@/simulation/gameDate'
 import {
-  ambitionDone, armsIndustry, blockedNow, blocName, blocsOf, calendar, canBid, councilOf, countUp, courseParts, courseWords, demandText, DOCTRINE, GOAL, industryOf, influenceAtUn, influenceIn, isNeutral, ITEM, keepersOf, knownPacts, leaning, livingParts,
+  AMENDMENT, ambitionDone, armsIndustry, blockedNow, blocName, blocsOf, calendar, canBid, councilOf, countUp, courseParts, courseWords, demandText, DOCTRINE, GOAL, industryOf, influenceAtUn, influenceIn, isBinding, isNeutral, ITEM, keepersOf, knownPacts, leaning, livingParts,
   nameOf, openUltimatums, PACT, permanent, POLICY, powerOf, profileOf, rankBids, rapportWord, readyProblems, readyWord, relationship, reputation, rivalriesOf, standoffs, STRAITS, supplyRisks, suppliersOf, talksOpen, talentParts, TERMS, tieParts, usable, votersOf, votedTogether, WAY,
   type Finding, type InfluenceWay, intelligenceDesk,
 } from '@/simulation/sim/order'
 import { portfolioTitle } from '@/simulation/sim/people'
 import { CONFIDENCE_LABEL } from '@/simulation/sim/intel'
 import { CountryChip, CountryPicker } from './common'
+import { Card, Chips, Meter, VoteBar } from './cards'
+import { unReport } from '@/simulation/sim/affairs'
 import { fmtUsd } from './format'
 import { NO_DATA, pair, tile, useOrder, type TabProps } from './kit'
 import { unDrafts, unSeat } from '../un/unData'
@@ -16,21 +18,6 @@ import { unDrafts, unSeat } from '../un/unData'
 /** Pages of the world order: blocs and rivals, armed forces, supply lines,
  *  the United Nations, and the calendar. */
 export type Order = (text: string) => void
-const Meter = ({ label, value, hint, word }: { label: string; value: number; hint?: string; word?: string }) => (
-  <div className="wo-meter" title={hint}>
-    <span className="wo-meter-label">{label}</span>
-    <span className="hub-bar" role="img" aria-label={`${label}: ${Math.round(value)} of 100`}><div style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></span>
-    <span className="num">{word ?? Math.round(value)}</span>
-  </div>
-)
-const Card = ({ title, note, children, id }: { title: string; note?: string; children: ReactNode; id?: string }) => (
-  <section className="hub-card" data-card={id}>
-    <div className="hub-card-title">{title}</div>
-    {note && <p className="hub-muted wo-note">{note}</p>}
-    {children}
-  </section>
-)
-const Chips = ({ state, ids, max = 12 }: { state: WorldState; ids: string[]; max?: number }) => <div className="hub-chips">{ids.slice(0, max).map((id) => <CountryChip key={id} state={state} id={id} />)}{ids.length > max && <span className="hub-muted">and {ids.length - max} more</span>}</div>
 const partsList = (l: [number, string][]) => <ul className="wo-parts">{[...l].sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 7).map(([v, t]) => <li key={t}><span className={`num ${v > 0 ? 'up' : 'down'}`}>{v > 0 ? '+' : ''}{Math.abs(v) < 3 ? v.toFixed(1) : Math.round(v)}</span> {t}</li>)}</ul>
 
 // ----------------------------------------------------------- world order
@@ -249,6 +236,7 @@ export function UnStanding({ state }: { state: WorldState }) {
 export function UnPropose({ state, order }: { state: WorldState; order: Order }) {
   const me = state.playerEntityId
   const [about, setAbout] = useState<string | null>(null)
+  const [other, setOther] = useState<string | null>(null)
   const T = about ? nameOf(state, about) : null
   const wars = Object.values(state.wars).filter((w) => w.active && !w.isCivilWar)
   return (
@@ -257,6 +245,8 @@ export function UnPropose({ state, order }: { state: WorldState; order: Order })
         {T && about !== me && <><button className="hub-btn" onClick={() => order(`propose a UN resolution condemning ${T}`)}>Condemn</button><button className="hub-btn" onClick={() => order(`propose a UN resolution for sanctions against ${T}`)}>Sanctions</button>{state.sim?.nations[about!]?.bonuses.nukeCost ? <button className="hub-btn" onClick={() => order(`propose a UN resolution against the nuclear programme of ${T}`)}>End nuclear programme</button> : null}</>}
         {T && <button className="hub-btn" onClick={() => order(`propose a UN resolution for humanitarian aid to ${T}`)}>Emergency aid</button>}
       </div>
+      <div className="hub-row"><span>For everyone:</span><button className="hub-btn" onClick={() => order('propose a UN resolution on climate change')}>Climate action</button><button className="hub-btn" onClick={() => order('propose a UN resolution for a development fund')}>Development fund</button></div>
+      <div className="hub-row"><span>Negotiations between {T ?? 'the country above'} and</span><CountryPicker state={state} value={other} onChange={setOther} allLabel="Choose the other side" includeDead={false} />{T && other && other !== about && <button className="hub-btn" onClick={() => order(`propose a UN resolution for negotiations between ${T} and ${nameOf(state, other)}`)}>Ask them to talk</button>}</div>
       {wars.length > 0 && <div className="hub-subtitle">Wars</div>}
       {wars.slice(0, 8).map((w) => { const [a, b] = [nameOf(state, w.attackerIds[0]), nameOf(state, w.defenderIds[0])]; return <div key={w.id} className="hub-row"><span>{a} against {b}</span><button className="hub-btn" onClick={() => order(`propose a UN resolution for a ceasefire between ${a} and ${b}`)}>Ceasefire</button><button className="hub-btn" onClick={() => order(`propose a UN resolution for peacekeepers between ${a} and ${b}`)}>Peacekeepers</button></div> })}
     </Card>
@@ -265,28 +255,55 @@ export function UnPropose({ state, order }: { state: WorldState; order: Order })
 export function UnCouncil({ state, order }: { state: WorldState; order: Order }) {
   const me = state.playerEntityId
   const seats = state.sim?.order?.un.seats ?? []
-  return <Card title="Security Council" id="council" note="Five permanent members with a veto, and ten members elected each January for a year. A Council resolution needs 9 votes in favour and no veto."><div className="hub-subtitle">Permanent, with veto</div><Chips state={state} ids={permanent(state)} /><div className="hub-subtitle">Elected for this year</div><Chips state={state} ids={seats} />{!councilOf(state).includes(me) && <button className="hub-btn" onClick={() => order('campaign for a seat on the UN Security Council')}>Campaign for a seat · $150M</button>}</Card>
+  return <Card title="Security Council" id="council" note="Five permanent members with a veto, and ten elected for two years, five of them each January. A Council resolution needs 9 votes in favour and no veto."><div className="hub-subtitle">Permanent, with veto</div><Chips state={state} ids={permanent(state)} /><div className="hub-subtitle">Elected members</div><Chips state={state} ids={seats} />{!councilOf(state).includes(me) && <button className="hub-btn" onClick={() => order('campaign for a seat on the UN Security Council')}>Campaign for a seat · $150M</button>}</Card>
 }
-export function UnPastVotes({ state, max = 25 }: { state: WorldState; max?: number }) {
-  const me = state.playerEntityId
+export function UnPastVotes({ state, max = 12 }: { state: WorldState; max?: number }) {
+  const [shown, setShown] = useState(max)
   const done = [...(state.sim?.order?.un.resolutions ?? [])].reverse().filter((x) => x.passed !== null)
-  if (!done.length) return <Card title="Past votes" id="votes"><p className="hub-muted">No resolution has been voted on yet.</p></Card>
-  return <Card title="Past votes" id="votes"><div className="hub-table-wrap"><table className="hub-table"><thead><tr><th>Date</th><th>Resolution</th><th>Body</th><th className="num">Yes / no / abstain</th><th>Result</th></tr></thead><tbody>{done.slice(0, max).map((x) => { const c = Object.values(x.votes); return <tr key={x.id}><td>{formatShortGameDate(x.voteTurn)}</td><td>{x.title}<div className="hub-muted">by {nameOf(state, x.proposerId)}{x.votes[me] ? `; we: ${x.votes[me]}` : ''}</div></td><td>{x.council ? 'Council' : 'Assembly'}</td><td className="num">{(['yes', 'no', 'abstain'] as const).map((v) => c.filter((y) => y === v).length).join(' / ')}</td><td>{x.passed ? `No. ${x.no}: ${x.effect}` : `Failed: ${x.effect}`}</td></tr> })}</tbody></table></div></Card>
+  return (
+    <Card title="Report after every vote" id="votes" note="How many countries were for, against or abstained. Open a vote to see who voted how.">
+      {done.length === 0 && <p className="hub-muted">No resolution has been voted on yet.</p>}
+      {done.slice(0, shown).map((x) => <PastVote key={x.id} state={state} x={x} />)}
+      {done.length > shown && <button className="hub-btn" onClick={() => setShown(shown + 12)}>Show more ({done.length - shown} left)</button>}
+    </Card>
+  )
+}
+function PastVote({ state, x }: { state: WorldState; x: UnResolution }) {
+  const r = unReport(state, x)
+  const mine = x.votes[state.playerEntityId]
+  const VOTE = { yes: 'for', no: 'against', abstain: 'abstained' } as const
+  return (
+    <details className="vote-row">
+      <summary>
+        <div className="vote-head"><strong>{x.title}</strong><span className={x.passed ? 'num up' : 'num down'}>{x.passed ? `Adopted, no. ${x.no}` : r.veto.length ? 'Vetoed' : 'Not adopted'}</span></div>
+        <VoteBar yes={r.yes.length} no={r.no.length} abstain={r.abstain.length} />
+        <div className="hub-muted">{formatShortGameDate(x.voteTurn)}, {x.council ? 'Security Council' : 'General Assembly'}, brought by {nameOf(state, x.proposerId)}; {r.needed} votes for were needed.{mine ? ` Our vote: ${VOTE[mine]}.` : ''}</div>
+      </summary>
+      <p className="hub-muted wo-note">{x.passed ? `${isBinding(x) ? 'Binding on all members.' : 'A recommendation, not binding.'} Result: ${x.effect}.` : `It failed: ${x.effect}.`}</p>
+      {([['For', r.yes], ['Against', r.no], ['Abstained', r.abstain], ['Not present', r.absent], ['Used a veto', r.veto]] as const).filter(([, l]) => l.length).map(([t, l]) => <div key={t}><div className="hub-subtitle">{t} ({l.length})</div><Chips state={state} ids={l} max={200} /></div>)}
+    </details>
+  )
 }
 export function UnDraft({ state, x, order }: { state: WorldState; x: UnResolution; order: Order }) {
   const me = state.playerEntityId
   const c = countUp(state, x)
+  const open = x.passed === null
+  const sponsor = x.proposerId === me
+  const changes = (x.amendments ?? []).filter((z) => z.accepted).map((z) => z.kind)
   const [who, setWho] = useState<string | null>(null)
   const voters = votersOf(state, x)
   const may = voters.includes(me)
   const list = x.council ? voters : []
   const pick = who && voters.includes(who) ? leaning(state, x, who) : null
   return (
-    <Card id="draft" title={x.title} note={`${x.council ? 'Security Council' : 'General Assembly'}, brought by ${nameOf(state, x.proposerId)}. ${x.why}. Vote on ${formatGameDate(x.voteTurn)}.`}>
-      <div className="hub-tiles">{tile('In favour', `${c.yes.length}`, `${c.needed} needed`)}{tile('Against', `${c.no.length}`, c.veto.length ? `veto: ${c.veto.map((v) => nameOf(state, v)).join(', ')}` : undefined)}{tile('Abstaining', `${c.abstain.length}`)}{tile('As things stand', c.passes ? 'Passes' : 'Fails')}</div>
-      {may && <div className="hub-row"><span>Our vote: {x.pledges[me] ?? 'not decided'}</span>{(['yes', 'no', 'abstain'] as const).map((v) => <button key={v} className="hub-btn" aria-pressed={x.pledges[me] === v} onClick={() => order(v === 'abstain' ? `abstain on UN draft ${x.id}` : `vote ${v} on UN draft ${x.id}`)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div>}
-      {list.length > 0 && <table className="hub-table"><tbody>{list.filter((v) => v !== me).map((v) => { const l = leaning(state, x, v); return <tr key={v}><td>{nameOf(state, v)}</td><td>{l.vote}</td><td className="hub-muted">{l.why}</td><td><Lobby order={order} T={nameOf(state, v)} id={x.id} /></td></tr> })}</tbody></table>}
-      {!x.council && <div className="hub-row"><CountryPicker state={state} value={who} onChange={setWho} allLabel="Win over a country" includeDead={false} />{who && pick && who !== me && <><span className="hub-muted">{pick.vote}: {pick.why}</span><Lobby order={order} T={nameOf(state, who)} id={x.id} /></>}</div>}
+    <Card id="draft" title={x.title} note={`${x.council ? 'Security Council' : 'General Assembly'}, brought by ${nameOf(state, x.proposerId)}. ${x.why}. ${isBinding(x) ? 'If adopted, it binds all members.' : 'If adopted, it is a recommendation.'} ${open ? 'Vote on' : 'Decided on'} ${formatGameDate(x.voteTurn)}.`}>
+      <div className="hub-tiles">{tile('In favour', `${c.yes.length}`, `${c.needed} needed`)}{tile('Against', `${c.no.length}`, c.veto.length ? `veto: ${c.veto.map((v) => nameOf(state, v)).join(', ')}` : undefined)}{tile('Abstaining', `${c.abstain.length}`, c.absent.length ? `${c.absent.length} not present` : undefined)}{tile(open ? 'As things stand' : 'Result', (open ? c.passes : x.passed) ? (open ? 'Passes' : 'Adopted') : open ? 'Fails' : 'Not adopted')}</div>
+      {!open && <p className="hub-muted">{x.passed ? `Result: ${x.effect}` : `It failed: ${x.effect}`}.</p>}
+      {changes.length > 0 && <p className="hub-muted">Amended: {changes.map((k) => AMENDMENT[k].name.toLowerCase()).join(', ')}.</p>}
+      {open && (may || sponsor) && <div className="hub-row"><span>Change the text:</span>{(['soften', 'strengthen', 'aid'] as const).filter((k) => !changes.includes(k)).map((k) => <button key={k} className="hub-btn" title={AMENDMENT[k].hint} onClick={() => order(k === 'aid' ? `amend UN draft ${x.id}: add aid` : `${k} UN draft ${x.id}`)}>{AMENDMENT[k].name}</button>)}<button className="hub-btn" onClick={() => order(`put UN draft ${x.id} to the vote`)}>Call the vote now</button></div>}
+      {open && may && <div className="hub-row"><span>Our vote: {x.pledges[me] ?? 'not decided'}</span>{(['yes', 'no', 'abstain'] as const).map((v) => <button key={v} className="hub-btn" aria-pressed={x.pledges[me] === v} onClick={() => order(v === 'abstain' ? `abstain on UN draft ${x.id}` : `vote ${v} on UN draft ${x.id}`)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div>}
+      {open && list.length > 0 && <table className="hub-table"><tbody>{list.filter((v) => v !== me).map((v) => { const l = leaning(state, x, v); return <tr key={v}><td>{nameOf(state, v)}</td><td>{l.vote}</td><td className="hub-muted">{l.why}</td><td><Lobby order={order} T={nameOf(state, v)} id={x.id} /></td></tr> })}</tbody></table>}
+      {open && !x.council && <div className="hub-row"><CountryPicker state={state} value={who} onChange={setWho} allLabel="Win over a country" includeDead={false} />{who && pick && who !== me && <><span className="hub-muted">{pick.vote}: {pick.why}</span><Lobby order={order} T={nameOf(state, who)} id={x.id} /></>}</div>}
     </Card>
   )
 }
