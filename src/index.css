@@ -4017,3 +4017,28 @@ h4.dispatch-headline {
   .topbar-un-short { display: none; }
   .topbar-un { padding-left: 0.5rem; padding-right: 0.5rem; }
 }
+
+/* ---- International voting records ---- */
+.vr-pick { align-items: center; }
+.vr-head { margin-top: 0.4rem; font-size: 1rem; }
+.vr-agree { display: grid; grid-template-columns: auto minmax(0, 1fr) 90px 3rem 4.5rem; align-items: center; gap: 0.5rem; width: 100%; text-align: left; background: none; border: none; padding: 0.3rem 0.2rem; font-size: 0.86rem; }
+.vr-agree:hover { background: var(--bg-panel-raised); }
+.vr-agree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vr-n { font-size: 0.75rem; text-align: right; }
+.vr-row { cursor: pointer; }
+.vr-row:hover td { background: var(--bg-panel-raised); }
+.vr-vote { font-weight: 600; }
+.vr-yes { color: #57ab5a; }
+.vr-no { color: #e5534b; }
+.vr-abstain { color: var(--text-dim); }
+.vr-more { color: var(--text-dim); margin-left: 0.3rem; }
+.vr-roll td { background: var(--bg); }
+.vr-roll-group { display: flex; gap: 0.6rem; padding: 0.2rem 0; font-size: 0.82rem; line-height: 1.45; }
+.vr-roll-group strong { flex: none; width: 7rem; }
+.vr-roll-group span { color: var(--text-dim); }
+.vr-bloc { margin-top: 0.5rem; }
+.vr-cross .hub-chip { border-style: dashed; border-color: var(--accent-dim); }
+@media (max-width: 860px) {
+  .vr-agree { grid-template-columns: auto minmax(0, 1fr) 60px 3rem; }
+  .vr-n { display: none; }
+}

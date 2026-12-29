@@ -5,6 +5,7 @@ import { formatShortGameDate } from '@/simulation/gameDate'
 import { countUp, councilOf, influenceAtUn, nameOf } from '@/simulation/sim/order'
 import { UnCouncil, UnDraft, UnPastVotes, UnPropose, UnStanding } from '../hub/OrderTabs'
 import { unAwaiting, unDrafts, unSeat } from './unData'
+import { VotingRecords } from './VotingRecords'
 
 export const UnIcon = () => (
   <svg className="un-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -34,6 +35,7 @@ const PAGES = [
   { id: 'drafts', label: 'Drafts before the UN' },
   { id: 'propose', label: 'Propose a resolution' },
   { id: 'council', label: 'Security Council' },
+  { id: 'records', label: 'Voting records' },
   { id: 'votes', label: 'Past votes' },
 ] as const
 
@@ -100,6 +102,7 @@ export function UnWindow() {
               : draft ? <UnDraft key={draft.id} state={world} x={draft} order={go} />
                 : page === 'propose' ? <UnPropose state={world} order={go} />
                   : page === 'council' ? <UnCouncil state={world} order={go} />
+                    : page === 'records' ? <VotingRecords state={world} />
                     : page === 'votes' ? <UnPastVotes state={world} max={60} />
                       : <Drafts world={world} drafts={drafts} order={go} pick={show} />}
           </div>

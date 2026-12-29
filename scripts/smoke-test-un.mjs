@@ -26,7 +26,7 @@ check(await page.locator('.top-bar .topbar-un').isVisible(), 'the United Nations
 await page.click('.topbar-un')
 await page.waitForSelector('.un-window')
 check(/Permanent, with veto/.test(await page.locator('.un-seat').innerText()), 'France is shown as a permanent member')
-check((await page.locator('.un-page').count()) === 4, 'four pages: drafts, propose, council, past votes')
+check((await page.locator('.un-page').count()) === 5, 'five pages: drafts, propose, council, voting records, past votes')
 await shot('un-open')
 
 // The Security Council page.
