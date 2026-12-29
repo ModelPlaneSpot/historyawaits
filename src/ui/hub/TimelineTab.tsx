@@ -46,6 +46,22 @@ export function TimelineTab({ state, entityId, setEntityId }: { state: WorldStat
   }, [history, entityId])
 
   const years = Array.from({ length: Math.max(1, lastYear) }, (_, i) => i + 1)
+  // Major and critical events by year, for the strip: this country and category, every year.
+  const perYear = useMemo(() => {
+    const c = new Array<number>(Math.max(1, lastYear)).fill(0)
+    for (const h of history) {
+      if (IMPORTANCE_RANK[h.importance] < 2 || (entityId && !h.entityIds.includes(entityId)) || (category !== 'all' && h.category !== category)) continue
+      const y = campaignYear(h.turn)
+      if (y >= 1 && y <= c.length) c[y - 1]++
+    }
+    return c
+  }, [history, entityId, category, lastYear])
+  const peak = Math.max(1, ...perYear)
+  const oneYear = fromYear === toYear ? fromYear : null
+  const showYear = (y: number | null) => { setFromYear(y ?? 1); setToYear(y ?? 100); setLimit(PAGE) }
+  // The defining moments: critical events, newest first.
+  const moments = useMemo(() => history.filter((h) => h.importance === 'critical' && (!entityId || h.entityIds.includes(entityId))).slice(-8).reverse(), [history, entityId])
+  const openMoment = (h: HistoryRecord) => { const y = campaignYear(h.turn); setFromYear(y); setToYear(y); setCategory('all'); setQuery(''); setMinImportance('minor'); setOpenId(h.id); setLimit(5000) }
   let lastHeader = ''
 
   const pick = (
@@ -95,6 +111,23 @@ export function TimelineTab({ state, entityId, setEntityId }: { state: WorldStat
         </label>
         <input className="hub-search" placeholder="Search events…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
+      {moments.length > 0 && (
+        <div className="tl-moments">
+          <span className="hub-muted">Defining moments</span>
+          {moments.map((h) => <button key={h.id} className="tl-moment" onClick={() => openMoment(h)} title={h.description}><span className="hub-muted">{formatYear(state, campaignYear(h.turn))}</span> {h.title}</button>)}
+        </div>
+      )}
+      {lastYear > 1 && (
+        <div className="tl-strip" role="group" aria-label="Major events by year">
+          {perYear.map((n, i) => (
+            <button key={i} className={`tl-year${oneYear === i + 1 ? ' on' : ''}`} onClick={() => showYear(oneYear === i + 1 ? null : i + 1)} title={`${formatYear(state, i + 1)}: ${n} major ${n === 1 ? 'event' : 'events'}`} aria-label={`${formatYear(state, i + 1)}, ${n} major events`}>
+              <span style={{ height: `${Math.max(4, (n / peak) * 100)}%` }} />
+            </button>
+          ))}
+          <div className="tl-strip-axis"><span>{formatYear(state, 1)}</span><span className="hub-muted">Major events each year: click a year to read it</span><span>{formatYear(state, lastYear)}</span></div>
+          {oneYear && <button className="hub-btn tl-all" onClick={() => showYear(null)}>All years</button>}
+        </div>
+      )}
       <div className="hub-count">
         {filtered.length.toLocaleString()} {filtered.length === 1 ? 'event' : 'events'}
         {entityId ? ` involving ${state.entities[entityId]?.name ?? entityId}` : ' worldwide'} since {formatGameDate(0)}

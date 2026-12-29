@@ -71,18 +71,34 @@ export function recordHistory(state: WorldState, input: RecordInput): string | n
     threadId,
   }
   sim.history.push(rec)
-  if (sim.history.length > HISTORY_CAP) prune(state)
+  if (sim.history.length > (sim.historyLimit ?? HISTORY_CAP)) prune(state)
   return id
 }
 
-/** Drops the oldest, least important records. The last year, which
- *  the news links to, goes only if that is not enough. */
+/** Drops the oldest, least important records: minor ones, then notable
+ *  ones, the last year (which the news links to) only if that is not
+ *  enough. Major and critical events are the permanent record of the
+ *  campaign: they are never dropped, only shortened once they are old. */
 function prune(state: WorldState): void {
   const h = state.sim!.history
-  const excess = h.length - Math.floor(HISTORY_CAP * 0.95)
-  const lastYear = state.turn - 122
+  // The permanent record does not count towards the limit.
+  const lasting = h.reduce((n, r) => n + (r.importance === 'major' || r.importance === 'critical' ? 1 : 0), 0)
+  const excess = h.length - lasting - Math.floor(HISTORY_CAP * 0.95)
+  const now = Math.max(state.turn, h[h.length - 1]?.turn ?? 0)
+  // Old records keep their headline, a short account and their links.
+  const old = now - 5 * 122
+  for (const r of h) {
+    if (r.turn >= old || r.importance === 'critical') continue
+    if (r.description.length > SHORT) r.description = `${r.description.slice(0, r.description.lastIndexOf(' ', SHORT))}…`
+    if (r.causes.length > 2) r.causes = r.causes.slice(0, 2)
+    if (r.consequences.length > 2) r.consequences = r.consequences.slice(0, 2)
+  }
+  // Next time when there are again more than the limit of ordinary records.
+  state.sim!.historyLimit = HISTORY_CAP + lasting
+  if (excess <= 0) return
+  const lastYear = now - 122
   let removed = 0
-  const levels: NewsImportance[] = ['minor', 'medium', 'major']
+  const levels: NewsImportance[] = ['minor', 'medium']
   for (const [level, before] of [...levels.map((l) => [l, lastYear] as const), ...levels.map((l) => [l, Infinity] as const)]) {
     if (removed >= excess) break
     const keep: HistoryRecord[] = []
@@ -93,6 +109,7 @@ function prune(state: WorldState): void {
     h.splice(0, h.length, ...keep)
   }
 }
+const SHORT = 280
 
 function sameSet(a: string[], b: string[]): boolean {
   if (a.length !== new Set(b).size) return false

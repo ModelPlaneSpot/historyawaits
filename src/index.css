@@ -4113,3 +4113,14 @@ h4.dispatch-headline {
 .fdi-pick { white-space: nowrap; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; }
 .fdi-pick:hover { color: var(--accent); }
 .fdi-shifts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.86rem; }
+
+/* ---- Timeline: year strip and defining moments ---- */
+.tl-moments { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.4rem 0; font-size: 0.84rem; }
+.tl-moment { background: var(--bg-elev, #161b22); border: 1px solid var(--border); border-left: 3px solid #e5534b; border-radius: 4px; color: inherit; font: inherit; padding: 0.2rem 0.5rem; cursor: pointer; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-moment:hover { border-color: var(--accent); }
+.tl-strip { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 56px; margin: 0.5rem 0 1.4rem; }
+.tl-year { flex: 1; min-width: 3px; height: 100%; display: flex; align-items: flex-end; background: none; border: 0; padding: 0; cursor: pointer; }
+.tl-year span { display: block; width: 100%; background: var(--accent); opacity: 0.55; border-radius: 2px 2px 0 0; }
+.tl-year:hover span, .tl-year.on span { opacity: 1; }
+.tl-strip-axis { position: absolute; left: 0; right: 0; bottom: -1.2rem; display: flex; justify-content: space-between; font-size: 0.75rem; }
+.tl-all { position: absolute; right: 0; top: -0.2rem; }

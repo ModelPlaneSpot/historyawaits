@@ -790,6 +790,8 @@ export const SimState = z.object({
   /** By good id (GOODS). */
   markets: z.record(z.string(), MarketGood),
   history: z.array(HistoryRecord),
+  /** Length of the history at which it is next pruned (sim/history.ts). */
+  historyLimit: z.number().int().optional(),
   snapshots: z.array(StatSnapshot),
   people: z.record(z.string(), Person),
   orgs: z.record(z.string(), IntlOrg),
