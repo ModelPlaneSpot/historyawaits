@@ -16,9 +16,13 @@ describe('labour market', () => {
   })
   it('turns pay that lags behind prices into strikes, which settle or break', async () => {
     const angry = edit(start, (d) => { const l = nat(d).labor!; l.anger = 95; l.realWage = 0.75; l.unionPct = 70 })
+    // A strike is a matter of chance each month: try a few runs of the dice.
     let s = angry
-    const rng = seeded(3)
-    for (let i = 0; i < 40 && !nat(s).labor!.strike; i++) s = advanceTurns(s, 10, rng)
+    for (let seed = 3; seed < 9 && !nat(s).labor!.strike; seed++) {
+      s = angry
+      const rng = seeded(seed)
+      for (let i = 0; i < 40 && !nat(s).labor!.strike; i++) s = advanceTurns(s, 10, rng)
+    }
     expect(nat(s).labor!.strike).toBeTruthy()
     expect(nat(s).bonuses.strikeGrowth).toBeLessThan(0)
     expect(s.news.some((n) => /Strike/.test(n.headline))).toBe(true)

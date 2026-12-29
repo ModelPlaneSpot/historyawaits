@@ -5,6 +5,7 @@ import { leaning } from '@/simulation/sim/parties'
 import { countVotes, publicVote } from '@/simulation/sim/laws'
 import { ageOf, peopleOf, politicalSystem, leaderOffice } from '@/simulation/sim/people'
 import { approvalFactors } from '@/simulation/sim/politics'
+import { cabinetScore, MEASURES, RATING } from '@/simulation/sim/ministers'
 import { OBJECTIVE_LABEL } from '@/simulation/sim/strategy'
 import { formatGameDate, formatShortGameDate } from '@/simulation/gameDate'
 import { CountryPicker } from './common'
@@ -160,7 +161,8 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
       )}
 
       <section className="hub-card">
-        <div className="hub-card-title">Cabinet</div>
+        <div className="hub-card-title">Cabinet{cabinetScore(state, id) != null ? <span className="mp-cab"> · performance {cabinetScore(state, id)} ({RATING(cabinetScore(state, id)!).toLowerCase()})</span> : null}</div>
+        <p className="hub-muted wo-note">Each minister is judged every month on the figures of the post, such as inflation and debt for finance, or unrest and crime for the interior. Click a minister for the record.</p>
         <table className="hub-table">
           <thead>
             <tr>
@@ -169,6 +171,7 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
               <th className="num">Age</th>
               <th>Party</th>
               <th className="num">Competence</th>
+              <th>Performance</th>
               <th className="num">Loyalty</th>
               <th className="num">Popularity</th>
               <th>In office since</th>
@@ -185,13 +188,15 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
                 <td className="num">{ageOf(p, state.turn)}</td>
                 <td>{party(p.partyId) ?? '—'}</td>
                 <td className="num">{p.competence} · {rating(p.competence)}</td>
+                <td><Perf p={p} /></td>
                 <td className="num">{p.loyalty}</td>
                 <td className="num">{p.popularity}</td>
                 <td>{formatShortGameDate(p.career[0]?.turn ?? 0)}</td>
               </tr>,
               open === p.id && (
                 <tr key={`${p.id}-c`}>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
+                    <Record p={p} />
                     <Career p={p} />
                   </td>
                 </tr>
@@ -287,6 +292,37 @@ function BillRow({ b, state, id }: { b: Bill; state: WorldState; id: string }) {
 
 const PF_ORDER = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science']
 const order = (p: Person) => PF_ORDER.indexOf(p.portfolio ?? '')
+
+/** A minister's performance: score, rating and trend. */
+function Perf({ p }: { p: Person }) {
+  const r = p.perf
+  if (!r || !r.months) return <span className="hub-muted">first review after a month</span>
+  const prev = r.past.at(-1)
+  const trend = prev == null ? '' : r.score > prev + 3 ? ' ▲' : r.score < prev - 3 ? ' ▼' : ''
+  const cls = Math.round(r.score) >= 62 ? 'mp-good' : Math.round(r.score) >= 45 ? 'mp-mixed' : 'mp-bad'
+  return (
+    <span className={`mp-perf ${cls}`} title={`Judged over ${r.months} month${r.months > 1 ? 's' : ''}`}>
+      <span className="mp-bar" role="img" aria-label={`${Math.round(r.score)} of 100`}><span style={{ width: `${r.score}%` }} /></span>
+      {Math.round(r.score)} · {RATING(r.score)}{trend}{r.failing >= 2 ? ' · calls to resign' : ''}
+    </span>
+  )
+}
+
+function Record({ p }: { p: Person }) {
+  const r = p.perf
+  if (!p.portfolio) return null
+  return (
+    <div className="mp-record">
+      <div className="hub-muted">Judged on: {MEASURES[p.portfolio].map((m) => m.label).join(', ')}.</div>
+      {r && r.log.length > 0 && (
+        <ul className="mp-log">
+          {[...r.log].reverse().map((x, i) => <li key={i} className={x.good ? 'mp-good' : 'mp-bad'}><span className="hub-muted">{formatShortGameDate(x.turn)}</span> {x.good ? '▲' : '▼'} {x.text}</li>)}
+        </ul>
+      )}
+      {r && !r.log.length && <div className="hub-muted">No notable results yet.</div>}
+    </div>
+  )
+}
 
 function Career({ p }: { p: Person }) {
   return (

@@ -10,7 +10,7 @@ import { Navy } from './navy'
 import { Operations } from './ops'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
-import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
+import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, FdiWorld, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
 
 /**
  * The "living world" layer: everything the geopolitical overhaul added on top
@@ -576,6 +576,22 @@ export const PersonRole = z.enum([
 ])
 export type PersonRole = z.infer<typeof PersonRole>
 
+/** How a minister is doing: a score 0-100 that follows results, the
+ *  figures it is judged by as of last month, and the notable results. */
+export const MinisterRecord = z.object({
+  score: z.number(),
+  /** Score a year ago, for the trend. */
+  past: z.array(z.number()),
+  base: z.record(z.string(), z.number()),
+  /** The same figures when the minister took office. */
+  first: z.record(z.string(), z.number()).optional(),
+  months: z.number().int(),
+  /** Months in a row below 30. */
+  failing: z.number().int(),
+  log: z.array(z.object({ turn: z.number().int(), good: z.boolean(), text: z.string() })),
+})
+export type MinisterRecord = z.infer<typeof MinisterRecord>
+
 export const Person = z.object({
   id: z.string(),
   name: z.string(),
@@ -606,6 +622,8 @@ export const Person = z.object({
   gender: z.enum(['m', 'f']).optional(),
   /** Turn of death, retirement or removal from office. */
   endTurn: z.number().int().nullable().optional(),
+  /** A minister's record in office (sim/ministers.ts). */
+  perf: MinisterRecord.optional(),
 })
 export type Person = z.infer<typeof Person>
 
@@ -773,6 +791,8 @@ export const SimState = z.object({
   /** By good id (GOODS). */
   markets: z.record(z.string(), MarketGood),
   history: z.array(HistoryRecord),
+  /** Length of the history at which it is next pruned (sim/history.ts). */
+  historyLimit: z.number().int().optional(),
   snapshots: z.array(StatSnapshot),
   people: z.record(z.string(), Person),
   orgs: z.record(z.string(), IntlOrg),
@@ -808,6 +828,8 @@ export const SimState = z.object({
   navy: Navy.optional(),
   /** Military operations (sim/ops). */
   ops: Operations.optional(),
+  /** Who owns what where (sim/fdiWorld.ts). */
+  fdi: FdiWorld.optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })

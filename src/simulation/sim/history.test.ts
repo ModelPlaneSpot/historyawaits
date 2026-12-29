@@ -68,8 +68,24 @@ describe('living world: state, history, rankings (phase 1)', () => {
       recordHistory(d, { turn: 0, category: 'war', importance: 'critical', entityIds: ['USA'], title: 'The big one', description: '' })
       for (let i = 0; i < HISTORY_CAP + 200; i++) recordHistory(d, { turn: i + 1, category: 'government', importance: 'minor', entityIds: ['USA'], title: `minor ${i}`, description: '' })
     })
-    expect(state.sim!.history.length).toBeLessThanOrEqual(HISTORY_CAP)
+    // Critical and major events do not count towards the limit.
+    expect(state.sim!.history.filter((h) => h.importance === 'minor').length).toBeLessThanOrEqual(HISTORY_CAP)
     expect(state.sim!.history.some((h) => h.title === 'The big one')).toBe(true)
+  })
+
+  it('never drops a major event, even over a century, and keeps recording new ones', () => {
+    const long = 'A long account of what happened, '.repeat(30)
+    const state = produce(createNewGame('USA'), (d) => {
+      for (let i = 0; i < HISTORY_CAP + 3000; i++) recordHistory(d, { turn: i, category: 'war', importance: i % 2 ? 'major' : 'minor', entityIds: ['USA'], title: `event ${i}`, description: long })
+    })
+    const h = state.sim!.history
+    expect(h.filter((x) => x.importance === 'major').length).toBe(Math.floor((HISTORY_CAP + 3000) / 2))
+    // The newest minor events are still there.
+    expect(h.some((x) => x.title === `event ${HISTORY_CAP + 2998}`)).toBe(true)
+    expect(h.length - h.filter((x) => x.importance === 'major').length).toBeLessThanOrEqual(HISTORY_CAP)
+    // Old major events are shortened, recent ones keep their whole account.
+    expect(h.find((x) => x.title === 'event 1')!.description.length).toBeLessThan(300)
+    expect(h.find((x) => x.title === `event ${HISTORY_CAP + 2999}`)!.description).toBe(long)
   })
 
   it('processes the turn in the specified order of stages', () => {

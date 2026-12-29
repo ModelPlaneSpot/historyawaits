@@ -125,7 +125,7 @@ export function advanceReshuffles(r: Round): void {
   for (const e of r.alive) {
     const n = r.state.sim!.nations[e.id]
     if (e.isPlayerControlled || n.politics.approval > 38 || r.rng() > 0.025 || r.turn - (n.bonuses.turn_reshuffle ?? -999) < 240) continue
-    const l = (Object.entries(n.cabinet) as [Portfolio, string | null][]).map(([pf, id]) => ({ pf, p: id ? r.state.sim!.people[id] : null })).filter((x) => x.p?.alive && x.p.status === 'active').sort((a, b) => a.p!.competence - b.p!.competence).slice(0, 2 + Math.floor(r.rng() * 3))
+    const l = (Object.entries(n.cabinet) as [Portfolio, string | null][]).map(([pf, id]) => ({ pf, p: id ? r.state.sim!.people[id] : null })).filter((x) => x.p?.alive && x.p.status === 'active').sort((a, b) => (a.p!.perf?.score ?? a.p!.competence) - (b.p!.perf?.score ?? b.p!.competence)).slice(0, 2 + Math.floor(r.rng() * 3))
     if (l.length < 2) continue
     n.bonuses.turn_reshuffle = r.turn
     const why = `public approval of only ${Math.round(n.politics.approval)}%`

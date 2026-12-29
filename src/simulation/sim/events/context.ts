@@ -360,7 +360,9 @@ export class Ctx {
   }
   /** People who flee from one country to another. */
   flee(from: WorldEntity, to: WorldEntity, people: number): void {
-    const k = Math.round(Math.min(people, from.population.total * 0.05) / 100) * 100
+    // At most a twentieth of those leaving, and no more than a small country can take in
+    // (Poland took in about 4% of its population from Ukraine in 2022).
+    const k = Math.round(Math.min(people, from.population.total * 0.05, to.population.total * 0.04) / 100) * 100
     const s = this.n(to).society
     if (k < 100 || !s) return
     this.act(`About ${k.toLocaleString('en-US')} people flee from ${from.name} to ${to.name}.`, () => { from.population.total -= k; to.population.total += k; s.refugees[from.id] = (s.refugees[from.id] ?? 0) + k })

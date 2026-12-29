@@ -3,6 +3,7 @@ import { adjustOpinion } from '../modules/diplomacy'
 import { pushNews } from '../modules/news'
 import { isAlive } from '@/igpt/context'
 import { composeBonuses } from './budget'
+import { recordFdi } from './fdiWorld'
 import { refuse, registerOrders, usdText } from './civicOrders'
 import { registerNationUpgrade } from './core'
 import { clamp, drift, round } from './ids'
@@ -16,6 +17,14 @@ import { clamp, drift, round } from './ids'
  * rates and flees bad news, straining the reserves of weak countries.
  */
 const MONTH = 10 / 121.75
+/** Investment abroad a year, $ billion: roughly the 2021-2023 average of
+ *  UNCTAD's World Investment Report (countries that serve only as tax
+ *  conduits are set lower). Other countries follow the general formula. */
+/** Where some large investors' money leans beyond their own region (China's
+ *  loans and plants across Africa and Asia, Japan's and Korea's in Asia,
+ *  the Gulf's in Africa and Asia). */
+const LEANS: Record<string, Record<string, number>> = { CHN: { Africa: 3, Asia: 1.4, Americas: 0.8 }, JPN: { Asia: 1.2 }, KOR: { Asia: 1.5 }, SAU: { Africa: 1.8, Asia: 1.3 }, ARE: { Africa: 2, Asia: 1.3 }, QAT: { Africa: 1.5 }, TUR: { Africa: 1.5 }, IND: { Africa: 1.6 }, FRA: { Africa: 1.5 } }
+const OUT_REAL: Record<string, number> = { USA: 350, JPN: 170, CHN: 150, DEU: 120, CAN: 90, GBR: 60, KOR: 60, FRA: 50, SGP: 40, CHE: 35, NLD: 35, SWE: 35, IRL: 30, ESP: 30, SAU: 25, ITA: 25, ARE: 22, AUS: 20, TWN: 20, BEL: 20, BRA: 20, IND: 15, NOR: 15, DNK: 15, MYS: 15, THA: 15, RUS: 10, MEX: 10, AUT: 10, ISR: 10, KWT: 10, CHL: 10, FIN: 8, POL: 7, IDN: 7, TUR: 6, QAT: 6, ZAF: 5 }
 const OPEN: Record<string, number> = { SGP: 95, IRL: 92, NLD: 90, LUX: 95, GBR: 85, USA: 78, HKG: 95, ARE: 85, CHE: 84, DEU: 74, FRA: 72, IND: 55, CHN: 42, RUS: 22, IRN: 12, PRK: 0, CUB: 15, SAU: 50, BRA: 60, MEX: 68, JPN: 62, KOR: 66, ISR: 76, VNM: 65, POL: 74 }
 
 registerNationUpgrade(16, (_s, e, n) => {
@@ -44,7 +53,13 @@ export function advanceInvestment(state: WorldState, turn: number): void {
   const pull = live.map((e) => Math.pow(Math.max(1, e.economy.gdpUsd), 0.85) * appeal(e, sim.nations[e.id]) * (atWar.has(e.id) ? 0.4 : 1))
   const into = new Map<string, [string, number][]>()
   // The 40 largest investors choose partner by partner; that is nearly all of it.
-  const sources = [...live].map((e) => ({ e, usd: e.economy.gdpUsd * clamp(0.004 + e.economy.gdpPerCapitaUsd / 3.2e6, 0.001, 0.035) * (sim.nations[e.id].investment!.controls ? 0.5 : 1) * clamp(1 + (e.economy.growthRatePct - 2) * 0.05, 0.4, 1.4) })).sort((a, b) => b.usd - a.usd).slice(0, 40)
+  const sources = [...live].map((e) => {
+    const b = sim.nations[e.id].bonuses
+    const raw = e.economy.gdpUsd * clamp(0.004 + e.economy.gdpPerCapitaUsd / 3.2e6, 0.001, 0.035) * (sim.nations[e.id].investment!.controls ? 0.5 : 1)
+    // The first month sets each large investor to its real yearly outflow; after that it moves with the economy.
+    if (b.fdiOutCal == null) b.fdiOutCal = OUT_REAL[e.id] ? round(clamp((OUT_REAL[e.id] * 1e9) / Math.max(1, raw), 0.05, 5), 4) : 1
+    return { e, usd: raw * b.fdiOutCal * clamp(1 + (e.economy.growthRatePct - 2) * 0.05, 0.4, 1.4) }
+  }).sort((a, b) => b.usd - a.usd).slice(0, 40)
   const blocked = new Set(Object.values(state.sanctions).flatMap((s) => [`${s.actorId}|${s.targetId}`, `${s.targetId}|${s.actorId}`]))
   const chosen = new Set(sources.map((s) => s.e.id))
   for (const { e: src, usd } of sources) {
@@ -54,7 +69,8 @@ export function advanceInvestment(state: WorldState, turn: number): void {
     const w = live.map((to, i) => {
       if (to.id === src.id || blocked.has(`${src.id}|${to.id}`)) return 0
       const o = opinion.get(to.id) ?? 0
-      const x = o < -60 ? 0 : pull[i] * clamp(1 + o / 80, 0.1, 2.2) * ((to as { region?: string }).region === region ? 1.8 : 1)
+      const toRegion = (to as { region?: string }).region
+      const x = o < -60 ? 0 : pull[i] * clamp(1 + o / 80, 0.1, 2.2) * (toRegion === region ? 1.8 : 1) * (LEANS[src.id]?.[toRegion ?? ''] ?? 1)
       sum += x
       return x
     })
@@ -72,6 +88,7 @@ export function advanceInvestment(state: WorldState, turn: number): void {
     v.outStock = Math.round(v.outStock * (1 - 0.03 * MONTH) + usd * MONTH)
     v.to = top.sort((a, b) => b[1] - a[1]).slice(0, 5)
   }
+  recordFdi(state, turn, into)
   const us = sim.nations.USA?.finance
   const usReal = us ? us.policyRatePct - (state.entities.USA?.economy.inflationPct ?? 2) : 1
   for (const e of live) {

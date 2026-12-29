@@ -6,6 +6,7 @@ import { ideologyDistance } from '../parties'
 import { ageOf, appointMinister, careerNote, leaderOffice, peopleOf, politicalSystem, portfolioTitle, yearOf } from '../people'
 import { nudgeMood, termYears } from '../politics'
 import { regionalGovernment } from '../regions'
+import { RATING } from '../ministers'
 import { adjectiveless as of, listed } from '../order/base'
 import { add, monthOf, recently, someone, weighted, type Day } from '../diary/base'
 import { byGdp } from './abroad'
@@ -41,7 +42,9 @@ export function ratings(state: WorldState, id: string): Rating[] {
     if (!p?.alive) return []
     const f = FIELD[pf]
     const m = state.sim!.affairs?.ministers[p.id] ?? [50 + (p.competence - 60) * 0.5, f.value(e, n), state.turn]
-    return [{ person: p, portfolio: pf, title: portfolioTitle(id, pf), score: Math.round(m[0]), word: ratingWord(Math.round(m[0])), field: f.name, now: f.text(f.value(e, n)), then: f.text(m[1]), since: m[2] }]
+    // The monthly review (sim/ministers.ts) is the rating once it has begun.
+    const score = Math.round(p.perf?.months ? p.perf.score : m[0])
+    return [{ person: p, portfolio: pf, title: portfolioTitle(id, pf), score, word: p.perf?.months ? RATING(score) : ratingWord(score), field: f.name, now: f.text(f.value(e, n)), then: f.text(m[1]), since: m[2] }]
   }).sort((a, b) => b.score - a.score)
 }
 /** Results move the rating; the rating moves careers. */
@@ -58,6 +61,8 @@ export function ministers(r: Day): void {
       seen.add(p.id)
       const now = FIELD[pf].value(e, n)
       const m = (a.ministers[p.id] ??= [round(50 + (p.competence - 60) * 0.5, 1), round(now, 2), r.turn])
+      // Once the monthly review has a record, it rates the minister, makes the news and decides dismissals.
+      if (p.perf?.months) { m[0] = round(p.perf.score, 1); continue }
       const goal = clamp(50 + (p.competence - 60) * 0.55 + (now - m[1]) * FIELD[pf].k + (hash01(`${p.id}|${Math.floor(r.turn / 60)}`) - 0.5) * 12, 2, 98)
       const was = m[0]
       m[0] = round(was + (goal - was) * 0.15, 1)

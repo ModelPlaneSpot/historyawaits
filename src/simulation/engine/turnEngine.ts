@@ -28,6 +28,7 @@ import { advanceMarkets } from '../sim/markets'
 import { updatePrograms } from '../sim/budget'
 import { advancePeople } from '../sim/people'
 import { advancePolitics } from '../sim/politics'
+import { advanceMinisters } from '../sim/ministers'
 import { advanceStrategy } from '../sim/strategy'
 import { advanceOrganizations } from '../sim/organizations'
 import { advanceConferences } from '../sim/conferences'
@@ -131,6 +132,7 @@ export const STAGES: Stage[] = [
   { id: 'politics', label: 'Approval, ministers, scandals, aging and succession', cadence: 'month', run: (s, c) => {
     advancePeople(s, c.turn, c.rng)
     advancePolitics(s, c.turn, c.rng)
+    advanceMinisters(s, c.turn)
   } },
   { id: 'regions', label: 'Regions, separatism and referendums', cadence: 'month', run: (s, c) => advanceRegions(s, c.turn, c.rng) },
   { id: 'culture', label: 'Tourism, religion, language and influence abroad', cadence: 'month', run: (s, c) => advanceCulture(s, c.turn, c.atWarIds) },
