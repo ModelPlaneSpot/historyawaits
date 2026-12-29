@@ -15,6 +15,8 @@ import { localAiEngine, type AiEngineStatus } from '@/ai/localAiEngine'
 import type { InitProgressReport } from '@mlc-ai/web-llm'
 import { sendAdvisorMessage, emptyAdvisorState, type AdvisorState } from '@/ai/advisorChat'
 import { usePreferences, wants } from './preferences'
+import { useCinema } from './cinemaStore'
+import { cinemaQueue } from '@/simulation/sim/ops'
 import { buildTurnSummary, type TurnSummary } from './turnSummary'
 import { DEFAULT_TURN_LENGTH_DAYS, LEGACY_START_YEAR, TURN_LENGTH_OPTIONS, formatGameDate, isGameOver, setActiveCalendarStartYear } from '@/simulation/gameDate'
 import { syncRollingCalendar, type RollingCalendar } from '@/simulation/rollingCalendar'
@@ -253,6 +255,18 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
 export type HubTab = 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife' | 'navy' | 'fdi' | 'operations'
 
+/** Starts the camera tour of the markers a turn put on the map; false if
+ *  there is none, or the player turned it off. */
+function playNew(before: WorldState, after: WorldState): boolean {
+  const p = usePreferences.getState()
+  if (!p.cinematic) return false
+  const q = cinemaQueue(before, after, useOpsStore.getState().standing)
+  if (!q.length) return false
+  // A tour of the countries of an order plays first (ui/map/cinema.ts waits for it).
+  useCinema.getState().start(p.cinemaAll ? q : q.slice(0, 1))
+  return true
+}
+
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
   worldState: null,
@@ -312,6 +326,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   pendingCommand: null,
 
   startNewGame: async (playerEntityId: string) => {
+    useCinema.getState().stop()
     set({ busy: true })
     // A new campaign starts on January 1 of the current rolling window.
     get().refreshCalendar()
@@ -337,6 +352,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   continueFromSave: async (id: string) => {
+    // A loaded game replays nothing: its markers are simply there.
+    useCinema.getState().stop()
     set({ busy: true })
     const state = await loadGame(id)
     if (!state) {
@@ -466,7 +483,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // Then the world moves on (one event round by default).
       const days = get().autoAdvanceDays
       const current = get().worldState
-      if (!days || !current || isGameOver(current.turn)) return
+      if (!days || !current || isGameOver(current.turn)) { if (current) playNew(worldState, current); return }
       const fromTurn = current.turn
       const adv = await workerClient.endTurn(days)
       if (adv.type !== 'STATE') return
@@ -488,6 +505,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           }),
         ],
       }))
+      playNew(worldState, adv.state)
     } finally {
       set({ busy: false })
       // What was ordered should not be lost with the browser tab.
@@ -563,6 +581,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         // The player asked to stay with one operation.
         get().focusOn({ entityId: null, regionId: null, opId: followed })
         useOpsStore.getState().set({ followId: followed })
+      } else if (playNew(prevState, res.state)) {
+        // The camera visits the new markers of the turn (ui/map/cinema.ts).
       } else if (get().cameraAutoFollow) {
         // A tour over the countries of the turn's major events (wars,
         // crises, summits); a lone critical event gets a direct fly-to.
@@ -608,7 +628,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     await get().refreshSaves()
   },
 
-  returnToMenu: () => set({ screen: 'menu', worldState: null, advisorOpen: false, libraryOpen: false, standingsOpen: false, igptOpen: false }),
+  returnToMenu: () => (useCinema.getState().stop(), set({ screen: 'menu', worldState: null, advisorOpen: false, libraryOpen: false, standingsOpen: false, igptOpen: false })),
 
   toggleAdvisor: () => {
     set((s) => ({ advisorOpen: !s.advisorOpen, advisorError: null }))
@@ -632,6 +652,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   focusOn: (target) => {
+    // Asking to see something ends the tour of new markers.
+    useCinema.getState().stop()
     // News of an operation opens the operation, at the place where it is now.
     const state = get().worldState
     const op = target.opId && state ? findOp(state, target.opId) : null

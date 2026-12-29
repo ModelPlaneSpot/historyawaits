@@ -39,6 +39,7 @@ export function OpsFilters({ state }: { state: WorldState }) {
             {countries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
           <label><input type="checkbox" checked={s.territory} onChange={(e) => s.set({ territory: e.target.checked })} /> Patterns of who controls the land</label>
+          <label title="Missions, fleets and wars the world already had when the campaign began. Each appears anyway as soon as something happens to it."><input type="checkbox" checked={s.standing} onChange={(e) => s.set({ standing: e.target.checked })} /> Deployments from before the campaign</label>
           <div className="ops-foot">
             <span>{shown.toLocaleString('en-US')} of {all.length.toLocaleString('en-US')} markers</span>
             <button onClick={s.clear} disabled={!n}>Clear filters</button>

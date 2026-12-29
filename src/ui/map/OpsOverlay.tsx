@@ -4,10 +4,11 @@ import type { ZoomTransform } from 'd3-zoom'
 import { mesh } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 import type { WorldState } from '@/domain/schemas'
-import { filterMarkers, findOp, frontOf, markersOf } from '@/simulation/sim/ops'
+import { filterMarkers, findOp, frontOf, markersOf, visibleMarkers } from '@/simulation/sim/ops'
 import { useLocalFacts } from '@/data/localFacts'
 import { useGameStore } from '@/state/gameStore'
 import { filtersOn, markersFor, selectedMarker, useOpsStore } from '@/state/opsStore'
+import { useCinema } from '@/state/cinemaStore'
 import { drawScene, place, type Hit, type Scene } from './opsLayer'
 
 /** How long forces take on the screen from one turn to the next. */
@@ -30,7 +31,9 @@ export function OpsOverlay({ worldState, transform, size, projection, topology, 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const facts = useLocalFacts()
   const sites = facts?.regions ?? null
-  const { countryId, sides, groups, occupation, selected } = useOpsStore()
+  const { countryId, sides, groups, occupation, selected, standing, expanded } = useOpsStore()
+  const hidden = useCinema((c) => c.hidden)
+  const spotlight = useCinema((c) => c.spotlight)
   const showFleets = useGameStore((s) => s.showFleets)
   // The state before this one, to travel from. A jump back (another save) is not a journey.
   const [pair, setPair] = useState<{ now: WorldState; prev: WorldState | null }>({ now: worldState, prev: null })
@@ -58,7 +61,8 @@ export function OpsOverlay({ worldState, transform, size, projection, topology, 
   }, [topology, worldState, projection])
 
   const scene = useMemo<Scene>(() => {
-    let list = filterMarkers(worldState, all, filter)
+    // A new game shows only what the campaign has set in motion (sim/ops/visibility.ts).
+    let list = filterMarkers(worldState, visibleMarkers(worldState, all, standing), filter)
     if (!showFleets) list = list.filter((m) => !m.fleetId)
     // What is selected stays in sight, whatever the filters say.
     if (chosen && !list.includes(chosen)) list = [...list, chosen]
@@ -69,8 +73,8 @@ export function OpsOverlay({ worldState, transform, size, projection, topology, 
       outline = new Path2D()
       for (const r of regions) { const f = shapeOf(r); const d = f ? svg(f as never) : null; if (d) outline.addPath(new Path2D(d)) }
     }
-    return { state: worldState, prev, placed: place(list, worldState, projection, before), fronts, projection, all: filtersOn(filter) > 0, selected: chosen?.id ?? null, outline }
-  }, [worldState, all, filter, showFleets, chosen, selected, prev, before, projection, fronts, shapeOf])
+    return { state: worldState, prev, placed: place(list, worldState, projection, before), fronts, projection, all: filtersOn(filter) > 0, selected: chosen?.id ?? null, outline, hidden, spotlight, expanded }
+  }, [worldState, all, filter, showFleets, chosen, selected, prev, before, projection, fronts, shapeOf, standing, hidden, spotlight, expanded])
 
   // Everything a frame needs, for the animation that outlives a render.
   const now = useRef({ scene, transform, size })
@@ -107,8 +111,9 @@ export function OpsOverlay({ worldState, transform, size, projection, topology, 
       const quiet = still()
       const r = drawScene(ctx, s, { x: v.x, y: v.y, k: v.k, ...z }, t, quiet ? 0 : (performance.now() / 55) % 13, () => next(0))
       hits.current = r.hits
+      if (import.meta.env.DEV) (window as unknown as { __opsHits: typeof r.hits }).__opsHits = r.hits
       if (waiting.current) return
-      if (f < 1) next(0)
+      if (f < 1 || r.busy) next(0)
       else if (r.lively && !quiet && !document.hidden) next(85) // a gentle flow along the routes
     }
     frame.current = () => next(0)

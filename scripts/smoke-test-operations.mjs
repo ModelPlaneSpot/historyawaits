@@ -26,6 +26,14 @@ await page.dblclick('.entity-picker-row:has-text("United States")')
 await page.waitForSelector('.top-bar', { timeout: 60000 })
 await store((s) => s.setAutoAdvanceDays(0))
 await page.waitForTimeout(2500)
+// A new game: only bases and who holds the land, no operations yet.
+const clean = await ink()
+check(clean < 120, `a new game starts with a clean map (${clean})`)
+// The deployments the world had at the start can be shown.
+await page.click('.ops-button')
+await page.check('.ops-filters label:has-text("Deployments from before the campaign") input')
+await page.click('.ops-filters [aria-label="Close"]')
+await page.waitForTimeout(500)
 const all = await ink()
 check(all > 200, `markers are drawn (${all})`)
 

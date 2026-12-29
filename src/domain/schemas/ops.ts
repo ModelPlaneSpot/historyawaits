@@ -90,5 +90,8 @@ export const Operations = z.object({
   archive: z.array(Operation),
   incidents: z.array(OpIncident),
   nextId: z.number().int(),
+  /** What the world had when the campaign began (sim/ops/visibility.ts):
+   *  shown on the map only once it stirs. Absent in older saves. */
+  start: z.object({ turn: z.number().int(), ids: z.array(z.string()) }).optional(),
 })
 export type Operations = z.infer<typeof Operations>

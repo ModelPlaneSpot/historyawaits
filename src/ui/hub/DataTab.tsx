@@ -62,6 +62,11 @@ export function DataTab({ state }: { state: WorldState }) {
         </div>
         <label className="hub-check"><input type="checkbox" checked={p.turnReport} onChange={(ev) => p.change({ turnReport: ev.target.checked })} /> Show a report after every turn</label>
         <label className="hub-check"><input type="checkbox" checked={cameraAutoFollow} onChange={(ev) => setCameraAutoFollow(ev.target.checked)} /> Move the map to important events</label>
+        <label className="hub-check"><input type="checkbox" checked={p.cinematic} onChange={(ev) => p.change({ cinematic: ev.target.checked })} /> Fly to each new marker on the map after a turn</label>
+        <div className="hub-row">
+          <label className="hub-check">Speed <select value={p.cinemaSpeed} onChange={(ev) => p.change({ cinemaSpeed: ev.target.value as typeof p.cinemaSpeed })}><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
+          <label className="hub-check"><input type="checkbox" checked={p.cinemaAll} onChange={(ev) => p.change({ cinemaAll: ev.target.checked })} /> All new markers (otherwise only the first)</label>
+        </div>
         <div className="hub-muted hub-hint">This decides what the turn report, the chat and the camera show you. Nothing is lost: the timeline and the news keep everything. Critical news about your own country always gets through.</div>
       </section>
     </div>

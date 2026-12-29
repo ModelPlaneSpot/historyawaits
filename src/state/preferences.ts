@@ -15,15 +15,21 @@ export interface Preferences {
   /** The window with the results of each turn. */
   turnReport: boolean
   views: SavedView[]
+  /** After a turn, fly the camera to each new marker on the map. */
+  cinematic: boolean
+  cinemaSpeed: CinemaSpeed
+  /** Play every new marker, or only the first. */
+  cinemaAll: boolean
 }
+export type CinemaSpeed = 'slow' | 'normal' | 'fast'
 const KEY = 'historyawaits.preferences'
 const RANK: Record<NewsImportance, number> = { minor: 0, medium: 1, major: 2, critical: 3 }
-const DEFAULTS: Preferences = { minImportance: 'minor', muted: [], scope: 'world', turnReport: true, views: [] }
+const DEFAULTS: Preferences = { minImportance: 'minor', muted: [], scope: 'world', turnReport: true, views: [], cinematic: true, cinemaSpeed: 'normal', cinemaAll: true }
 
 function load(): Preferences {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Preferences>
-    return { ...DEFAULTS, ...p, muted: Array.isArray(p.muted) ? p.muted : [], views: Array.isArray(p.views) ? p.views : [], minImportance: p.minImportance && p.minImportance in RANK ? p.minImportance : 'minor' }
+    return { ...DEFAULTS, ...p, cinemaSpeed: p.cinemaSpeed && ['slow', 'normal', 'fast'].includes(p.cinemaSpeed) ? p.cinemaSpeed : 'normal', muted: Array.isArray(p.muted) ? p.muted : [], views: Array.isArray(p.views) ? p.views : [], minImportance: p.minImportance && p.minImportance in RANK ? p.minImportance : 'minor' }
   } catch {
     return DEFAULTS
   }
@@ -32,9 +38,9 @@ export const usePreferences = create<Preferences & { change: (p: Partial<Prefere
   ...load(),
   change: (p) => {
     set(p)
-    const { minImportance, muted, scope, turnReport, views } = get()
+    const { minImportance, muted, scope, turnReport, views, cinematic, cinemaSpeed, cinemaAll } = get()
     try {
-      localStorage.setItem(KEY, JSON.stringify({ minImportance, muted, scope, turnReport, views }))
+      localStorage.setItem(KEY, JSON.stringify({ minImportance, muted, scope, turnReport, views, cinematic, cinemaSpeed, cinemaAll }))
     } catch {
       /* not persisted */
     }

@@ -9,6 +9,9 @@ import RBush, { type BBox } from 'rbush'
 import type { WorldState } from '@/domain/schemas'
 import { MapLegend } from './MapLegend'
 import { OpsOverlay } from './OpsOverlay'
+import { useCinemaCamera } from './cinema'
+import { CinemaNotice } from './CinemaNotice'
+import { useCinema } from '@/state/cinemaStore'
 import { OpsDetail, OpsFilters } from './OpsControls'
 import { controlPattern, type Hit } from './opsLayer'
 import { controlMap } from '@/simulation/sim/ops'
@@ -147,6 +150,8 @@ export function MapView({
   /** Countries outlined by role during (and briefly after) a camera tour. */
   const [tourHighlights, setTourHighlights] = useState<Record<string, HighlightRole> | null>(null)
   const tourTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  /** When the tour of an order's countries is over (the tour of new markers waits). */
+  const tourUntil = useRef(0)
   const onUserCameraRef = useRef(onUserCamera)
   useEffect(() => {
     onUserCameraRef.current = onUserCamera
@@ -435,6 +440,8 @@ export function MapView({
           tourTimers.current = []
           onUserCameraRef.current?.()
           useOpsStore.getState().set({ followId: null })
+          // The player takes the camera: the tour of new markers ends here.
+          useCinema.getState().stop()
         }
       })
       .on('zoom', (event) => setTransform(event.transform))
@@ -494,6 +501,7 @@ export function MapView({
   function clearTour() {
     for (const t of tourTimers.current) clearTimeout(t)
     tourTimers.current = []
+    tourUntil.current = 0
   }
 
   // Camera focus: pan/zoom smoothly to an entity or region and briefly
@@ -565,9 +573,12 @@ export function MapView({
       at += TOUR_FLIGHT_MS
     }
     tourTimers.current.push(setTimeout(() => setTourHighlights(null), at + TOUR_HIGHLIGHT_LINGER_MS))
+    tourUntil.current = performance.now() + at
     return () => clearTour()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cameraTourNonce, admin0 === null])
+
+  useCinemaCamera({ canvasRef, zoomRef: zoomBehaviorRef, tourUntil, transform, size, projection, cover: useOpsStore.getState().selected && size.width > 700 ? 175 : 0 })
 
   function regionControllerId(regionId: string, fallbackHomeId: string): string {
     const region = worldState.regions[regionId]
@@ -606,6 +617,17 @@ export function MapView({
     const hit = markerAt(e.clientX - rect.left, e.clientY - rect.top)
     // A symbol often stands exactly on a small place (Gaza, Kosovo): one click
     // opens the operation and still selects the land under it.
+    // A group: zoom in until it parts, or open it where it stands.
+    if (hit?.group) {
+      const ops = useOpsStore.getState()
+      if (hit.group.split) {
+        const [[x0, y0], [x1, y1]] = hit.group.box
+        const pad = 6 / transform.k
+        flyTo(fitTransform([[x0 - pad, y0 - pad], [x1 + pad, y1 + pad]], 0.45, 40), 650)
+      } else ops.set({ expanded: ops.expanded === hit.group.lead ? null : hit.group.lead })
+      return
+    }
+    if (!hit && useOpsStore.getState().expanded) useOpsStore.getState().set({ expanded: null })
     if (hit) selectMarker(hit.ids[0], hit.ids)
     else selectMarker(null)
 
@@ -680,6 +702,7 @@ export function MapView({
         onMouseLeave={() => setHover(null)}
       />
       <OpsOverlay worldState={worldState} transform={transform} size={size} projection={projection} topology={topology} shapeOf={shapeOf} hits={opsHits} />
+      <CinemaNotice worldState={worldState} />
       <MapInfoBox worldState={worldState} selectedEntityId={selectedEntityId} selectedRegionId={selectedRegionId} hover={hover} layerValue={layerData && hover?.entityId ? (layerData.values.get(hover.entityId) ?? null) : null} />
       {!admin0 && <div className="map-loading">Loading world map...</div>}
       <div className="map-layer-picker">

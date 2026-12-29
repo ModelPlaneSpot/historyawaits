@@ -1,4 +1,4 @@
-import { syncOps } from './sim/ops'
+import { recordStart, syncOps } from './sim/ops'
 import { getActiveCalendarStartYear, setActiveCalendarStartYear } from './gameDate'
 import { WorldState, SAVE_FORMAT_VERSION, emptyIgptState, type WorldEntity, type Region, type Organization, type Treaty } from '@/domain/schemas'
 import entitiesData from '@/data/generated/entities.json'
@@ -52,6 +52,7 @@ export function createNewGame(playerEntityId: string, calendarStartYear: number 
   ensureSim(state)
   applyOpeningScenario(state)
   syncOps(state, 0)
+  recordStart(state)
   return WorldState.parse(state)
 }
 
