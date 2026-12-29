@@ -4,6 +4,8 @@ import { useGameStore } from '@/state/gameStore'
 import { deleteSave } from '@/persistence/db'
 import { CountryPreview } from './menu/CountryPreview'
 import { SaveList } from './menu/SaveList'
+import { AccountChip, CampaignLibrary, SignInPrompt } from './cloud/Cloud'
+import { useCloud } from '@/cloud/cloud'
 
 /** The website's "Play as …" button opens /play?country=BRA. */
 function countryFromLink(): string | null {
@@ -22,6 +24,7 @@ export function MainMenu() {
   const busy = useGameStore((s) => s.busy)
   const calendar = useGameStore((s) => s.calendar)
   const refreshCalendar = useGameStore((s) => s.refreshCalendar)
+  const signedIn = useCloud((s) => s.status === 'signed-in')
 
   useEffect(() => {
     refreshSaves()
@@ -43,6 +46,9 @@ export function MainMenu() {
     <div className="main-menu">
       <div className="main-menu-card">
         <header className="main-menu-header">
+          <div className="main-menu-account">
+            <AccountChip />
+          </div>
           <div className="main-menu-title">HISTORY AWAITS</div>
           <div className="main-menu-subtitle">
             A world simulation. Command your nation with natural language -- a local AI model, running entirely in your browser, translates it into action.
@@ -97,9 +103,10 @@ export function MainMenu() {
 
           <section className="menu-section menu-continue" aria-labelledby="continue-heading">
             <h3 id="continue-heading" className="menu-section-title">
-              Continue
+              {signedIn ? 'Your campaigns' : 'Continue'}
             </h3>
-            <SaveList
+            <SignInPrompt />
+            {signedIn ? <CampaignLibrary saves={saves} /> : <SaveList
               saves={saves}
               busy={busy}
               onLoad={(id) => !busy && continueFromSave(id)}
@@ -107,7 +114,7 @@ export function MainMenu() {
                 await deleteSave(id)
                 await refreshSaves()
               }}
-            />
+            />}
           </section>
         </div>
       </div>

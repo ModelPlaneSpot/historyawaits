@@ -1,4 +1,5 @@
 import { UnReport } from './UnReport'
+import { CloudStatus, OthersBanner } from './cloud/Cloud'
 import { FlagStyles } from './FlagStyles'
 import { useEffect, useRef } from 'react'
 import { openDecisions } from './hub/pending'
@@ -88,6 +89,7 @@ export function GameScreen() {
           </span>
         </div>
         <div className="spacer" />
+        <CloudStatus compact />
         <AiStatusBadge />
         <div className="topbar-inline">
           {actions.map((a, i) => (
@@ -116,6 +118,7 @@ export function GameScreen() {
           {busy ? 'Simulating...' : gameOver ? 'Game Over' : 'End Turn'}
         </button>
       </div>
+      <OthersBanner />
       <div className="game-body">
         <MapView
           worldState={worldState}

@@ -20,8 +20,10 @@ import { cinemaQueue } from '@/simulation/sim/ops'
 import { buildTurnSummary, type TurnSummary } from './turnSummary'
 import { DEFAULT_TURN_LENGTH_DAYS, LEGACY_START_YEAR, TURN_LENGTH_OPTIONS, formatGameDate, isGameOver, setActiveCalendarStartYear } from '@/simulation/gameDate'
 import { syncRollingCalendar, type RollingCalendar } from '@/simulation/rollingCalendar'
+import { mapThumbnail } from '@/cloud/thumbnail'
 import {
   saveGame,
+  updateSave,
   loadGame,
   listSaves,
   AUTOSAVE_ID,
@@ -204,6 +206,10 @@ interface GameStore {
 
   startNewGame: (playerEntityId: string) => Promise<void>
   continueFromSave: (id: string) => Promise<void>
+  /** Saves the game over its campaign (and so to the cloud, when signed in). */
+  persist: (state?: WorldState) => Promise<void>
+  /** Saves only if something changed since the last save. */
+  persistIfChanged: () => void
   refreshSaves: () => Promise<void>
   submitCommand: (text: string) => Promise<void>
   executePlan: (plan: StructuredPlan, source: CommandSource, label?: string) => Promise<void>
@@ -266,6 +272,9 @@ function playNew(before: WorldState, after: WorldState): boolean {
   useCinema.getState().start(p.cinemaAll ? q : q.slice(0, 1))
   return true
 }
+
+/** The world as last saved: a save is due when it differs. */
+let lastSaved: WorldState | null = null
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -335,7 +344,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({
         worldState: res.state,
         screen: 'playing',
-        currentSaveId: AUTOSAVE_ID,
+        // Each campaign its own save, kept up to date as it is played.
+        currentSaveId: `c-${crypto.randomUUID()}`,
         selectedEntityId: playerEntityId,
         selectedRegionId: null,
         log: [makeLogEntry({ turn: 0, kind: 'system', text: `New game started as ${res.state.entities[playerEntityId]?.name}.` })],
@@ -343,8 +353,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
         busy: false,
       })
       startLocalAiIfSupported()
-      await saveGame(res.state, 'Autosave', true)
-      await saveAdvisorState(AUTOSAVE_ID, emptyAdvisorState())
+      const name = `${res.state.entities[playerEntityId]?.name ?? 'Campaign'} ${res.state.calendarStartYear ?? get().calendar.startYear}`
+      lastSaved = res.state
+      await saveGame(res.state, name, true, get().currentSaveId)
+      await saveAdvisorState(get().currentSaveId, emptyAdvisorState())
       await get().refreshSaves()
     } else {
       set({ busy: false })
@@ -363,6 +375,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const res = await workerClient.loadState(state)
     if (res.type === 'STATE') {
       const advisorState = (await loadAdvisorState(id)) ?? emptyAdvisorState()
+      lastSaved = res.state
       set({
         worldState: res.state,
         screen: 'playing',
@@ -377,6 +390,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
     } else {
       set({ busy: false })
     }
+  },
+
+  persist: async (state) => {
+    const st = state ?? get().worldState
+    if (!st || get().screen !== 'playing') return
+    lastSaved = st
+    const player = st.entities[st.playerEntityId]?.name ?? 'Campaign'
+    await updateSave(get().currentSaveId, st, `${player} ${st.calendarStartYear ?? ''}`.trim(), mapThumbnail())
+  },
+  persistIfChanged: () => {
+    const st = get().worldState
+    if (st && st !== lastSaved && get().screen === 'playing' && !get().busy) void get().persist(st).catch(() => undefined)
   },
 
   refreshSaves: async () => {
@@ -510,7 +535,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({ busy: false })
       // What was ordered should not be lost with the browser tab.
       const now = get().worldState
-      if (carried && now) void saveGame(now, 'Autosave', true).catch(() => undefined)
+      if (carried && now) void get().persist(now).catch(() => undefined)
     }
   },
 
@@ -604,7 +629,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         }
       }
 
-      await saveGame(res.state, 'Autosave', true)
+      await get().persist(res.state)
       await get().refreshSaves()
     } else {
       set({ busy: false })
@@ -622,13 +647,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   saveNow: async (name = `Save ${new Date().toLocaleString()}`) => {
     const { worldState, advisorState } = get()
     if (!worldState) return
-    const id = await saveGame(worldState, name, false)
+    const id = await saveGame(worldState, name, false, `c-${crypto.randomUUID()}`, mapThumbnail())
+    lastSaved = worldState
     await saveAdvisorState(id, advisorState)
     set({ currentSaveId: id })
     await get().refreshSaves()
   },
 
-  returnToMenu: () => (useCinema.getState().stop(), set({ screen: 'menu', worldState: null, advisorOpen: false, libraryOpen: false, standingsOpen: false, igptOpen: false })),
+  // What changed since the last save is saved first.
+  returnToMenu: () => (get().persistIfChanged(), useCinema.getState().stop(), set({ screen: 'menu', worldState: null, advisorOpen: false, libraryOpen: false, standingsOpen: false, igptOpen: false })),
 
   toggleAdvisor: () => {
     set((s) => ({ advisorOpen: !s.advisorOpen, advisorError: null }))
@@ -716,7 +743,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       if (res.type !== 'STATE') { set({ chatError: 'Your message could not be delivered. Nothing has changed; please try again.' }); return false }
       set((s) => ({ worldState: res.state, ...(op.op === 'read' ? {} : op.op === 'delete' ? (s.chatId === op.chatId ? { chatId: null } : {}) : res.chatId && (op.op === 'open' || op.op === 'write') ? { chatId: res.chatId, chatWith: null, chatPicker: null } : {}) }))
       // A signed treaty should not be lost with the browser tab.
-      if (!quiet) await saveGame(res.state, 'Autosave', true)
+      if (!quiet) await get().persist(res.state)
       return true
     } catch {
       set({ chatError: 'Your message could not be delivered. Nothing has changed; please try again.' })
