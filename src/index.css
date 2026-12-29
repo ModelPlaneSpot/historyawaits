@@ -4107,3 +4107,9 @@ h4.dispatch-headline {
 .mp-bad { color: #e5534b; }
 .mp-record { margin: 0.2rem 0 0.4rem; font-size: 0.84rem; }
 .mp-log { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+
+/* ---- Investment tracker ---- */
+.fdi .wo-meter-label { min-width: 11rem; }
+.fdi-pick { white-space: nowrap; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; }
+.fdi-pick:hover { color: var(--accent); }
+.fdi-shifts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.86rem; }

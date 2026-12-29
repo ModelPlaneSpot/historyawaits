@@ -22,6 +22,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'money', label: 'Economy Watch', hint: 'Debt clock, foreign investors, risk of bankruptcy, forecasts, industry and currencies' },
     { id: 'work', label: 'Work & Industry', hint: 'Wages, strikes, industrial clusters, zones and lobbying' },
     { id: 'investment', label: 'Investment & Loans', hint: 'Foreign investment, the IMF, the World Bank and national funds' },
+    { id: 'fdi', label: 'Investment Tracker', hint: 'Who owns what where in the world, the largest flows, and where economic influence is shifting' },
     { id: 'companies', label: 'Companies', hint: 'Corporations, their accounts and the stock exchanges' },
     { id: 'supply', label: 'Supply & Straits', hint: 'Straits and canals, dependence on imports, industry, skilled people and living standards' },
     { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },

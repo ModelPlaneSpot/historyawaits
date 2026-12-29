@@ -153,6 +153,22 @@ export const NationInvestment = z.object({
   to: z.array(z.tuple([z.string(), z.number()])),
 })
 export type NationInvestment = z.infer<typeof NationInvestment>
+
+/** The world's investment ledger (sim/fdiWorld.ts): who owns what where. */
+export const FdiWorld = z.object({
+  /** Investment held, "investor|host" -> USD (the larger holdings only). */
+  links: z.record(z.string(), z.number()),
+  /** The largest new investments this month: [investor, host, USD a year]. */
+  flows: z.array(z.tuple([z.string(), z.string(), z.number()])),
+  /** Each large investor's holdings abroad, month by month (two years). */
+  history: z.record(z.string(), z.array(z.number())),
+  /** The largest investor in each country. */
+  leaders: z.record(z.string(), z.string()),
+  /** When a country's largest investor changed. */
+  shifts: z.array(z.object({ turn: z.number().int(), hostId: z.string(), fromId: z.string(), toId: z.string() })),
+  months: z.number().int(),
+})
+export type FdiWorld = z.infer<typeof FdiWorld>
 export const RescueProgramme = z.object({
   startTurn: z.number().int(),
   endTurn: z.number().int(),

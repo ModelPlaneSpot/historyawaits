@@ -9,7 +9,7 @@ import { Chat } from './chat'
 import { Navy } from './navy'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
-import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
+import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, FdiWorld, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
 
 /**
  * The "living world" layer: everything the geopolitical overhaul added on top
@@ -823,6 +823,8 @@ export const SimState = z.object({
   chats: z.record(z.string(), Chat).optional(),
   /** Fleets at sea (sim/navy). */
   navy: Navy.optional(),
+  /** Who owns what where (sim/fdiWorld.ts). */
+  fdi: FdiWorld.optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })
