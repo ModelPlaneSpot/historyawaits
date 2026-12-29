@@ -26,7 +26,7 @@ check(await page.locator('.top-bar .topbar-un').isVisible(), 'the United Nations
 await page.click('.topbar-un')
 await page.waitForSelector('.un-window')
 check(/Permanent, with veto/.test(await page.locator('.un-seat').innerText()), 'France is shown as a permanent member')
-check((await page.locator('.un-page').count()) === 8, 'eight pages beside the hall')
+check((await page.locator('.un-page').count()) === 9, 'nine pages, the hall included')
 check(await page.locator('.hall').isVisible(), 'the assembly hall opens first')
 await shot('un-open')
 

@@ -10,6 +10,7 @@ import { DelegationCard, Proceedings } from './HallPanel'
 import { draftToShow, sessionToShow, useTally, useVoting, type Give } from './hallData'
 import { DelegationsPage, SessionsPage } from './UnPages'
 import { VoteMap } from './VoteMap'
+import { VotingRecords } from './VotingRecords'
 import './un.css'
 import { unAwaiting, unDrafts, unSeat } from './unData'
 
@@ -45,6 +46,7 @@ const PAGES = [
   { id: 'sessions', label: 'Meetings', wide: false },
   { id: 'drafts', label: 'Drafts before the UN', wide: false },
   { id: 'propose', label: 'Propose a resolution', wide: false },
+  { id: 'records', label: 'Voting records', wide: false },
   { id: 'votes', label: 'Past votes', wide: false },
 ] as const
 
@@ -161,6 +163,7 @@ function Window({ world }: { world: WorldState }) {
                     : page === 'map' ? <VoteMap state={world} tally={tally} selected={picked} pick={setPicked} />
                       : page === 'delegations' ? <DelegationsPage state={world} tally={tally} selected={picked} pick={setPicked} />
                         : page === 'sessions' ? <SessionsPage state={world} give={give} busy={busy} show={(id, c) => { pickSession(id, c); goPage(c ? 'council' : 'hall') }} />
+                          : page === 'records' ? <VotingRecords state={world} />
                           : page === 'votes' ? <UnPastVotes state={world} max={60} />
                             : <Drafts world={world} drafts={drafts} order={go} pick={show} />}
               </div>

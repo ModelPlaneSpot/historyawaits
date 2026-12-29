@@ -14,6 +14,7 @@ import { unReport } from '@/simulation/sim/affairs'
 import { fmtUsd } from './format'
 import { NO_DATA, pair, tile, useOrder, type TabProps } from './kit'
 import { unDrafts, unSeat } from '../un/unData'
+import { VotingRecords } from '../un/VotingRecords'
 
 /** Pages of the world order: blocs and rivals, armed forces, supply lines,
  *  the United Nations, and the calendar. */
@@ -225,6 +226,8 @@ export function UnTab({ state }: TabProps) {
       <UnPropose state={state} order={order} />
       <UnCouncil state={state} order={order} />
       <UnPastVotes state={state} />
+      <div className="hub-card-title vr-head">Voting records</div>
+      <VotingRecords state={state} />
     </div>
   )
 }
