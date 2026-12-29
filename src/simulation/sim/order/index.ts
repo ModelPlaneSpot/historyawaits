@@ -64,7 +64,6 @@ export * from './forces'
 export * from './supply'
 export * from './un'
 export * from './assembly'
-
 export * from './votingRecord'
 export * from './pacts'
 export * from './nation'

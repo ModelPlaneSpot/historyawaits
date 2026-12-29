@@ -4,6 +4,7 @@ import { advanceLife } from '../sim/life'
 import { advanceDiary } from '../sim/diary'
 import { advanceAffairs } from '../sim/affairs'
 import { advanceChats } from '../sim/chat'
+import { aiFleets, moveFleets, navalMonth, navyRng } from '../sim/navy'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
@@ -146,6 +147,10 @@ export const STAGES: Stage[] = [
   { id: 'order', label: 'Leaders, blocs, rivalries, armed forces, straits, the UN and national ambitions', cadence: 'month', run: (s, c) => advanceOrder(s, c.turn, c.rng) },
   { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
+  { id: 'navy', label: 'Fleets at sea: voyages, presence, escorts, blockades and naval battles', cadence: 'tick', run: (s, c) => {
+    moveFleets(s, c.turn)
+    if (c.monthEnd) { const rng = navyRng(c.turn); aiFleets(s, c.turn, rng); navalMonth(s, c.turn, rng) }
+  } },
   { id: 'military', label: 'Military readiness and conflicts', cadence: 'tick', run: (s, c) => {
     for (const e of c.active) advanceMilitary(e, c.atWarIds.has(e.id), c.turn)
     advanceWars(s, c.turn, c.rng)
@@ -158,7 +163,7 @@ export const STAGES: Stage[] = [
   } },
   { id: 'life', label: 'Visits, embassies, national days, statements, aid and public works', cadence: 'tick', run: (s, c) => advanceLife(s, c.turn, c.monthEnd, c.rng) },
   { id: 'diary', label: 'Meetings, deliveries, openings, sport and other entries of the world diary', cadence: 'month', run: (s, c) => advanceDiary(s, c.turn, c.rng) },
-  { id: 'affairs', label: 'Trust, mediation, fleets, ministers, polls, forecasts, flags and other public affairs', cadence: 'month', run: (s, c) => advanceAffairs(s, c.turn, c.rng) },
+  { id: 'affairs', label: 'Trust, mediation, ministers, polls, forecasts, flags and other public affairs', cadence: 'month', run: (s, c) => advanceAffairs(s, c.turn, c.rng) },
   { id: 'chat', label: 'Answers and messages of other governments in International Chat', cadence: 'tick', run: (s, c) => advanceChats(s, c.turn, c.rng) },
   { id: 'rankings', label: 'Global rankings snapshot', cadence: 'month', run: (s) => takeSnapshot(s) },
   // Last: carrying out a law replaces parts of the state.

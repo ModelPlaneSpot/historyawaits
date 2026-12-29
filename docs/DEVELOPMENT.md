@@ -260,7 +260,7 @@ A private conversation is the old bilateral talk (`talks.ts`), mirrored line by 
 
 - `store.ts`: the records (`sim.affairs`), free of other imports. `noteBallot`, `noteSale` and `noteRecognition` are called where votes, arms sales and recognitions really happen.
 - `abroad.ts`: trust, priorities, mediation, voting records, quarrels among allies, broken agreements, invitations, recognition. `unReport` and `lastVotes` count every UN vote; `ui/UnReport.tsx` shows the count after a turn, and `order/un.ts` writes it into the news.
-- `forces.ts`: alerts, renewal programmes and their delays, arms exports, fleets (drawn on the map by `MapView.tsx`).
+- `forces.ts`: alerts, renewal programmes and their delays, arms exports.
 - `home.ts`: ratings of ministers, cabinet approval, regional elections, joint lists, promises, polls, investigations, succession.
 - `economy.ts`: debt clock, investors, risk of bankruptcy, industry, relocations, labour agreements, forecasts, currencies.
 - `world.ts`: flags (`flagCode` starting with `x`; the picture is made by `ui/FlagStyles.tsx`), capitals, universities, profiles, museum loans, condolences, and a page for every year (`yearPage`).
@@ -274,6 +274,10 @@ Rules live in `src/simulation/sim/order`, the window in `src/ui/un`.
 - `assembly.ts`: seating, ambassadors, presidents, meetings (`un.sessions`), amendments. `speech.ts` writes speeches from facts of the world. `hallOrders.ts` holds the orders given in the hall; no time passes for those in `HALL_ORDERS`.
 - `hallLayout.ts` places the desks: it must never let two overlap (`hallLayout.test.ts`). `AssemblyHall.tsx` draws the room, `CouncilChamber.tsx` the horseshoe table, `HallPanel.tsx` the debate and one delegation, `VoteMap.tsx` the map, `UnPages.tsx` meetings and the list.
 - Before a vote the lamps are outlines (expected votes); after it they are filled. `tallyOf` in `hallData.ts` feeds desks, board and map alike.
-- Save upgrade 26 adds all this to older games and takes the Holy See, an observer, off the member list.
+- Save upgrade 27 adds all this to older games and takes the Holy See, an observer, off the member list.
 - The game autosaves after every order that is carried out.
 - Browser checks: `scripts/smoke-test-un.mjs` and `scripts/smoke-test-un-hall.mjs`.
+
+## Navies
+
+Fleets live in `src/simulation/sim/navy` only (seas and lanes in `seas.ts`, fleets and battles in `fleets.ts`, orders in `orders.ts`); `ui/map/fleetLayer.ts` draws them.

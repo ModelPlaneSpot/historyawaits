@@ -1,4 +1,3 @@
-import { SEA } from '@/simulation/sim/affairs/data'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { geoPath, geoNaturalEarth1, type GeoPath, type GeoProjection } from 'd3-geo'
 import { zoom as d3zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
@@ -9,6 +8,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification'
 import RBush, { type BBox } from 'rbush'
 import type { WorldState } from '@/domain/schemas'
 import { MapLegend } from './MapLegend'
+import { drawFleets, fleetAt, fleetText, type FleetHit } from './fleetLayer'
 import { MAP_LAYERS, RAMPS, computeLayer } from './mapLayers'
 import { useGameStore } from '@/state/gameStore'
 import { resolveEntityIdForAdmin0, type Admin0Feature } from './geoLookup'
@@ -186,7 +186,11 @@ export function MapView({
   }, [onUserCamera])
   const [size, setSize] = useState({ width: 960, height: 540 })
   /** What's under the cursor: a province/region (with its controller) or a whole country. */
-  const [hover, setHover] = useState<{ region: string | null; entityId: string | null } | null>(null)
+  const [hover, setHover] = useState<{ region: string | null; entityId: string | null; fleet?: string } | null>(null)
+  const fleetHits = useRef<FleetHit[]>([])
+  const showFleets = useGameStore((s) => s.showFleets)
+  const setShowFleets = useGameStore((s) => s.setShowFleets)
+  const openNavy = useGameStore((s) => s.openNavy)
   const [highlightRegionId, setHighlightRegionId] = useState<string | null>(null)
   const layer = useGameStore((s) => s.mapLayer)
   const setLayer = useGameStore((s) => s.setMapLayer)
@@ -439,27 +443,6 @@ export function MapView({
       ctx.beginPath(); ctx.arc(p[0], p[1], r * (1 + c.escalation / 100), 0, Math.PI * 2)
       ctx.lineWidth = 2 / k; ctx.strokeStyle = '#f0905a'; ctx.stroke()
     }
-    // Fleets far from home: a small ship per navy, with the number of ships.
-    const berths = new Map<string, number>()
-    for (const f of [...(worldState.sim?.affairs?.fleets ?? [])].sort((a, b) => Number(b.ownerId === worldState.playerEntityId) - Number(a.ownerId === worldState.playerEntityId) || b.ships - a.ships)) {
-      const sea = SEA[f.seaId]
-      const p = sea && projection([sea.at[1], sea.at[0]])
-      const e = worldState.entities[f.ownerId]
-      if (!p || !e) continue
-      const n = berths.get(f.seaId) ?? 0
-      berths.set(f.seaId, n + 1)
-      if (n >= 4) continue
-      const [x, y] = [p[0], p[1] + (n * 11) / k]
-      ctx.beginPath()
-      ctx.moveTo(x - 6 / k, y); ctx.lineTo(x + 6 / k, y); ctx.lineTo(x + 3.5 / k, y + 3.5 / k); ctx.lineTo(x - 3.5 / k, y + 3.5 / k); ctx.closePath()
-      ctx.moveTo(x, y - 0.5 / k); ctx.lineTo(x, y - 5 / k); ctx.lineTo(x + 4 / k, y - 0.5 / k); ctx.closePath()
-      ctx.fillStyle = e.mapColor; ctx.fill(); ctx.lineWidth = 0.9 / k; ctx.strokeStyle = f.ownerId === worldState.playerEntityId ? '#e2b23c' : '#f4f7f8'; ctx.stroke()
-      if (k > 1.6) {
-        ctx.font = `${9 / k}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
-        const text = `${k > 3 ? `${e.name} ` : ''}${f.ships}`
-        ctx.lineWidth = 2.4 / k; ctx.strokeStyle = 'rgba(12,20,24,0.85)'; ctx.strokeText(text, x + 8 / k, y); ctx.fillStyle = '#f4f7f8'; ctx.fillText(text, x + 8 / k, y)
-      }
-    }
     const mine = (worldState.entities[worldState.playerEntityId]?.projects ?? []).filter((p) => p.status === 'in_progress').slice(0, 4)
     mine.forEach((_, n) => {
       const p = at(worldState.playerEntityId, -8 - n * 7)
@@ -468,8 +451,11 @@ export function MapView({
       ctx.lineWidth = 1 / k; ctx.strokeStyle = '#0c1418'; ctx.strokeRect(p[0] - r * 0.7, p[1] - r * 0.7, r * 1.4, r * 1.4)
     })
 
+    // Fleets at sea, above everything else.
+    fleetHits.current = showFleets ? drawFleets(ctx, worldState, projection, k) : []
+
     ctx.restore()
-  }, [admin0, admin1ById, admin0FallbackIds, path, projection, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights, layerData])
+  }, [admin0, admin1ById, admin0FallbackIds, path, projection, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights, layerData, showFleets])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -626,6 +612,8 @@ export function MapView({
     const rect = canvasRef.current!.getBoundingClientRect()
     const x = (e.clientX - rect.left - transform.x) / transform.k
     const y = (e.clientY - rect.top - transform.y) / transform.k
+    const fleet = fleetAt(fleetHits.current, x, y)
+    if (fleet) { openNavy(fleet); return }
 
     if (regionSpatialIndex) {
       const hits = regionSpatialIndex.search({ minX: x, minY: y, maxX: x, maxY: y })
@@ -662,6 +650,8 @@ export function MapView({
     const rect = canvasRef.current!.getBoundingClientRect()
     const x = (e.clientX - rect.left - transform.x) / transform.k
     const y = (e.clientY - rect.top - transform.y) / transform.k
+    const fleet = fleetAt(fleetHits.current, x, y)
+    if (fleet) { setHover({ region: null, entityId: null, fleet }); return }
     if (regionSpatialIndex) {
       const hits = regionSpatialIndex.search({ minX: x, minY: y, maxX: x, maxY: y })
       for (const hit of hits) {
@@ -701,6 +691,7 @@ export function MapView({
         <select id="map-layer" value={layer} onChange={(e) => setLayer(e.target.value as typeof layer)}>
           {MAP_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </select>
+        <label className="map-fleets-toggle" title="Show the world's fleets at sea"><input type="checkbox" checked={showFleets} onChange={(e) => setShowFleets(e.target.checked)} /> Fleets</label>
       </div>
       {layerData ? (
         <div className="map-legend map-legend-layer">
@@ -710,9 +701,10 @@ export function MapView({
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#e8b95a', transform: 'rotate(45deg) scale(0.7)' }} />Conference</div>
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: 'transparent', border: '2px solid #f0905a', borderRadius: '50%' }} />Crisis</div>
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#9fd3a8' }} />Your construction</div>
+          {showFleets && <div className="map-legend-row"><span className="map-legend-ship" />Fleet (click for details)</div>}
         </div>
       ) : (
-        <MapLegend />
+        <MapLegend fleets={showFleets} />
       )}
     </div>
   )
@@ -764,14 +756,15 @@ function MapInfoBox({
   worldState: WorldState
   selectedEntityId: string | null
   selectedRegionId: string | null
-  hover: { region: string | null; entityId: string | null } | null
+  hover: { region: string | null; entityId: string | null; fleet?: string } | null
   layerValue?: string | null
 }) {
+  const fleet = hover?.fleet ? worldState.sim?.navy?.fleets.find((f) => f.id === hover.fleet) : null
   const selected = selectedEntityId ? worldState.entities[selectedEntityId] : null
   const selectedRegion = selectedRegionId ? worldState.regions[selectedRegionId] : null
   const hovered = hover?.entityId ? worldState.entities[hover.entityId] : null
   if (!selected && !hover) return null
-  const hoverText = hover ? [hover.region, hovered?.name].filter(Boolean).join(', ') : null
+  const hoverText = fleet ? fleetText(worldState, fleet) : hover ? [hover.region, hovered?.name].filter(Boolean).join(', ') : null
   return (
     <div className="map-info">
       {selected && (
@@ -786,7 +779,7 @@ function MapInfoBox({
         <div className="map-info-row hover">
           <span className="map-info-label">Hovering</span>
           <span className="map-info-value">
-            {hovered && <span className={`fi fi-${hovered.flagCode}`} />} {hoverText}
+            {fleet ? <span className={`fi fi-${worldState.entities[fleet.ownerId]?.flagCode ?? 'xx'}`} /> : hovered && <span className={`fi fi-${hovered.flagCode}`} />} {hoverText}
           </span>
         </div>
       )}

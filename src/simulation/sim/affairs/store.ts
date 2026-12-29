@@ -4,7 +4,7 @@ import type { Affairs, WorldState } from '@/domain/schemas'
  *  anything can write to it without import cycles. */
 export const emptyAffairs = (): Affairs => ({
   nextNo: 1, seen: 0, trust: {}, policies: {}, mediations: [], rows: [], charges: [], invites: [], recognized: {}, regimes: {}, newRegimes: [], ballots: [],
-  alerts: {}, renewals: [], doctrines: {}, doctrineLog: [], sales: [], fleets: [], ministers: {}, cabinet: {}, regional: [], regionParty: {}, pacts: [], pledges: [], polls: {}, inquiries: [], successors: {},
+  alerts: {}, renewals: [], doctrines: {}, doctrineLog: [], sales: [], ministers: {}, cabinet: {}, regional: [], regionParty: {}, pacts: [], pledges: [], polls: {}, inquiries: [], successors: {},
   risk: {}, topInvestor: {}, moves: [], labour: [], forecasts: {}, scored: {}, currencySeen: {}, flags: {}, capitals: {}, universities: [], uniYear: 0, school0: {}, loans: [], censusCalls: {}, sympathy: [],
 })
 export const affairsOf = (state: WorldState): Affairs => (state.sim!.affairs ??= emptyAffairs())

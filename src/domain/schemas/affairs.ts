@@ -43,8 +43,6 @@ export const Renewal = z.object({
 })
 export type Renewal = z.infer<typeof Renewal>
 
-export const Fleet = z.object({ ...at, ownerId: z.string(), seaId: z.string(), ships: z.number().int(), mission: z.enum(['presence', 'escort', 'deterrence']), untilTurn: z.number().int().nullable() })
-export type Fleet = z.infer<typeof Fleet>
 
 export const Pledge = z.object({
   ...at, countryId: z.string(), goal: z.enum(['growth', 'jobs', 'prices', 'debt', 'corruption', 'health', 'education', 'defence', 'calm']),
@@ -94,7 +92,6 @@ export const Affairs = z.object({
   doctrines: z.record(z.string(), z.string()),
   doctrineLog: z.array(z.object({ countryId: z.string(), turn: z.number().int(), from: z.string(), to: z.string() })),
   sales: z.array(z.object({ turn: z.number().int(), sellerId: z.string(), buyerId: z.string(), item: z.string(), n: z.number(), usd: z.number() })),
-  fleets: z.array(Fleet),
   // At home
   /** Minister -> [rating, starting figure of the field, turn appointed]. */
   ministers: z.record(z.string(), z.tuple([z.number(), z.number(), z.number()])),

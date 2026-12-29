@@ -138,7 +138,7 @@ node scripts/smoke-test-world-events.mjs [baseUrl]  # international events: deci
 node scripts/smoke-test-life.mjs [baseUrl]          # public life: visits, aid, protests, embassies, visas, approval, credit ratings, mourning (dev server)
 node scripts/smoke-test-diary.mjs [baseUrl]         # world diary: 30 kinds of smaller news, filters, orders by button (dev server)
 node scripts/smoke-test-chat.mjs [baseUrl]          # International Chat: private and group conversations, proposals, saving, phone (dev server)
-node scripts/smoke-test-affairs.mjs [baseUrl]       # public affairs: UN vote report, five pages, look back, fleets, new flag, phone (dev server)
+node scripts/smoke-test-affairs.mjs [baseUrl]       # public affairs: UN vote report, five pages, look back, new flag, phone (dev server)
 node scripts/smoke-test-un-hall.mjs [baseUrl]       # the UN hall: every desk, delegations, debates, votes, voting map, Security Council, reload (dev server)
 node scripts/smoke-test-world-order.mjs [baseUrl]   # world order: blocs, armed forces, straits, UN, calendar, intelligence desk, coalition talks
 node scripts/smoke-test-intel.mjs [baseUrl]        # Intelligence and Crises tabs, covert orders (not in the news), crisis responses, fog of war

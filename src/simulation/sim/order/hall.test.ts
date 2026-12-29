@@ -111,7 +111,7 @@ describe('meetings', () => {
     expect(JSON.stringify(u.sessions).length).toBeLessThan(150000)
   }, 60000)
   it('an old save gets the hall without losing its Council or drafts', () => {
-    const d = edit(fra, (s) => { const u = orderOf(s).un; propose(s, 'condemn', ['RUS'], 'USA', 'old', 0); delete u.sessions; delete u.terms; delete u.president; delete u.assembly; delete u.chief; delete u.seatYear; delete u.resolutions[0].sessionId; u.seats = ['DZA', 'GHA', 'JPN', 'QAT', 'KWT', 'CRI', 'COL', 'DNK', 'IRL', 'LBY']; s.sim!.version = 25 })
+    const d = edit(fra, (s) => { const u = orderOf(s).un; propose(s, 'condemn', ['RUS'], 'USA', 'old', 0); delete u.sessions; delete u.terms; delete u.president; delete u.assembly; delete u.chief; delete u.seatYear; delete u.resolutions[0].sessionId; u.seats = ['DZA', 'GHA', 'JPN', 'QAT', 'KWT', 'CRI', 'COL', 'DNK', 'IRL', 'LBY']; s.sim!.version = 26 })
     const n = advanceTurn(d, seeded(1))
     expect(orderOf(n).un.seats).toContain('GHA')
     expect(orderOf(n).un.resolutions).toHaveLength(1)

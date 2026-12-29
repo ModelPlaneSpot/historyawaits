@@ -1,7 +1,6 @@
-import type { Fleet, Renewal, RenewItem, WorldEntity, WorldState } from '@/domain/schemas'
+import type { Renewal, RenewItem, WorldEntity, WorldState } from '@/domain/schemas'
 import { adjustOpinion } from '../../modules/diplomacy'
 import { defenceBudgetUsd, forcesOf, UNIT_COST_USD } from '../../modules/military'
-import { LANDLOCKED } from '../../modules/projects'
 import { formatGameDate } from '../../gameDate'
 import { usdText } from '../civicOrders'
 import { clamp, round } from '../ids'
@@ -9,15 +8,13 @@ import { areAllied, nearness } from '../relations'
 import { rivalriesOf } from '../order/blocs'
 import { DOCTRINE, ITEM } from '../order/forces'
 import { adjectiveless as of, listed, living, nameOf, powerOf } from '../order/base'
-import { blockedNow, exposure, STRAIT } from '../order/supply'
 import { snapshotValue } from '../rankings'
 import { add, headline, monthOf, recently, someone, weighted, yearOf, type Day } from '../diary/base'
 import { jot } from '../diary/store'
-import { SEA, SEAS, USUAL_FLEETS, type Sea } from './data'
 import { affairsOf, newId, put } from './store'
 
 /** Items 9-16: alerts, renewal of equipment, doctrines, arms exports, people
- *  in uniform, fleets abroad, budgets and late projects. */
+ *  in uniform, budgets and late projects. */
 export const ALERT = ['Normal', 'Raised', 'High', 'Full'] as const
 export const alertOf = (state: WorldState, id: string) => { const a = state.sim?.affairs?.alerts[id]; return a && a.untilTurn > state.turn ? a : null }
 /** Troops on alert are readier; it costs money, and neighbours notice. */
@@ -153,75 +150,6 @@ export function personnelReport(r: Day): void {
   if (monthOf(r.turn) !== 6) return
   const l = r.alive.filter((e) => e.military.personnelActive > 40000).map((e) => ({ e, u: uniform(r.state, e.id) })).filter((x) => x.u.yearPct != null && Math.abs(x.u.yearPct) > 6 && !recently(r.state, 'personnel', [x.e.id], 100)).sort((a, b) => Math.abs(b.u.yearPct!) * Math.sqrt(b.e.military.personnelActive) - Math.abs(a.u.yearPct!) * Math.sqrt(a.e.military.personnelActive))
   for (const { e, u } of l.slice(0, 2)) add(r, 'personnel', [e.id], `${of(e.name)} Forces ${u.yearPct! > 0 ? 'Grow' : 'Shrink'} by ${Math.abs(u.yearPct!).toFixed(0)}% in a Year`, `${u.active.toLocaleString('en-US')} people now serve, and ${u.reserve.toLocaleString('en-US')} are in reserve. That is ${u.per1000.toFixed(1)} soldiers for every 1,000 people.`, 1.5)
-}
-
-// ---------------------------------------------------------------- 14 fleets
-export const MISSION: Record<Fleet['mission'], string> = { presence: 'showing the flag', escort: 'protecting merchant ships', deterrence: 'deterring an opponent' }
-export const fleetsOf = (state: WorldState, id: string): Fleet[] => (state.sim?.affairs?.fleets ?? []).filter((f) => f.ownerId === id)
-export const hasNavy = (e: WorldEntity): boolean => !LANDLOCKED.has(e.id) && e.military.equipment.ships >= 3
-/** Ships that can still leave: half of a navy must stay at home. */
-export const shipsFree = (state: WorldState, id: string): number => Math.max(0, Math.floor(state.entities[id].military.equipment.ships * 0.5) - fleetsOf(state, id).reduce((a, f) => a + f.ships, 0))
-export const fleetCost = (ships: number): number => ships * 1.2e6
-export function sendFleet(state: WorldState, id: string, sea: Sea, ships: number, mission: Fleet['mission'], turn: number, ticks: number | null): { f: Fleet; pleased: string[]; worried: string[] } {
-  const a = affairsOf(state)
-  const old = a.fleets.find((f) => f.ownerId === id && f.seaId === sea.id)
-  if (old) { old.ships += ships; old.mission = mission; old.untilTurn = ticks == null ? null : turn + ticks; old.turn = turn }
-  const f = old ?? put(a.fleets, { id: newId(state, 'FLT'), turn, ownerId: id, seaId: sea.id, ships, mission, untilTurn: ticks == null ? null : turn + ticks }, 200)
-  const pleased: string[] = []
-  const worried: string[] = []
-  for (const x of sea.near) {
-    if (x === id || !living(state, x)) continue
-    const o = state.entities[x].relations.find((z) => z.otherEntityId === id)?.opinion ?? 0
-    if (o > 25) { adjustOpinion(state, x, id, 1); pleased.push(x) } else if (o < -20) { adjustOpinion(state, x, id, mission === 'escort' ? -0.5 : -2); worried.push(x) }
-  }
-  guard(state, f)
-  return { f, pleased, worried }
-}
-/** Escorts help ships through a blocked strait nearby. */
-function guard(state: WorldState, f: Fleet): void {
-  const s = SEA[f.seaId]?.strait
-  const x = s ? state.sim!.order?.straits[s] : null
-  if (x && blockedNow(state, s!) > 0 && x.byId !== f.ownerId && !x.escorts.includes(f.ownerId) && f.mission !== 'presence') x.escorts.push(f.ownerId)
-}
-export function seedFleets(state: WorldState): void {
-  const a = affairsOf(state)
-  if (a.fleets.length) return
-  for (const [id, sea, n, mission] of USUAL_FLEETS) {
-    const e = state.entities[id]
-    const ships = e && living(state, id) ? Math.min(n, shipsFree(state, id)) : 0
-    if (ships > 0) a.fleets.push({ id: newId(state, 'FLT'), turn: state.turn, ownerId: id, seaId: sea, ships, mission, untilTurn: null })
-  }
-}
-export function fleets(r: Day): void {
-  const a = affairsOf(r.state)
-  for (const f of a.fleets) {
-    const e = r.state.entities[f.ownerId]
-    if (!e || !living(r.state, f.ownerId) || !hasNavy(e)) { f.ships = 0; continue }
-    f.ships = Math.min(f.ships, Math.floor(e.military.equipment.ships * 0.5))
-    e.economy.treasuryUsd -= fleetCost(f.ships)
-    const x = (e.military.forces ??= forcesOf(e))
-    x.training = round(clamp(x.training + 0.05, 0, 97), 2)
-    guard(r.state, f)
-    if (f.untilTurn == null || f.untilTurn > r.turn) continue
-    add(r, 'fleet', [e.id], `Ships of ${e.name} Return From ${SEA[f.seaId].name}`, `After ${Math.max(1, Math.round((r.turn - f.turn) / 10))} months at sea, ${f.ships} ships come home.`, 1)
-    f.ships = 0
-  }
-  a.fleets = a.fleets.filter((f) => f.ships > 0)
-  if (r.rng() > 0.45) return
-  const c: { e: WorldEntity; sea: Sea; mission: Fleet['mission']; why: string; w: number }[] = []
-  for (const s of SEAS) {
-    if (s.strait && blockedNow(r.state, s.strait) > 15) for (const e of r.alive) if (exposure(STRAIT[s.strait], e) > 0.45) c.push({ e, sea: s, mission: 'escort', why: `Ships are held up in ${STRAIT[s.strait].name}.`, w: 3 })
-    // Only large navies sail to the other side of the world.
-    const far = (e: WorldEntity) => e.military.equipment.ships > 60 && e.economy.gdpUsd > 8e11
-    for (const e of r.alive) if (far(e) || s.near.some((x) => r.state.entities[x] && nearness(e, r.state.entities[x]) === 1)) for (const v of rivalriesOf(r.state, e.id)) { const foe = v.a === e.id ? v.b : v.a; if (v.heat > 45 && s.near.includes(foe) && !s.near.includes(e.id)) c.push({ e, sea: s, mission: 'deterrence', why: `The aim is to keep ${nameOf(r.state, foe)} in check.`, w: v.heat / 50 }) }
-  }
-  for (const e of r.alive) if (e.military.equipment.ships > 60) c.push({ e, sea: SEAS[Math.floor(r.rng() * SEAS.length)], mission: 'presence', why: 'The visit is meant to show presence.', w: 0.5 })
-  const ok = c.filter((x) => !x.e.isPlayerControlled && !(x.mission === 'presence' && x.sea.near.includes(x.e.id)) && hasNavy(x.e) && !(x.sea.id === 'black' && !x.sea.near.includes(x.e.id)) && shipsFree(r.state, x.e.id) >= 2 && !a.fleets.some((f) => f.ownerId === x.e.id && f.seaId === x.sea.id) && x.e.economy.treasuryUsd > 0 && !recently(r.state, 'fleet', [x.e.id], 60))
-  const x = weighted(r, ok, (y) => y.w * Math.sqrt(y.e.military.equipment.ships))
-  if (!x) return
-  const ships = clamp(Math.round(x.e.military.equipment.ships * (0.03 + r.rng() * 0.05)), 1, Math.min(15, shipsFree(r.state, x.e.id)))
-  const s = sendFleet(r.state, x.e.id, x.sea, ships, x.mission, r.turn, 40 + Math.floor(r.rng() * 60))
-  add(r, 'fleet', [x.e.id, ...s.worried.slice(0, 2)], `${x.e.name} Sends ${ships} ${ships === 1 ? 'Ship' : 'Ships'} to ${x.sea.name}`, `${x.why}${s.worried.length ? ` ${listed(s.worried.slice(0, 3).map((y) => nameOf(r.state, y)))} protest${s.worried.length === 1 ? 's' : ''}.` : ''}`, x.mission === 'presence' ? 1.5 : 2.5)
 }
 
 // --------------------------------------------------------------- 15 budgets

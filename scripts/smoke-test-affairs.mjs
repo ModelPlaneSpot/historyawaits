@@ -1,5 +1,5 @@
 // Browser check of public affairs: the UN vote report, the five pages, the
-// look back, fleets on the map, a new flag, and a phone-sized window.
+// look back, a new flag, and a phone-sized window.
 //   node scripts/smoke-test-affairs.mjs [baseUrl] [screenshotDir]
 import { chromium } from 'playwright'
 const BASE = process.argv[2] ?? 'http://localhost:5173'
@@ -46,7 +46,7 @@ if (report) {
   check((await page.locator('.un-report').count()) === 0, 'the report is gone once read')
 }
 
-const PAGES = { affairs: ['trust', 'policy', 'record', 'rows', 'recognition'], watch: ['fleets', 'budgets', 'renewals', 'exports'], cabinet: ['ministers', 'promises', 'polls', 'succession'], money: ['debt', 'fdi', 'risk', 'forecast', 'industry', 'currency'], atlas: ['profile', 'flag', 'capitals', 'universities', 'loans'] }
+const PAGES = { affairs: ['trust', 'policy', 'record', 'rows', 'recognition'], watch: ['budgets', 'renewals', 'exports'], cabinet: ['ministers', 'promises', 'polls', 'succession'], money: ['debt', 'fdi', 'risk', 'forecast', 'industry', 'currency'], atlas: ['profile', 'flag', 'capitals', 'universities', 'loans'] }
 for (const [tab, cards] of Object.entries(PAGES)) {
   for (const id of [null, 'EGY', 'CHN']) {
     await hub(tab, id)
@@ -72,9 +72,6 @@ check((await page.locator('[data-card="year-by-year"] .look-line').count()) >= 2
 await shot('look-back')
 
 // Orders from the pages.
-await hub('watch')
-await page.locator('[data-card="fleets"] button:text-is("Send")').click(); await idle()
-check((await world((w) => w.sim.affairs.fleets.some((f) => f.ownerId === 'FRA' && f.seaId === 'red'))), 'ships sail to the Red Sea')
 await hub('atlas')
 await page.locator('button:text-is("Raise this flag")').click(); await idle()
 check((await world((w) => w.entities.FRA.flagCode)) === 'xfra', 'the country has a new flag')

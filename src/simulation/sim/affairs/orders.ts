@@ -14,13 +14,12 @@ import { foes } from '../diary/base'
 import { jot } from '../diary/store'
 import { listed, living, nameOf } from '../order/base'
 import { accuse, answerInvite, breaches, declarePolicy, INVITE, mediate, openInvites, openMediations, openRows } from './abroad'
-import { COLOURS, GOAL_TEXT, seaIn, WORKS } from './data'
+import { COLOURS, GOAL_TEXT, WORKS } from './data'
 import { activePacts, moveCompany, pactSize, pullOf, SECTORS, sentHome, signLabour } from './economy'
-import { fleetCost, fleetsOf, hasNavy, MISSION, RENEW, renewalsOf, renewCost, sendFleet, shipsFree, startRenewal } from './forces'
+import { RENEW, renewalsOf, renewCost, startRenewal } from './forces'
 import { candidates, GOALS, investigate, joinParties, livePacts, nameSuccessor, openInquiry, pledgesOf, promise } from './home'
 import { affairsOf } from './store'
 import { awayNow, changeFlag, flagText, lend, restoreFlag } from './world'
-import { SEA } from './data'
 
 /** The player's own orders in public affairs. */
 const other = (t: string, h: ParseHelp): string | null => { const id = h.country(t); return id && id !== h.me.id ? id : null }
@@ -168,43 +167,6 @@ export const AFFAIRS_ORDERS: CivicOrder[] = [
       const x = startRenewal(d, id, item, share, turn)
       jot(d, 'modernization', [id], `We Modernize Our ${RENEW[item].name.replace(/^./, (c) => c.toUpperCase())}`, `${Math.round(share * 100)}% of the stock until ${formatGameDate(x.dueTurn)}.`, turn)
       return `${Math.round(share * 100)}% of our ${RENEW[item].name} will be modernized step by step until ${formatGameDate(x.dueTurn)}. The ${usdText(usd)} are paid month by month. Such programmes sometimes take longer than planned.`
-    },
-  },
-  {
-    kind: 'send_fleet', category: 'military', prompt: 'send_fleet|red (sea: med, red, gulf, aden, indian, scs, taiwan, japan, pacific, baltic, black, northsea, arctic, atlantic, southatl, guinea, carib; quantity = ships): send warships to a sea',
-    parse: (t) => {
-      if (!/^(?:send|deploy|move|sail|station|dispatch|order)\b/i.test(t) || !/\b(?:ships?|warships?|fleet|navy|frigates?|destroyers?|aircraft carriers?|carriers?|carrier group)\b/i.test(t)) return null
-      const m = t.match(/^(.*?)\b(?:to|into|in|towards)\s+(.{3,60})$/i)
-      const s = m ? seaIn(m[2]) : null
-      return s ? { detail: `${s.id}${/\b(?:protect|escort|guard)\b/i.test(t) ? '|escort' : /\b(?:deter|warn|against|threaten)\b/i.test(t) ? '|deterrence' : ''}`, quantity: Number(m![1].match(/\b(\d{1,3})\b/)?.[1] ?? 0) || null } : null
-    },
-    label: (p) => { const s = SEA[p.detail.split('|')[0]]; return `Send ${p.quantity ?? 'some'} warships to ${s?.name ?? 'sea'}` },
-    headline: (p, _w, c) => { const s = SEA[p.detail.split('|')[0]]; return s ? `${c} Sends Warships to ${s.name}` : null },
-    apply: (d, id, p, turn) => {
-      const [sea, how] = p.detail.split('|')
-      const s = SEA[sea] ?? refuse('To which sea?')
-      const e = d.entities[id]
-      if (!hasNavy(e)) refuse('We have no navy that could do this.')
-      const free = shipsFree(d, id)
-      if (free < 1) refuse('Half of our ships must stay at home, and the rest are already at sea. Bring some home first.')
-      const n = Math.min(free, p.quantity ?? Math.max(1, Math.min(8, Math.round(free * 0.3))))
-      const { f, pleased, worried } = sendFleet(d, id, s, n, how === 'escort' || how === 'deterrence' ? how : 'presence', turn, null)
-      jot(d, 'fleet', [id, ...worried.slice(0, 2)], `Our Ships Sail to ${s.name}`, `${f.ships} ships are now there, ${MISSION[f.mission]}.`, turn)
-      return withArticles(`${n} of our ships sail to ${s.name}${p.quantity && p.quantity > n ? ` (more cannot leave: half of the navy stays at home)` : ''}. They stay until you call them home, and cost ${usdText(fleetCost(f.ships))} a month.${pleased.length ? ` ${listed(pleased.slice(0, 3).map((x) => nameOf(d, x)))} welcome${pleased.length === 1 ? 's' : ''} it.` : ''}${worried.length ? ` ${listed(worried.slice(0, 3).map((x) => nameOf(d, x)))} protest${worried.length === 1 ? 's' : ''}.` : ''}`)
-    },
-  },
-  {
-    kind: 'fleet_home', category: 'military', prompt: 'fleet_home|red (or without a sea: all): bring our warships home',
-    parse: (t) => (/^(?:bring|call|order|recall|withdraw|pull|return)\b/i.test(t) && /\b(?:ships?|warships?|fleets?|navy)\b/i.test(t) && (/\b(?:home|back|recall|withdraw)\b/i.test(t)) ? { detail: seaIn(t)?.id ?? '' } : null),
-    label: (p) => `Bring our ships home${SEA[p.detail] ? ` from ${SEA[p.detail].name}` : ''}`,
-    apply: (d, id, p, turn) => {
-      const l = fleetsOf(d, id).filter((f) => !p.detail || f.seaId === p.detail)
-      if (!l.length) refuse(p.detail ? `We have no ships in ${SEA[p.detail]?.name ?? 'that sea'}.` : 'None of our ships are abroad.')
-      const n = l.reduce((a, f) => a + f.ships, 0)
-      const a = affairsOf(d)
-      a.fleets = a.fleets.filter((f) => !l.includes(f))
-      jot(d, 'fleet', [id], 'Our Ships Come Home', `${n} ships return from ${listed(l.map((f) => SEA[f.seaId].name))}.`, turn)
-      return `${n} ${n === 1 ? 'ship comes' : 'ships come'} home from ${listed(l.map((f) => SEA[f.seaId].name))}.`
     },
   },
   {

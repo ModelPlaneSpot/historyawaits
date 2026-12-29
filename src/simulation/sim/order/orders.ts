@@ -17,6 +17,8 @@ import { endAmbition, GOAL, makeAmbition } from './nation'
 import { demandProblem, demandText, expose, issueUltimatum, knownPacts, openUltimatums, PACT, pactBetween, refuseUltimatum, secretStance, signSecret, yieldTo } from './pacts'
 import { blockedNow, blockStrait, CHAINS, closeStrait, keepersOf, openStrait, secureSupply, STRAIT, straitIn } from './supply'
 import { councilOf, countUp, lobby, openDrafts, propose, votersOf } from './un'
+import { fleetsOf, sail } from '../navy/fleets'
+import { routeBetween, SEAS } from '../navy/seas'
 
 /** The player's orders for the systems of the world order. */
 const other = (t: string, h: ParseHelp): string | null => { const id = h.country(t); return id && id !== h.me.id ? id : null }
@@ -343,7 +345,12 @@ registerOrders(
       x.escorts.push(id)
       changeConduct(d, id, { prestige: 3 })
       if (x.byId) adjustOpinion(d, x.byId, id, -8)
-      return `Our warships accompany merchant ships through ${s.name}. Traffic held up falls from ${before}% to ${blockedNow(d, s.id)}%. The mission costs $300 million.`
+      // The fleet nearest to the strait sails for it.
+      const sea = SEAS.find((z) => z.straitId === s.id)
+      const f = sea ? fleetsOf(d, id).filter((z) => !z.route.length && z.mission !== 'blockade').map((z) => ({ z, r: routeBetween(z.seaId, sea.id) })).filter((z) => z.r).sort((m, k) => m.r!.km - k.r!.km)[0] : null
+      const days = f && sea && f.z.seaId !== sea.id ? sail(d, f.z, sea.id, 'escort', null, turn) : null
+      if (f && sea && f.z.seaId === sea.id) f.z.mission = 'escort'
+      return `Our warships accompany merchant ships through ${s.name}. Traffic held up falls from ${before}% to ${blockedNow(d, s.id)}%.${f ? ` The ${f.z.name} ${days ? `sails there and arrives in about ${days} days` : 'takes up the escort'}.` : ''} The mission costs $300 million.`
     },
   },
   {

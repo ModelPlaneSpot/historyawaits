@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { PolicyGoal, RenewItem } from '@/domain/schemas'
 import { formatShortGameDate } from '@/simulation/gameDate'
 import {
-  ALERT, alertCost, alertOf, armsExports, breaches, budgetRow, defenceRivals, fleetCost, fleetsOf, goalsOf, GOAL_TEXT, hasNavy, INVITE, itemName, mediationChance, MISSION, openInvites, openMediations, openRows, progress, recognizedBy, RENEW, renewalsOf,
-  SEA, SEAS, shipsFree, trustBetween, trustIn, uniform, voteRecord,
+  ALERT, alertCost, alertOf, armsExports, breaches, budgetRow, defenceRivals, goalsOf, GOAL_TEXT, INVITE, itemName, mediationChance, openInvites, openMediations, openRows, progress, recognizedBy, RENEW, renewalsOf,
+  trustBetween, trustIn, uniform, voteRecord,
 } from '@/simulation/sim/affairs'
 import { DOCTRINE, living, nameOf } from '@/simulation/sim/order'
 import { Btn, Card, Chips, Empty, Meter, Table, VoteBar } from './cards'
@@ -12,7 +12,6 @@ import { fmtCount, fmtUsd } from './format'
 import { LineChart } from './LineChart'
 import { NO_DATA, pair, pct, signed, tile, useOrder, type TabProps } from './kit'
 
-const place = (sea: string) => (SEA[sea]?.name ?? '').replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())
 const VOTE = { yes: 'For', no: 'Against', abstain: 'Abstained' } as const
 
 // ------------------------------------------------------------ foreign affairs
@@ -98,8 +97,6 @@ export function AffairsTab({ state, entityId, setEntityId }: TabProps) {
 export function WatchTab({ state, entityId, setEntityId }: TabProps) {
   const order = useOrder()
   const [picked, setPicked] = useState<string[] | null>(null)
-  const [sea, setSea] = useState('red')
-  const [ships, setShips] = useState(5)
   const a = state.sim?.affairs
   const me = state.playerEntityId
   const id = entityId ?? me
@@ -113,19 +110,10 @@ export function WatchTab({ state, entityId, setEntityId }: TabProps) {
   const own = exports.find((x) => x.id === id)
   const sales = [...a.sales].reverse().filter((x) => x.sellerId === id || x.buyerId === id)
   const alerts = Object.entries(a.alerts).filter(([k, x]) => x.untilTurn > state.turn && living(state, k)).sort((p, q) => q[1].level - p[1].level)
-  const free = shipsFree(state, id)
   return (
     <div className="hub-sys">
       <div className="hub-row"><CountryPicker state={state} value={id} onChange={setEntityId} includeDead={false} /></div>
       <div className="hub-tiles">{tile('Alert level', ALERT[alert?.level ?? 0], alert ? alert.why : 'no special reason')}{tile('Active soldiers', fmtCount(u.active), u.yearPct == null ? undefined : `${signed(u.yearPct)} in a year`)}{tile('Reserves', fmtCount(u.reserve))}{tile('Soldiers per 1,000 people', u.per1000.toFixed(1))}{tile('Doctrine', e.military.doctrine ? DOCTRINE[e.military.doctrine].name : 'None')}</div>
-      <Card id="fleets" title="Fleets at sea" note="Shown on the world map. Friends nearby feel safer, rivals protest, and escorts help merchant ships through a blocked strait. Half of every navy stays at home.">
-        {id === me && hasNavy(e) && <div className="hub-row">
-          <label>Send <input className="hub-num" type="number" min={1} max={Math.max(1, free)} value={ships} onChange={(x) => setShips(Math.max(1, Number(x.target.value) || 1))} /> ships to <select value={sea} onChange={(x) => setSea(x.target.value)}>{SEAS.map((s) => <option key={s.id} value={s.id}>{place(s.id)}</option>)}</select></label>
-          <button className="hub-btn" disabled={free < 1} onClick={() => order(`send ${ships} ships to ${SEA[sea].name}`)}>Send</button><button className="hub-btn" disabled={free < 1} onClick={() => order(`send ${ships} ships to protect merchant ships to ${SEA[sea].name}`)}>Send as escort</button><span className="hub-muted">{free} free, {fmtUsd(fleetCost(1))} each a month</span>
-        </div>}
-        {id === me && fleetsOf(state, me).length > 0 && <Btn label="Bring all ships home" onClick={() => order('bring the fleet home')} />}
-        {!a.fleets.length ? <Empty text="No fleet is far from home." /> : <Table me={undefined} head={['Navy', 'Where', 'Ships', 'Task', 'Until']} num={[2]} rows={[...a.fleets].sort((p, q) => Number(q.ownerId === id) - Number(p.ownerId === id) || q.ships - p.ships).slice(0, 40).map((f) => ({ key: f.id, mine: f.ownerId === me, cells: [nameOf(state, f.ownerId), place(f.seaId), f.ships, MISSION[f.mission], f.untilTurn == null ? 'open' : formatShortGameDate(f.untilTurn)] }))} />}
-      </Card>
       <Card id="budgets" title="Defence budgets compared">
         <div className="hub-row">{compare.map((x) => <button key={x} className="hub-chip" title={`Remove ${nameOf(state, x)}`} onClick={() => setPicked(compare.filter((y) => y !== x))}><span className={`fi fi-${state.entities[x].flagCode}`} /> {nameOf(state, x)} ✕</button>)}{compare.length < 6 && <CountryPicker state={state} value={null} onChange={(x) => x && setPicked([...compare, x])} allLabel="Add a country" includeDead={false} />}</div>
         <Table me={me} head={['Country', 'Budget', 'Share of GDP', 'Per person', 'Per soldier']} num={[1, 2, 3, 4]} rows={rows.map((r) => ({ key: r.id, cells: [nameOf(state, r.id), fmtUsd(r.usd), pct(r.pct), fmtUsd(r.perHead), fmtUsd(r.perSoldier)] }))} />

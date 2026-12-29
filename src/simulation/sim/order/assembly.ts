@@ -124,7 +124,7 @@ export function advanceOffices(r: Round): void {
 }
 export const ordinal = (n: number): string => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
 
-registerUpgrade(26, (state) => {
+registerUpgrade(27, (state) => {
   const org = unOf(state)
   if (!org?.active) return
   // The Holy See is an observer, not a member.

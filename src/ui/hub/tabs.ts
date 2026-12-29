@@ -11,6 +11,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
     { id: 'cabinet', label: 'Government Watch', hint: 'Ratings of ministers, polls, promises, regional elections, party alliances, investigations and succession' },
     { id: 'forces', label: 'Armed Forces', hint: 'Doctrine, readiness, arms suppliers, tenders and the nuclear balance' },
+    { id: 'navy', label: 'Navies & Fleets', hint: 'Your fleets and their orders, every navy at sea, and foreign warships off your coasts' },
     { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
     { id: 'society', label: 'Society', hint: 'Age structure, births, migration and living conditions' },
     { id: 'climate', label: 'Climate & Health', hint: 'Emissions, air, water, disasters and epidemics' },
@@ -28,7 +29,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   { title: 'World', tabs: [
     { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
     { id: 'affairs', label: 'Foreign Affairs', hint: 'Trust, priorities, mediation, voting records, invitations, broken agreements and recognition' },
-    { id: 'watch', label: 'Defence Watch', hint: 'Fleets at sea, alerts, defence budgets compared, renewed equipment, arms exports and people in uniform' },
+    { id: 'watch', label: 'Defence Watch', hint: 'Alerts, defence budgets compared, renewed equipment, arms exports and people in uniform' },
     { id: 'atlas', label: 'World Atlas', hint: 'National profiles and flags, capitals, universities, museum loans and solidarity after disasters' },
     { id: 'un', label: 'United Nations', hint: 'Drafts, votes, vetoes and how to win a majority' },
     { id: 'diary', label: 'World Diary', hint: 'Meetings, deliveries, openings, budgets, sport, festivals and other smaller news, and what is under way' },

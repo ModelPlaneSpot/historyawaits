@@ -1,36 +1,6 @@
-import type { FlagDesign, Fleet, PolicyGoal } from '@/domain/schemas'
+import type { FlagDesign, PolicyGoal } from '@/domain/schemas'
 
 /** Facts about the real world behind public affairs. Figures are rounded. */
-export interface Sea { id: string; name: string; at: [number, number]; re: RegExp; strait?: string; near: string[] }
-export const SEAS: Sea[] = [
-  { id: 'med', name: 'the Mediterranean Sea', at: [34.6, 18.5], re: /\bmediterranean\b/i, near: ['ITA', 'GRC', 'TUR', 'EGY', 'LBY', 'ISR', 'LBN', 'SYR', 'TUN', 'DZA', 'FRA', 'ESP', 'CYP', 'MLT', 'MAR'] },
-  { id: 'red', name: 'the Red Sea', at: [20.5, 38.4], re: /\bred sea\b/i, strait: 'bab', near: ['EGY', 'SAU', 'YEM', 'SDN', 'ERI', 'DJI', 'ISR', 'JOR'] },
-  { id: 'gulf', name: 'the Persian Gulf', at: [27, 51.3], re: /\b(?:persian|arabian) gulf\b|\bthe gulf\b(?! of)/i, strait: 'hormuz', near: ['IRN', 'SAU', 'ARE', 'QAT', 'KWT', 'BHR', 'IRQ', 'OMN'] },
-  { id: 'aden', name: 'the Gulf of Aden', at: [12.6, 48.6], re: /\bgulf of aden\b|\bhorn of africa\b/i, strait: 'bab', near: ['YEM', 'SOM', 'DJI', 'SOL', 'OMN'] },
-  { id: 'indian', name: 'the Indian Ocean', at: [-7, 74], re: /\bindian ocean\b/i, near: ['IND', 'LKA', 'MDV', 'MUS', 'IDN', 'KEN', 'TZA', 'MDG', 'PAK'] },
-  { id: 'scs', name: 'the South China Sea', at: [13, 114], re: /\bsouth china sea\b/i, near: ['CHN', 'VNM', 'PHL', 'MYS', 'BRN', 'TWN', 'IDN', 'SGP'] },
-  { id: 'taiwan', name: 'the waters around Taiwan', at: [22.2, 123.6], re: /\b(?:waters|sea) (?:around|near|off) taiwan\b|\bphilippine sea\b/i, strait: 'taiwan', near: ['TWN', 'CHN', 'JPN', 'PHL'] },
-  { id: 'japan', name: 'the Sea of Japan', at: [39.7, 134.6], re: /\bsea of japan\b|\beast sea\b/i, near: ['JPN', 'KOR', 'PRK', 'RUS'] },
-  { id: 'pacific', name: 'the western Pacific', at: [17, 146], re: /\bpacific\b/i, near: ['JPN', 'PHL', 'AUS', 'PNG', 'FSM', 'PLW'] },
-  { id: 'baltic', name: 'the Baltic Sea', at: [56.6, 18.8], re: /\bbaltic\b/i, strait: 'danish', near: ['SWE', 'FIN', 'EST', 'LVA', 'LTU', 'POL', 'DEU', 'DNK', 'RUS'] },
-  { id: 'black', name: 'the Black Sea', at: [43.4, 34.2], re: /\bblack sea\b/i, strait: 'bosporus', near: ['UKR', 'RUS', 'TUR', 'ROU', 'BGR', 'GEO'] },
-  { id: 'northsea', name: 'the North Sea', at: [56.5, 3], re: /\bnorth sea\b/i, near: ['GBR', 'NOR', 'DNK', 'DEU', 'NLD', 'BEL'] },
-  { id: 'arctic', name: 'the Arctic Ocean', at: [73.5, 30], re: /\barctic\b|\bbarents\b/i, near: ['RUS', 'NOR', 'USA', 'CAN', 'DNK', 'ISL'] },
-  { id: 'atlantic', name: 'the North Atlantic', at: [44, -36], re: /\b(?:north )?atlantic\b/i, near: ['USA', 'CAN', 'GBR', 'IRL', 'PRT', 'ISL', 'ESP', 'FRA'] },
-  { id: 'southatl', name: 'the South Atlantic', at: [-34, -30], re: /\bsouth(?:ern)? atlantic\b/i, near: ['ARG', 'BRA', 'ZAF', 'URY', 'NAM', 'AGO'] },
-  { id: 'guinea', name: 'the Gulf of Guinea', at: [2, 3.5], re: /\bgulf of guinea\b/i, near: ['NGA', 'GHA', 'CMR', 'CIV', 'GAB', 'GNQ', 'BEN', 'TGO'] },
-  { id: 'carib', name: 'the Caribbean Sea', at: [15, -73.5], re: /\bcaribbean\b/i, near: ['VEN', 'COL', 'CUB', 'HTI', 'DOM', 'JAM', 'PAN', 'USA', 'TTO'] },
-]
-export const SEA: Record<string, Sea> = Object.fromEntries(SEAS.map((s) => [s.id, s]))
-/** "south atlantic" must not be read as the North Atlantic. */
-export const seaIn = (t: string): Sea | null => SEA.southatl.re.test(t) ? SEA.southatl : (SEAS.find((s) => s.re.test(t)) ?? null)
-/** Navies that are usually far from home, 2020s: [owner, sea, ships]. */
-export const USUAL_FLEETS: [string, string, number, Fleet['mission']][] = [
-  ['USA', 'gulf', 12, 'presence'], ['USA', 'med', 14, 'presence'], ['USA', 'pacific', 45, 'presence'], ['USA', 'red', 6, 'escort'], ['USA', 'carib', 5, 'presence'],
-  ['CHN', 'aden', 3, 'escort'], ['CHN', 'scs', 40, 'presence'], ['RUS', 'arctic', 20, 'presence'], ['RUS', 'med', 4, 'presence'],
-  ['GBR', 'gulf', 3, 'presence'], ['GBR', 'southatl', 1, 'presence'], ['FRA', 'indian', 5, 'presence'], ['FRA', 'gulf', 2, 'presence'], ['IND', 'aden', 4, 'escort'], ['JPN', 'aden', 1, 'escort'], ['KOR', 'aden', 1, 'escort'], ['ITA', 'red', 2, 'escort'],
-]
-
 /** Universities with their standing in the world, 0-100 (a rounded average
  *  of the well-known international tables, mid 2020s). */
 export const UNIVERSITIES: [string, string, number][] = [

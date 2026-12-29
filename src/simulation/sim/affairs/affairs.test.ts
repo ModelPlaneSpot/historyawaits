@@ -17,8 +17,8 @@ import { direct, edit, game, me, nat, parse, say, seeded } from '../testkit'
 import { buildDispatch } from '../../modules/dispatch'
 import { applyRecognize } from '../../modules/diplomacy'
 import {
-  accuse, advanceAffairs, affairsOf, armsExports, awayNow, ballots, bankruptcyRisk, breaches, capitalRanking, changeFlag, charges, currencies, debtOf, designIn, fleetsOf, forecast, forecasts, GOALS, holdRegional, identityOf, investigate, inquiries, investors,
-  joinParties, lastVotes, mediate, meet, ministers, moveCompany, noteBallot, openRows, pledgesOf, poll, promise, promises, ratings, recognizedBy, renewals, RENEW, SEAS, seaIn, sendFleet, shipsFree, startRenewal, succession, sympathy, trustIn, unReport, UNIVERSITIES, universities, voteRecord,
+  accuse, advanceAffairs, affairsOf, armsExports, awayNow, ballots, bankruptcyRisk, breaches, capitalRanking, changeFlag, charges, currencies, debtOf, designIn, forecast, forecasts, GOALS, holdRegional, identityOf, investigate, inquiries, investors,
+  joinParties, lastVotes, mediate, meet, ministers, moveCompany, noteBallot, openRows, pledgesOf, poll, promise, promises, ratings, recognizedBy, renewals, RENEW, startRenewal, succession, sympathy, trustIn, unReport, UNIVERSITIES, universities, voteRecord,
   WORKS, yearPage, leadersOf,
 } from './index'
 import { grieve } from '../life'
@@ -39,16 +39,14 @@ describe('public affairs over time', () => {
     expect(WorldState.safeParse(later).success).toBe(true)
   })
   it('gives an older save its records', () => {
-    const old = edit(start, (d) => { delete d.sim!.affairs; d.sim!.version = 24 })
+    const old = edit(start, (d) => { delete d.sim!.affairs; d.sim!.version = 25 })
     const s = edit(old, (d) => { ensureSim(d) })
     const a = affairsOf(s)
-    expect(a.fleets.length).toBeGreaterThan(10)
     expect(a.universities.length).toBe(UNIVERSITIES.length)
     expect(recognizedBy(s, 'TWN').length).toBe(12)
   })
   it('names only countries that exist', () => {
     const ids = new Set(Object.keys(start.entities))
-    for (const s of SEAS) for (const x of s.near) expect(ids, `${s.id} ${x}`).toContain(x)
     for (const u of UNIVERSITIES) expect(ids, u[0]).toContain(u[1])
     for (const w of WORKS) expect(ids, w.name).toContain(w.owner)
   })
@@ -118,16 +116,6 @@ describe('between countries', () => {
 })
 
 describe('armed forces', () => {
-  it('sends ships and brings them home, keeping half the navy', async () => {
-    const a = await pass('send 900 ships to the Red Sea', start)
-    const f = fleetsOf(a.s, 'DEU').find((x) => x.seaId === 'red')!
-    expect(f.ships).toBeLessThanOrEqual(me(start).military.equipment.ships * 0.5)
-    expect(shipsFree(a.s, 'DEU')).toBe(0)
-    const b = await pass('bring the fleet home', a.s)
-    expect(fleetsOf(b.s, 'DEU').length).toBe(0)
-    expect(seaIn('the South Atlantic')?.id).toBe('southatl')
-    expect((await parse('escort ships through Hormuz', start))?.note).toMatch(/^strait/)
-  })
   it('renews equipment over years and pays as it goes', () => {
     const s = edit(start, (d) => { const x = startRenewal(d, 'EGY', 'tanks', 0.3, 0); x.checked = true; for (let t = 10; t <= x.dueTurn + 10; t += 10) renewals(day(d, t)) })
     const x = affairsOf(s).renewals[0]
@@ -144,8 +132,6 @@ describe('armed forces', () => {
     const l = armsExports(start)
     expect(l[0].id).toBe('USA')
     expect(l.reduce((a, x) => a + x.share, 0)).toBeCloseTo(1, 5)
-    const s = edit(start, (d) => { sendFleet(d, 'USA', SEAS[0], 1, 'presence', 0, null) })
-    expect(affairsOf(s).fleets.filter((f) => f.ownerId === 'USA' && f.seaId === SEAS[0].id).length).toBe(1)
   })
 })
 
@@ -260,9 +246,9 @@ describe('orders', () => {
     const s = direct(start)
     const kinds: [string, string][] = [
       ['announce our foreign policy priorities: more trade and peace and mediation', 'policy_goals|trade,peace'], ['accuse Russia of breaking our treaty', 'accuse_breach'], ['recognize the new government of Niger', 'new_rulers|yes'], ['refuse to recognize the new government of Niger', 'new_rulers|no'],
-      ['send 5 ships to the Red Sea', 'send_fleet|red'], ['send 5 ships to protect merchant ships to the Gulf of Aden', 'send_fleet|aden|escort'], ['bring the fleet home', 'fleet_home'], ['promise to lower unemployment', 'promise|jobs'], ['promise to lower inflation', 'promise|prices'], ['promise more growth', 'promise|growth'],
+      ['promise to lower unemployment', 'promise|jobs'], ['promise to lower inflation', 'promise|prices'], ['promise more growth', 'promise|growth'],
       ['promise better hospitals', 'promise|health'], ['promise better schools', 'promise|education'], ['promise to fight corruption', 'promise|corruption'], ['promise to reduce the debt', 'promise|debt'], ['sign a labour agreement with India', 'labour_pact|building'], ['investigate the defence minister', 'investigate|defense'],
-      ...(Object.keys(RENEW) as RenewItem[]).map((i): [string, string] => [`modernize 25% of our ${RENEW[i].name}`, `renew_equipment|${i}`]), ...SEAS.map((x): [string, string] => [`send 2 ships to ${x.name}`, `send_fleet|${x.id}`]),
+      ...(Object.keys(RENEW) as RenewItem[]).map((i): [string, string] => [`modernize 25% of our ${RENEW[i].name}`, `renew_equipment|${i}`]),
     ]
     for (const [t, note] of kinds) expect((await parse(t, s))?.note, t).toBe(note)
     for (const w of WORKS.filter((x) => x.owner !== 'DEU')) expect((await parse(`ask ${s.entities[w.owner].name} to lend us ${w.name}`, s))?.note, w.name).toBe(`museum_loan|${w.name}`)

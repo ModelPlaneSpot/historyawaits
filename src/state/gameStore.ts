@@ -142,6 +142,12 @@ interface GameStore {
   cameraTourNonce: number
   /** The data layer the world map is coloured by. */
   mapLayer: MapLayer
+  /** Fleets drawn on the map. */
+  showFleets: boolean
+  setShowFleets: (on: boolean) => void
+  /** The fleet the Navies page opens on. */
+  navyFleetId: string | null
+  openNavy: (fleetId?: string | null) => void
   setMapLayer: (layer: MapLayer) => void
   cancelCameraTour: () => void
   standingsOpen: boolean
@@ -230,7 +236,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife'
+export type HubTab = 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife' | 'navy'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -273,6 +279,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
   cameraTour: null,
   mapLayer: 'political',
+  showFleets: true,
+  setShowFleets: (on) => set({ showFleets: on }),
+  navyFleetId: null,
+  openNavy: (fleetId = null) => {
+    const f = fleetId ? get().worldState?.sim?.navy?.fleets.find((x) => x.id === fleetId) : null
+    set({ hubTab: 'navy', hubEntityId: f?.ownerId ?? null, navyFleetId: fleetId, eventFocusId: null, unOpen: false, chatOpen: false })
+  },
   setMapLayer: (layer) => set({ mapLayer: layer }),
   cameraTourNonce: 0,
   cancelCameraTour: () => set({ cameraTour: null }),

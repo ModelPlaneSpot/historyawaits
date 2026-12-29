@@ -5,7 +5,7 @@ import { round } from '../ids'
 import { conductOf } from '../relations'
 import { publish, type Day } from '../diary/base'
 import { allianceRows, charges, invitations, mediations, policyChanges, recognition, seedRecognition, trustNews } from './abroad'
-import { alerts, doctrines, exportReport, fleets, personnelReport, renewals, seedFleets } from './forces'
+import { alerts, doctrines, exportReport, personnelReport, renewals } from './forces'
 import { cabinetMarks, inquiries, ministers, partyPacts, polls, promises, regionalVotes, successions } from './home'
 import { bankruptcyRisk, currencies, currencyNews, debtMilestones, forecasts, industryReport, investmentNews, labour, moves, riskNews } from './economy'
 import { censusCalls, flags, growCapitals, museumLoans, seedCapitals, seedUniversities, sympathy, universities } from './world'
@@ -14,11 +14,10 @@ import { affairsOf } from './store'
 /** Public affairs: forty further things that happen between and inside
  *  countries. Each reads the state of the world and has a small, real effect
  *  (engine/turnEngine.ts, stage 'affairs', once a month). */
-registerUpgrade(25, (state) => {
+registerUpgrade(26, (state) => {
   const a = affairsOf(state)
   a.seen = Math.max(a.seen, state.turn)
   seedRecognition(state)
-  seedFleets(state)
   seedCapitals(state)
   seedUniversities(state)
   for (const e of Object.values(state.entities)) {
@@ -33,7 +32,7 @@ registerUpgrade(25, (state) => {
 
 const IN_ORDER = [
   trustNews, policyChanges, mediations, allianceRows, charges, invitations,
-  alerts, renewals, doctrines, exportReport, personnelReport, fleets,
+  alerts, renewals, doctrines, exportReport, personnelReport,
   ministers, cabinetMarks, regionalVotes, partyPacts, promises, polls, inquiries, successions,
   debtMilestones, investmentNews, riskNews, industryReport, moves, labour, forecasts, currencyNews,
   growCapitals, universities, museumLoans, censusCalls, sympathy,
