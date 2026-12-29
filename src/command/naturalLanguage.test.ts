@@ -145,7 +145,7 @@ describe('fallback parser: spelling and phrasing tolerance (spec final test list
     expect(result.plan?.steps[0]).toMatchObject({ action: 'form_alliance', target: 'FRA' })
   })
 
-  it('send troops north -> honestly unsupported (no border-level troop tracking), not silently dropped', async () => {
+  it('send troops north -> asks where to, not silently dropped', async () => {
     const state = createNewGame('USA')
     const result = await fallbackParser.parse('send troops north', ctx(state, 'USA'))
     expect(result.plan?.steps[0].action).toBe('unsupported')

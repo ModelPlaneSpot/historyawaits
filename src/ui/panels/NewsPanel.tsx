@@ -24,7 +24,7 @@ export function NewsPanel({ news, worldState }: { news: NewsEvent[]; worldState:
         function handleClick() {
           if (n.worldEventId) openEvent(n.worldEventId)
           else if (n.storyEventId) openStory(n.storyEventId)
-          else if (n.locationEntityId || n.locationRegionId) focusOn({ entityId: n.locationEntityId, regionId: n.locationRegionId })
+          else if (n.locationEntityId || n.locationRegionId) focusOn({ entityId: n.locationEntityId, regionId: n.locationRegionId, opId: n.opId })
         }
         return (
           <div key={n.id} className={`news-item importance-${n.importance} ${clickable ? 'clickable' : ''}`} onClick={handleClick}>

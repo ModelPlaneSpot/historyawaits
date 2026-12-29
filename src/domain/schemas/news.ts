@@ -40,5 +40,7 @@ export const NewsEvent = z.object({
   storyEventId: z.string().nullable(),
   /** The international event (sim/events) it reports, if any. */
   worldEventId: z.string().optional(),
+  /** The military operation (sim/ops) it reports, if any. */
+  opId: z.string().optional(),
 })
 export type NewsEvent = z.infer<typeof NewsEvent>

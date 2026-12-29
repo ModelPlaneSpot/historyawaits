@@ -86,11 +86,10 @@ describe('fallbackParser', () => {
     ])
   })
 
-  it('reports an honest "unsupported" step for a command outside the simulation model', async () => {
+  it('sends troops to the border a direction names', async () => {
     const state = createNewGame('USA')
     const result = await fallbackParser.parse('move 50000 troops to the northern border', ctx(state, 'USA'))
-    expect(result.plan?.steps[0].action).toBe('unsupported')
-    expect(result.plan?.steps[0].note).toBeTruthy()
+    expect(result.plan?.steps[0]).toMatchObject({ action: 'civic_order', note: 'operation|border;;;CAN;', quantity: 50000 })
   })
 
   it('parses "sanction Russia" without requiring the word "on"', async () => {

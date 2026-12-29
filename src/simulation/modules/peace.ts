@@ -324,5 +324,6 @@ export function advancePeaceTreaties(state: WorldState, turn: number): void {
 
 /** Regions under a demilitarisation clause still in force. */
 export function demilitarized(state: WorldState, regionId: string): boolean {
+  if (state.sim?.ops?.list.some((o) => o.kind === 'dmz' && o.status === 'active' && o.regionIds.includes(regionId))) return true
   return Object.values(state.treaties).some((t) => t.active && t.type === 'peace_treaty' && state.turn - t.signedTurn < 20 * TICKS_PER_YEAR && (t.terms ?? []).some((x) => x.kind === 'demilitarized' && x.regionIds.includes(regionId)))
 }

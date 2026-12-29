@@ -1,6 +1,7 @@
 import { produce } from 'immer'
 import type { War, WorldState } from '@/domain/schemas'
 import type { ValidationResult } from './actionValidator'
+import { strikeOp } from '../sim/ops/month'
 import { applyLaunchOffensive, reportCapture } from '../modules/war'
 import { assault, axesFor, chooseTargets, defenceOf, ensureFront, enemySideOf, frontTargets, heldPopShare, logFront, neighbours, oddsText, sideOf, type AssaultResult } from '../modules/front'
 import { formatGameDate } from '../gameDate'
@@ -187,6 +188,7 @@ export function validateAirStrike(state: WorldState, actorId: string, targetId: 
       gained = Math.round(Math.min(99 - before, 12 * strength) * 10) / 10
       f.progress[sector] = { by: actorId, pct: before + gained }
     }
+    strikeOp(draft, actorId, sector ? draft.regions[sector].controllerId : target.id, sector, turn, war.id)
     logFront(w, turn, `${actor.name}'s air force struck ${sector ? draft.regions[sector].name : target.name}.`)
   })
   const sky = superiority >= 0.7 ? 'Your air force controls the skies' : superiority >= 0.45 ? 'The skies are contested' : 'The enemy air force is stronger, and the strikes are costly'

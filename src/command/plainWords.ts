@@ -7,6 +7,7 @@ import { findOrg } from '@/simulation/sim/organizations'
 import { gestureIn, lawIn, themeOf } from '@/simulation/sim/publicOrders'
 import { diaryOrder } from '@/simulation/sim/diary/orders'
 import { affairsOrder } from '@/simulation/sim/affairs/orders'
+import { opsOrder } from '@/simulation/sim/ops/orders'
 import { levenshtein } from './fuzzyMatch'
 
 /**
@@ -104,6 +105,7 @@ const count = (t: string) => { const m = t.match(/(?<![$\d.,])(\d[\d,]*)\s*(k|th
 const ARMED = '(?:defen[cs]e|military|armed forces|army|armaments|arms|navy|air force)'
 
 const RULES: Rule[] = [
+  [/^(?:conduct|launch|start|begin|carry out|order)\s+(?:an?\s+)?air\s+(?:operations?|campaigns?|offensive)\s+(?:against|on|over)\s+(.+)$/i, (m) => ({ text: `launch airstrikes on ${m[1]}` })],
   // --- what the exact rules would misread
   [/^(?:bring back|introduce|start|restore|impose|declare)\s+(?:the\s+)?prohibition$/i, () => civic('social_law|ban alcohol')],
   [/^(?:create|make|sign|start|get|do|want|propose|seek|negotiate)\s+(?:a\s+|an\s+)?(?:new\s+|free\s+|better\s+)*trade\s+(?:deal|agreement|pact|treaty)\s+(?:with|for)\s+(.+)$/i, to('sign a trade agreement with $')],
@@ -250,7 +252,7 @@ const RULES: Rule[] = [
 export function plainOrder(clause: string, a: Around): Reading | null {
   const mine = a.world.entities[a.me]
   const help = { world: a.world, me: mine, country: a.country }
-  const small = mine && a.world.sim ? (affairsOrder(clause, help) ?? diaryOrder(clause, help)) : null
+  const small = mine && a.world.sim ? (affairsOrder(clause, help) ?? diaryOrder(clause, help) ?? opsOrder(clause, help) ?? opsOrder(nameCountries(a.world, clause, a.me, false), help)) : null
   if (small) return { actions: [{ action: 'civic_order', ...small }] }
   for (const t of new Set([clause, nameCountries(a.world, clause, a.me, /\b(?:embass|visit|travel|fly|go to|trip)/i.test(clause))])) {
     for (const [re, build] of RULES) {

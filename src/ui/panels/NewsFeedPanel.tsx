@@ -101,7 +101,7 @@ export function NewsFeedPanel() {
                   <span className="news-icon">{CATEGORY_ICONS[n.category]}</span>
                   <span
                     className={`news-feed-headline ${clickable ? 'clickable' : ''}`}
-                    onClick={() => clickable && focusOn({ entityId: n.locationEntityId, regionId: n.locationRegionId })}
+                    onClick={() => { if (!clickable) return; focusOn({ entityId: n.locationEntityId, regionId: n.locationRegionId, opId: n.opId }); if (n.opId) toggleNews() }}
                   >
                     {n.headline}
                   </span>

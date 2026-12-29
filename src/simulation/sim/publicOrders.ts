@@ -11,6 +11,7 @@ import { composeBonuses } from './budget'
 import { refuse, registerOrders, usdText } from './civicOrders'
 import { clamp, nextSimId, round } from './ids'
 import { opinionOf } from './negotiation'
+import { sendPeacekeepers } from './ops/un'
 import { findOrg, removeMember, theOrg } from './organizations'
 import { changeConduct, remember } from './relations'
 
@@ -305,7 +306,8 @@ registerOrders(
       if (!war && T.population.unrest < 35) refuse(`${T.name} is calm: there is no peace to keep there.`)
       if (opinionOf(d, T.id, id) < -20) refuse(`${T.name} does not want our soldiers on its soil.`)
       const b = d.sim!.nations[id].bonuses
-      if (turn - (b[`peacekeep_${T.id}`] ?? -9999) < 120) refuse(`Our peacekeepers are already in ${T.name}.`)
+      if (turn - (b[`peacekeep_${T.id}`] ?? -9999) < 120 && d.sim!.ops?.list.some((o) => o.kind === 'peacekeeping' && o.ownerId === id && o.hostId === T.id && o.status !== 'returning')) refuse(`Our peacekeepers are already in ${T.name}.`)
+      const sent = sendPeacekeepers(d, id, T.id, p.quantity, turn)
       b[`peacekeep_${T.id}`] = turn
       const usd = Math.min(5e8, d.entities[id].economy.gdpUsd * 0.0005)
       d.entities[id].economy.treasuryUsd -= usd
@@ -314,7 +316,7 @@ registerOrders(
       T.government.stability = clamp(T.government.stability + 4, 0, 100)
       adjustOpinion(d, T.id, id, 6)
       remember(d, T.id, id, 'support', 10, 'Sent peacekeepers to protect our people', turn)
-      return withArticles(`Our peacekeepers are in ${T.name}, at a cost of ${usdText(usd)}. Unrest there falls from ${Math.round(was)} to ${Math.round(T.population.unrest)}${war ? '; they guard towns and aid convoys, and cannot end the war itself' : ''}.`)
+      return withArticles(`${sent.people.toLocaleString('en-US')} of our peacekeepers set out for ${T.name} and arrive in about ${sent.days} days, at a first cost of ${usdText(usd)}. Unrest there falls from ${Math.round(was)} to ${Math.round(T.population.unrest)}${war ? '; they guard towns and aid convoys, and cannot end the war itself' : ''}.`)
     },
   },
   {

@@ -67,6 +67,7 @@ export function GameScreen() {
     ...(pending.length ? [{ label: `Decisions (${pending.reduce((a, x) => a + x.n, 0)})`, onClick: () => (pending[0].tab === 'events' ? openEvent() : openHub(pending[0].tab, worldState.playerEntityId)), className: 'topbar-messages' }] : []),
     { label: `IGPT${worldState.igpt.autopilot ? ' (autopilot)' : ''}`, onClick: toggleIgpt, className: worldState.igpt.autopilot ? 'igpt-autopilot-on' : undefined },
     { label: 'World', onClick: () => openHub('timeline'), className: 'topbar-world' },
+    { label: 'Operations', onClick: () => openHub('operations'), className: 'topbar-ops' },
     { label: 'Standings', onClick: toggleStandings },
     { label: 'News', onClick: toggleNews },
     { label: 'Advisor', onClick: toggleAdvisor },

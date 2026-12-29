@@ -73,7 +73,7 @@ check(after.turn === before.turn && after.turnsPlayed === before.turnsPlayed, 'a
 await chat.fill('Sign a trade agreement with Japan')
 await chat.press('Enter')
 await page.waitForFunction(() => !!window.__gameStore.getState().cameraTour?.ids.includes('JPN'), null, { timeout: 10000 }).catch(() => {})
-const box = await page.locator('.map-view canvas').boundingBox()
+const box = await page.locator('.map-view canvas').first().boundingBox()
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 await page.mouse.down()
 await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 40, { steps: 6 })

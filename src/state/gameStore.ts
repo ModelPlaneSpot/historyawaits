@@ -1,5 +1,8 @@
 import { HALL_ORDERS } from '@/simulation/sim/order/hallOrders'
 import { create } from 'zustand'
+import { findOp, placeOf } from '@/simulation/sim/ops'
+import { positionOf, SEA } from '@/simulation/sim/navy'
+import { useOpsStore } from './opsStore'
 import type { StructuredAction, StructuredPlan, WorldState, ExecutedAction } from '@/domain/schemas'
 import { workerClient } from './workerClient'
 import type { ChatOp } from '@/simulation/playerOrders'
@@ -65,6 +68,9 @@ export type CommandSource = 'ai' | 'fallback' | 'igpt' | 'library'
 export interface FocusTarget {
   entityId: string | null
   regionId: string | null
+  /** The operation (sim/ops) to open, and places to frame ([lon, lat]). */
+  opId?: string
+  points?: [number, number][]
 }
 
 export interface LogEntry {
@@ -229,6 +235,15 @@ interface GameStore {
   setIgptAutopilot: (enabled: boolean) => Promise<void>
 }
 
+/** A fleet where it is, and where it is going. */
+function fleetPoints(state: WorldState, ref: string | null): [number, number][] | null {
+  const f = state.sim?.navy?.fleets.find((x) => ref?.startsWith(`${x.id}|`))
+  if (!f) return null
+  const p = positionOf(f, state.turn)
+  const goal = f.route.length ? SEA[f.route[f.route.length - 1].seaId] : null
+  return [[p.lon, p.lat], ...(goal ? [[goal.lon, goal.lat] as [number, number]] : [])]
+}
+
 let logCounter = 0
 function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
   logCounter += 1
@@ -236,7 +251,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife' | 'navy'
+export type HubTab = 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife' | 'navy' | 'operations'
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'menu',
@@ -441,7 +456,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
       for (const r of done.flatMap((e) => e.reactions ?? [])) roles[r.entityId] ??= 'event'
       const ids = Object.keys(roles).filter((id) => id === player || roles[id] !== 'event').slice(0, 4)
-      set((s) => ({ cameraTour: { ids, roles }, cameraTourNonce: s.cameraTourNonce + 1 }))
+      // A new operation of ours: the camera goes to it and its way there.
+      const known = new Set((worldState.sim?.ops?.list ?? []).map((o) => o.id))
+      const fresh = res.state?.sim?.ops?.list.find((o) => !known.has(o.id) && o.ownerId === player)
+      if (fresh) {
+        if (get().cameraAutoFollow) { get().focusOn({ entityId: null, regionId: null, opId: fresh.id }); useOpsStore.getState().set({ followId: fresh.id }) } else useOpsStore.getState().selectOp(fresh.id)
+      } else if (get().cameraAutoFollow || !res.executed.some((e) => e.action === 'civic_order' && /operation/.test(e.params.note ?? ''))) set((s) => ({ cameraTour: { ids, roles }, cameraTourNonce: s.cameraTourNonce + 1 }))
 
       // Then the world moves on (one event round by default).
       const days = get().autoAdvanceDays
@@ -538,7 +558,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // Critical events (major war, civil war, coup, collapse, major
       // territorial change...) pull the camera toward them automatically,
       // unless the player has turned that off.
-      if (get().cameraAutoFollow) {
+      const followed = useOpsStore.getState().followId
+      if (followed && res.state.sim?.ops?.list.some((o) => o.id === followed)) {
+        // The player asked to stay with one operation.
+        get().focusOn({ entityId: null, regionId: null, opId: followed })
+        useOpsStore.getState().set({ followId: followed })
+      } else if (get().cameraAutoFollow) {
         // A tour over the countries of the turn's major events (wars,
         // crises, summits); a lone critical event gets a direct fly-to.
         const major = res.state.news
@@ -555,7 +580,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           const roles = Object.fromEntries(ids.map((id) => [id, 'event' as const]))
           set((s) => ({ cameraTour: { ids, roles }, cameraTourNonce: s.cameraTourNonce + 1 }))
         } else if (critical && (critical.locationEntityId || critical.locationRegionId)) {
-          get().focusOn({ entityId: critical.locationEntityId, regionId: critical.locationRegionId })
+          get().focusOn({ entityId: critical.locationEntityId, regionId: critical.locationRegionId, opId: critical.opId })
         }
       }
 
@@ -606,7 +631,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
-  focusOn: (target) => set((s) => ({ focusTarget: target, focusNonce: s.focusNonce + 1 })),
+  focusOn: (target) => {
+    // News of an operation opens the operation, at the place where it is now.
+    const state = get().worldState
+    const op = target.opId && state ? findOp(state, target.opId) : null
+    if (op && state) {
+      useOpsStore.getState().selectOp(op.id)
+      const here = placeOf(op, state.turn).at
+      target = { ...target, points: op.kind === 'fleet' ? fleetPoints(state, op.refId) ?? [here] : op.move && op.status !== 'completed' ? [here, op.move.path[op.move.path.length - 1]] : [here] }
+    }
+    set((s) => ({ focusTarget: target, focusNonce: s.focusNonce + 1, cameraTour: null }))
+  },
   clearFocus: () => set({ focusTarget: null }),
   setCameraAutoFollow: (v) => set({ cameraAutoFollow: v }),
   dismissTurnSummary: () => set({ showTurnSummary: false }),

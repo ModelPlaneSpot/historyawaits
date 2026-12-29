@@ -16,6 +16,8 @@ export interface PushNewsOptions {
   consequences?: string[]
   threadId?: string | null
   relatedIds?: string[]
+  /** The military operation it reports. */
+  opId?: string
 }
 
 /** Country names that read with "the" in running text. */
@@ -73,6 +75,7 @@ export function pushNews(
     locationEntityId: opts.locationEntityId ?? entityIds[0] ?? null,
     locationRegionId: opts.locationRegionId ?? null,
     storyEventId: opts.storyEventId ?? null,
+    ...(opts.opId ? { opId: opts.opId } : {}),
   })
   recordFromNews(state, state.news[state.news.length - 1], opts)
   // Keep the log bounded -- old news doesn't need to be recomputed or

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { geoPath, geoNaturalEarth1, type GeoPath, type GeoProjection } from 'd3-geo'
 import { zoom as d3zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
 import { select } from 'd3-selection'
@@ -8,9 +8,14 @@ import type { Topology, GeometryCollection } from 'topojson-specification'
 import RBush, { type BBox } from 'rbush'
 import type { WorldState } from '@/domain/schemas'
 import { MapLegend } from './MapLegend'
-import { drawFleets, fleetAt, fleetText, type FleetHit } from './fleetLayer'
+import { OpsOverlay } from './OpsOverlay'
+import { OpsDetail, OpsFilters } from './OpsControls'
+import { controlPattern, type Hit } from './opsLayer'
+import { controlMap } from '@/simulation/sim/ops'
+import { useOpsStore, markersFor } from '@/state/opsStore'
 import { MAP_LAYERS, RAMPS, computeLayer } from './mapLayers'
 import { useGameStore } from '@/state/gameStore'
+import { useLocalFacts } from '@/data/localFacts'
 import { resolveEntityIdForAdmin0, type Admin0Feature } from './geoLookup'
 
 interface Admin1Feature extends GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> {
@@ -51,6 +56,9 @@ function bboxOf(f: GeoJSON.Feature, projectedPath: GeoPath): BBox {
 export interface FocusTarget {
   entityId: string | null
   regionId: string | null
+  /** The operation (sim/ops) to open, and places to frame ([lon, lat]). */
+  opId?: string
+  points?: [number, number][]
 }
 
 export interface MapViewProps {
@@ -92,9 +100,6 @@ const SELECTED_REGION_OUTLINE = '#f0c869'
 const FRONTLINE_COLOR = '#c0392b'
 const FRONTLINE_COLOR_DIM = 'rgba(192,57,43,0.5)'
 const SELECTED_ENTITY_OUTLINE = 'rgba(255,255,255,0.55)'
-const OCCUPIED_HATCH = 'rgba(10,10,10,0.4)'
-const CONTESTED_DOT = 'rgba(230,180,80,0.75)'
-const REBEL_HATCH = 'rgba(122,24,24,0.55)'
 const HIGHLIGHT_FLASH_COLOR = '#ffe98a'
 const HIGHLIGHT_FLASH_MS = 1600
 
@@ -119,44 +124,6 @@ function isAtWarWithPlayer(worldState: WorldState, entityId: string): boolean {
  *  whether or not the player is watching. */
 function isAtWarWithAnyone(worldState: WorldState, entityId: string): boolean {
   return Object.values(worldState.wars).some((w) => w.active && (w.attackerIds.includes(entityId) || w.defenderIds.includes(entityId)))
-}
-
-/** Draws a diagonal line-hatch clipped to whatever path is currently traced
- *  on the context. Must be called right after tracing the feature's path
- *  (fill/stroke don't consume the current path, so it's still active). */
-function hatchCurrentPath(ctx: CanvasRenderingContext2D, bounds: [[number, number], [number, number]], color: string, spacing: number, k: number, crossHatch = false) {
-  ctx.save()
-  ctx.clip()
-  ctx.strokeStyle = color
-  ctx.lineWidth = 1 / k
-  const [[minX, minY], [maxX, maxY]] = bounds
-  const span = maxY - minY
-  const draw = (sign: 1 | -1) => {
-    ctx.beginPath()
-    for (let x = minX - span; x < maxX + span; x += spacing) {
-      ctx.moveTo(x, minY)
-      ctx.lineTo(x + sign * span, maxY)
-    }
-    ctx.stroke()
-  }
-  draw(1)
-  if (crossHatch) draw(-1)
-  ctx.restore()
-}
-
-function dotCurrentPath(ctx: CanvasRenderingContext2D, bounds: [[number, number], [number, number]], color: string, spacing: number, k: number) {
-  ctx.save()
-  ctx.clip()
-  ctx.fillStyle = color
-  const [[minX, minY], [maxX, maxY]] = bounds
-  for (let y = minY; y < maxY; y += spacing) {
-    for (let x = minX; x < maxX; x += spacing) {
-      ctx.beginPath()
-      ctx.arc(x, y, 0.9 / k, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-  ctx.restore()
 }
 
 export function MapView({
@@ -186,11 +153,16 @@ export function MapView({
   }, [onUserCamera])
   const [size, setSize] = useState({ width: 960, height: 540 })
   /** What's under the cursor: a province/region (with its controller) or a whole country. */
-  const [hover, setHover] = useState<{ region: string | null; entityId: string | null; fleet?: string } | null>(null)
-  const fleetHits = useRef<FleetHit[]>([])
+  const [hover, setHover] = useState<{ region: string | null; entityId: string | null; marker?: string; more?: number } | null>(null)
+  const opsHits = useRef<Hit[]>([])
+  const [topology, setTopology] = useState<Topology | null>(null)
   const showFleets = useGameStore((s) => s.showFleets)
   const setShowFleets = useGameStore((s) => s.setShowFleets)
-  const openNavy = useGameStore((s) => s.openNavy)
+  const setOps = useOpsStore((s) => s.set)
+  const legendOpen = useOpsStore((s) => s.panel === 'legend')
+  const territory = useOpsStore((s) => s.territory)
+  const selectMarker = useOpsStore((s) => s.select)
+  const control = useMemo(() => (territory ? controlMap(worldState) : null), [worldState, territory])
   const [highlightRegionId, setHighlightRegionId] = useState<string | null>(null)
   const layer = useGameStore((s) => s.mapLayer)
   const setLayer = useGameStore((s) => s.setMapLayer)
@@ -215,6 +187,7 @@ export function MapView({
         admin1Topology.objects.admin1 as GeometryCollection,
       ) as unknown as GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>
       setAdmin0(admin0FC.features as Admin0Feature[])
+      setTopology(admin1Topology)
       const admin1Features = (admin1FC.features as Admin1Feature[]).filter((f) => !DROPPED_ADMIN1_COUNTRIES.has(f.properties.countryIso3))
       setAdmin1([...admin1Features, ...palestineGeo.features])
     })
@@ -249,6 +222,8 @@ export function MapView({
     if (admin1) for (const f of admin1) map.set(f.properties.id, f)
     return map
   }, [admin1])
+
+  const shapeOf = useCallback((id: string): GeoJSON.Feature | null => admin1ById.get(id) ?? null, [admin1ById])
 
   // Countries/disputed entities whose regions have no real admin-1 geometry
   // (a handful: South Sudan, Kosovo, Western Sahara) fall back to their
@@ -322,16 +297,10 @@ export function MapView({
       ctx.fillStyle = layerData ? (layerData.colors.get(controllerId) ?? '#262c33') : baseColorFor(worldState, controllerId)
       ctx.fill()
 
-      if (region) {
-        const bounds = path.bounds(f as never)
-        if (!controllerIsState) {
-          hatchCurrentPath(ctx, bounds, REBEL_HATCH, 4, k, true)
-        } else if (region.controllerId !== region.countryId) {
-          hatchCurrentPath(ctx, bounds, OCCUPIED_HATCH, 4, k)
-        } else if (region.disputed) {
-          dotCurrentPath(ctx, bounds, CONTESTED_DOT, 5, k)
-        }
-      }
+      // Who really controls it: occupied, annexed, contested and the rest.
+      const held = region && control?.get(region.id)
+      const over = held ? controlPattern(ctx, held.status, k) : null
+      if (over) { ctx.save(); ctx.globalAlpha = 0.72; ctx.fillStyle = over; ctx.fill(); ctx.restore() }
 
       ctx.lineWidth = 0.4 / k
       ctx.strokeStyle = 'rgba(12,20,24,0.6)'
@@ -451,11 +420,8 @@ export function MapView({
       ctx.lineWidth = 1 / k; ctx.strokeStyle = '#0c1418'; ctx.strokeRect(p[0] - r * 0.7, p[1] - r * 0.7, r * 1.4, r * 1.4)
     })
 
-    // Fleets at sea, above everything else.
-    fleetHits.current = showFleets ? drawFleets(ctx, worldState, projection, k) : []
-
     ctx.restore()
-  }, [admin0, admin1ById, admin0FallbackIds, path, projection, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights, layerData, showFleets])
+  }, [admin0, admin1ById, admin0FallbackIds, path, projection, transform, size, selectedRegionId, selectedEntityId, worldState, highlightRegionId, tourHighlights, layerData, control])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -468,6 +434,7 @@ export function MapView({
           for (const t of tourTimers.current) clearTimeout(t)
           tourTimers.current = []
           onUserCameraRef.current?.()
+          useOpsStore.getState().set({ followId: null })
         }
       })
       .on('zoom', (event) => setTransform(event.transform))
@@ -533,8 +500,22 @@ export function MapView({
   // highlight it. Keyed on focusNonce (not the target object) so re-focusing
   // the same location twice in a row still re-triggers the animation.
   useEffect(() => {
-    if (!focusTarget || (!focusTarget.entityId && !focusTarget.regionId) || !admin1 || !admin0) return
+    if (!focusTarget || (!focusTarget.entityId && !focusTarget.regionId && !focusTarget.points?.length) || !admin1 || !admin0) return
     clearTour()
+    if (focusTarget.points?.length) {
+      const l = focusTarget.points.map((p) => projection(p)).filter((p): p is [number, number] => !!p)
+      if (l.length) {
+        // Room around a single place, so its surroundings can be recognized.
+        const pad = l.length === 1 ? size.width / 70 : 4
+        const xs = l.map((p) => p[0])
+        const ys = l.map((p) => p[1])
+        const t = fitTransform([[Math.min(...xs) - pad, Math.min(...ys) - pad], [Math.max(...xs) + pad, Math.max(...ys) + pad]], 0.5, 14)
+        // The details stand on the right: keep the place clear of them.
+        const cover = useOpsStore.getState().selected && size.width > 700 ? 175 : 0
+        flyTo(zoomIdentity.translate(t.x - cover, t.y).scale(t.k), 750)
+        return
+      }
+    }
     let bounds: [[number, number], [number, number]] | null = null
     let targetRegionId: string | null = null
     if (focusTarget.regionId) {
@@ -608,12 +589,25 @@ export function MapView({
     return { regionId: fallbackRegionId, entityId: regionControllerId(fallbackRegionId, homeId) }
   }
 
+  /** The symbol under a point of the screen, the nearest first. */
+  function markerAt(x: number, y: number): Hit | null {
+    let best: { h: Hit; d: number } | null = null
+    for (const h of opsHits.current) {
+      const d = Math.hypot(h.x - x, h.y - y)
+      if (d <= h.r && (!best || d < best.d)) best = { h, d }
+    }
+    return best?.h ?? null
+  }
+
   function handleClick(e: React.MouseEvent<HTMLCanvasElement>) {
     const rect = canvasRef.current!.getBoundingClientRect()
     const x = (e.clientX - rect.left - transform.x) / transform.k
     const y = (e.clientY - rect.top - transform.y) / transform.k
-    const fleet = fleetAt(fleetHits.current, x, y)
-    if (fleet) { openNavy(fleet); return }
+    const hit = markerAt(e.clientX - rect.left, e.clientY - rect.top)
+    // A symbol often stands exactly on a small place (Gaza, Kosovo): one click
+    // opens the operation and still selects the land under it.
+    if (hit) selectMarker(hit.ids[0], hit.ids)
+    else selectMarker(null)
 
     if (regionSpatialIndex) {
       const hits = regionSpatialIndex.search({ minX: x, minY: y, maxX: x, maxY: y })
@@ -650,8 +644,9 @@ export function MapView({
     const rect = canvasRef.current!.getBoundingClientRect()
     const x = (e.clientX - rect.left - transform.x) / transform.k
     const y = (e.clientY - rect.top - transform.y) / transform.k
-    const fleet = fleetAt(fleetHits.current, x, y)
-    if (fleet) { setHover({ region: null, entityId: null, fleet }); return }
+    const marker = markerAt(e.clientX - rect.left, e.clientY - rect.top)
+    canvasRef.current!.style.cursor = marker ? 'pointer' : ''
+    if (marker) { setHover({ region: null, entityId: null, marker: marker.ids[0], more: marker.ids.length - 1 }); return }
     if (regionSpatialIndex) {
       const hits = regionSpatialIndex.search({ minX: x, minY: y, maxX: x, maxY: y })
       for (const hit of hits) {
@@ -684,6 +679,7 @@ export function MapView({
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHover(null)}
       />
+      <OpsOverlay worldState={worldState} transform={transform} size={size} projection={projection} topology={topology} shapeOf={shapeOf} hits={opsHits} />
       <MapInfoBox worldState={worldState} selectedEntityId={selectedEntityId} selectedRegionId={selectedRegionId} hover={hover} layerValue={layerData && hover?.entityId ? (layerData.values.get(hover.entityId) ?? null) : null} />
       {!admin0 && <div className="map-loading">Loading world map...</div>}
       <div className="map-layer-picker">
@@ -692,8 +688,10 @@ export function MapView({
           {MAP_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </select>
         <label className="map-fleets-toggle" title="Show the world's fleets at sea"><input type="checkbox" checked={showFleets} onChange={(e) => setShowFleets(e.target.checked)} /> Fleets</label>
+        <OpsFilters state={worldState} />
       </div>
-      {layerData ? (
+      <OpsDetail state={worldState} />
+      {layerData && !legendOpen ? (
         <div className="map-legend map-legend-layer">
           <div className="map-legend-title">{MAP_LAYERS.find((l) => l.id === layer)?.label}</div>
           {layerData.groups ? layerData.groups.map((g) => <div key={g.label} className="map-legend-row"><span className="map-legend-swatch" style={{ background: g.color }} />{g.label}</div>) : <><div className="map-legend-ramp" style={{ background: `linear-gradient(90deg, ${RAMPS[layerData.kind].join(', ')})` }} />
@@ -701,10 +699,10 @@ export function MapView({
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#e8b95a', transform: 'rotate(45deg) scale(0.7)' }} />Conference</div>
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: 'transparent', border: '2px solid #f0905a', borderRadius: '50%' }} />Crisis</div>
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#9fd3a8' }} />Your construction</div>
-          {showFleets && <div className="map-legend-row"><span className="map-legend-ship" />Fleet (click for details)</div>}
+          <button className="map-legend-more" onClick={() => setOps({ panel: 'legend' })}>All symbols</button>
         </div>
       ) : (
-        <MapLegend fleets={showFleets} />
+        <MapLegend />
       )}
     </div>
   )
@@ -756,15 +754,16 @@ function MapInfoBox({
   worldState: WorldState
   selectedEntityId: string | null
   selectedRegionId: string | null
-  hover: { region: string | null; entityId: string | null; fleet?: string } | null
+  hover: { region: string | null; entityId: string | null; marker?: string; more?: number } | null
   layerValue?: string | null
 }) {
-  const fleet = hover?.fleet ? worldState.sim?.navy?.fleets.find((f) => f.id === hover.fleet) : null
+  const facts = useLocalFacts()
+  const marker = hover?.marker ? markersFor(worldState, facts?.regions ?? null).find((m) => m.id === hover.marker) : null
   const selected = selectedEntityId ? worldState.entities[selectedEntityId] : null
   const selectedRegion = selectedRegionId ? worldState.regions[selectedRegionId] : null
   const hovered = hover?.entityId ? worldState.entities[hover.entityId] : null
   if (!selected && !hover) return null
-  const hoverText = fleet ? fleetText(worldState, fleet) : hover ? [hover.region, hovered?.name].filter(Boolean).join(', ') : null
+  const hoverText = marker ? `${marker.title}${hover?.more ? ` (and ${hover.more} more here)` : ''}` : hover ? [hover.region, hovered?.name].filter(Boolean).join(', ') : null
   return (
     <div className="map-info">
       {selected && (
@@ -779,7 +778,7 @@ function MapInfoBox({
         <div className="map-info-row hover">
           <span className="map-info-label">Hovering</span>
           <span className="map-info-value">
-            {fleet ? <span className={`fi fi-${worldState.entities[fleet.ownerId]?.flagCode ?? 'xx'}`} /> : hovered && <span className={`fi fi-${hovered.flagCode}`} />} {hoverText}
+            {marker ? <span className={`fi fi-${worldState.entities[marker.ownerId]?.flagCode ?? 'xx'}`} /> : hovered && <span className={`fi fi-${hovered.flagCode}`} />} {hoverText}
           </span>
         </div>
       )}

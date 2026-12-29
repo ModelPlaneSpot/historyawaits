@@ -27,7 +27,7 @@ function prepare(def: ActionDef): { state: WorldState; ctx: FormContext } {
     state = validateAndApply(state, { actor: PLAYER, action: 'sanction', target: 'VEN', organization: null, treatyType: null, quantity: null, unit: null, percent: null, note: null }, state.turn).state!
     targetIds = ['VEN']
   } else if (def.target === 'multi') targetIds = def.id === 'impose-sanctions' ? ['VEN', 'IRN'] : ['AUS', 'JPN']
-  else if (def.target === 'single') targetIds = def.id === 'declare-war' ? ['CUB'] : ['KEN']
+  else if (def.target === 'single') targetIds = def.id === 'declare-war' ? ['CUB'] : def.id === 'peacekeeping' ? ['HTI'] : ['KEN']
   const values = initialValues(def, state, state.entities[PLAYER] ?? player)
   for (const f of def.fields) if (f.kind === 'text' && !f.optional) values[f.key] = 'cut red tape'
   const ctx: FormContext = { state, player: state.entities[PLAYER], targets: targetIds.map((id) => state.entities[id]), values }
@@ -43,7 +43,7 @@ describe('action library catalog', () => {
 
   it('every unsupported action says so and produces no simulation steps', () => {
     const none = ACTIONS.filter((a) => a.support === 'none')
-    expect(none.map((a) => a.id).sort()).toEqual(['peacekeeping', 'purchase-resources', 'ultimatum'])
+    expect(none.map((a) => a.id).sort()).toEqual(['purchase-resources', 'ultimatum'])
     for (const def of none) {
       const { ctx } = prepare(def)
       expect(def.supportNote).toBeTruthy()

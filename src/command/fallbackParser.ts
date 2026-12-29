@@ -1087,7 +1087,7 @@ const RULES: Rule[] = [
     build: () =>
       ok({
         action: 'unsupported',
-        note: 'Troop positioning along specific borders/directions is not tracked by this simulation. Overall mobilization and readiness are -- try "mobilize" or "set readiness" instead.',
+        note: 'Say where the troops should go: a border ("deploy 10,000 troops to the border with ..."), a region of ours, or a friendly country.',
       }),
   },
   {

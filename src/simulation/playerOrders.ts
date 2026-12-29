@@ -1,3 +1,4 @@
+import { syncOps } from './sim/ops'
 import { produce } from 'immer'
 import type { StructuredPlan, WorldState } from '@/domain/schemas'
 import { validateAndApplyPlan, type PlanResult } from './validators/actionValidator'
@@ -75,6 +76,10 @@ export function executePlayerOrder(state: WorldState, plan: StructuredPlan, labe
     // One article per order, written from what actually happened, placed
     // ahead of the reactions it provoked.
     const head = mine.map((step) => headlineForAction(draft, step)).find(Boolean) ?? null
+    // An operation has already told its own story: one article, not two.
+    const own = draft.news.findIndex((n, i) => i >= state.news.length && n.opId && n.turn === turn)
+    const story = own >= 0 && head && mine.every((x) => /^(?:end_)?operation|^peacekeepers/.test(x.params.note ?? '')) ? draft.news[own] : null
+    if (head && story) head.headline = story.headline
     dispatch = buildDispatch(draft, result.executed, head?.headline ?? null, turn)
     const main = mine.find((step) => step.status === 'executed')
     if (head && main) {
@@ -84,7 +89,7 @@ export function executePlayerOrder(state: WorldState, plan: StructuredPlan, labe
         locationEntityId: main.targetId && draft.entities[main.targetId] && main.action !== 'start_project' ? main.targetId : main.actorId,
       })
       const article = draft.news.pop()!
-      draft.news.splice(newsBefore, 0, article)
+      if (story) { article.opId = story.opId; draft.news.splice(own, 1, article) } else draft.news.splice(newsBefore, 0, article)
     }
     // Wars, annexations and peace are already in the news (from the war and
     // territory modules): give that article the full dispatch as its body.
@@ -112,6 +117,8 @@ export function executePlayerOrder(state: WorldState, plan: StructuredPlan, labe
       dispatch: dispatch ?? undefined,
     })
     if (history.length > 300) history.splice(0, history.length - 300)
+    // Wars, occupations and fleets this order changed are on the map at once.
+    if (mine.some((x) => x.status === 'executed') && draft.sim) syncOps(draft, turn)
   })
   return { ...result, state: next, dispatch: dispatch! }
 }

@@ -12,6 +12,7 @@ import { yearOf } from '../people'
 import { advanceOffices, advanceSessions, announce, debate, moveDebate } from './assembly'
 import { listed, living, nameOf, orderOf, tell, unit, type Round } from './base'
 import { rapport } from './leaders'
+import { unForce } from '../ops/un'
 import { jot } from '../diary/store'
 import { blockedNow, exposure, openStrait, STRAIT } from './supply'
 
@@ -271,6 +272,7 @@ function carryOut(r: Round, x: UnResolution, c: Count): string {
       if (!must && Math.abs(war.warScore) > 15) return 'the armies do not agree to a peace force, and the Assembly cannot impose one'
       war.ceasefireUntil = turn + 90
       war.offensive = null
+      unForce(state, war, turn)
       return 'blue helmets take up positions between the armies; the front stays quiet for nine months'
     }
     case 'humanitarian': {

@@ -281,3 +281,15 @@ Rules live in `src/simulation/sim/order`, the window in `src/ui/un`.
 ## Navies
 
 Fleets live in `src/simulation/sim/navy` only (seas and lanes in `seas.ts`, fleets and battles in `fleets.ts`, orders in `orders.ts`); `ui/map/fleetLayer.ts` draws them.
+
+## Military operations and map markers
+
+Rules live in `src/simulation/sim/ops`, state in `sim.ops` (`domain/schemas/ops.ts`). A marker is never decoration: each one is drawn from an operation, a fleet, a war or a base that exists in the world.
+
+- `kinds.ts` lists the kinds of operation, `data.ts` the real missions at the start, `geo.ts` the routes. `core.ts` starts, moves and ends them; `month.ts` has their monthly effects and what other governments decide, from `opsRng` so that nothing else in the world changes.
+- `sync.ts` keeps operations in step with wars, occupations, fleets and events. It runs after every order and every stage of a turn.
+- `orders.ts` reads orders (`operation`, `end_operation`). An order that cannot be carried out is refused with the reason.
+- `markers.ts` turns the world into markers for the map, the filters and the legend: add a marker type there and its drawing in `ui/map/markerGlyphs.ts`.
+- `ui/map/OpsOverlay.tsx` draws on its own canvas above the map; forces move after the turn summary closes. `ui/hub/OperationsTab.tsx` is the list and the archive.
+- Save upgrade 28 adds operations to older games.
+- Browser check: `scripts/smoke-test-operations.mjs`.

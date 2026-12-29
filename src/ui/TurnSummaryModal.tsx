@@ -57,7 +57,7 @@ export function TurnSummaryModal() {
                     className={clickable ? 'clickable' : ''}
                     onClick={() => {
                       if (!clickable) return
-                      focusOn({ entityId: e.locationEntityId, regionId: e.locationRegionId })
+                      focusOn({ entityId: e.locationEntityId, regionId: e.locationRegionId, opId: e.opId })
                       dismiss()
                     }}
                   >

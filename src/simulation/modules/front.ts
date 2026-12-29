@@ -193,13 +193,24 @@ export function defenceOf(state: WorldState, war: War, regionId: string, turn: n
   const since = turn - (war.front?.takenTurn[regionId] ?? war.startTurn - 15)
   const dug = 1 + Math.min(0.5, Math.max(0, since) / 240)
   if (dug > 1.25) why.push('entrenched defenders')
+  const guard = guardOf(state, war, regionId)
+  if (guard > 1.05) why.push('reinforced positions')
   // Ground its owner had to leave without fortifications.
   if (r && demilitarized(state, regionId)) {
     why.push('a demilitarised zone')
     return { mult: terrain * urban * 0.75, slow: urban ** 1.4 * Math.sqrt(terrain), why }
   }
   // Streets and mountains take time to clear whatever the odds.
-  return { mult: terrain * urban * dug, slow: urban ** 1.4 * Math.sqrt(terrain), why }
+  return { mult: terrain * urban * dug * guard, slow: urban ** 1.4 * Math.sqrt(terrain), why }
+}
+
+/** Troops sent there on purpose (sim/ops): up to a quarter harder to take. */
+function guardOf(state: WorldState, war: War, regionId: string): number {
+  const holder = state.regions[regionId]?.controllerId ?? ''
+  const side = sideOf(war, holder)
+  let men = 0
+  for (const o of state.sim?.ops?.list ?? []) if (o.status === 'active' && o.regionIds[0] === regionId && side.includes(o.ownerId) && ['border', 'staging', 'reinforcement', 'air_defence'].includes(o.kind)) men += o.personnel
+  return 1 + 0.25 * Math.min(1, men / 20000)
 }
 
 /** Progress a tick takes on a region of this size, relative to a typical one. */

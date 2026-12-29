@@ -29,6 +29,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   { title: 'World', tabs: [
     { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
     { id: 'affairs', label: 'Foreign Affairs', hint: 'Trust, priorities, mediation, voting records, invitations, broken agreements and recognition' },
+    { id: 'operations', label: 'Military Operations', hint: 'Every invasion, deployment, zone, mission and withdrawal in the world, and the archive of those that ended' },
     { id: 'watch', label: 'Defence Watch', hint: 'Alerts, defence budgets compared, renewed equipment, arms exports and people in uniform' },
     { id: 'atlas', label: 'World Atlas', hint: 'National profiles and flags, capitals, universities, museum loans and solidarity after disasters' },
     { id: 'un', label: 'United Nations', hint: 'Drafts, votes, vetoes and how to win a majority' },
