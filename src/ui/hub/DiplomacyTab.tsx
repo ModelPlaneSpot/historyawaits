@@ -3,6 +3,7 @@ import type { IntlOrg, WorldState } from '@/domain/schemas'
 import { useGameStore } from '@/state/gameStore'
 import { formatShortGameDate } from '@/simulation/gameDate'
 import { CONFERENCE_LABEL, RESOLUTION_LABEL } from '@/simulation/sim/conferences'
+import { SUMMITS } from '@/simulation/sim/summits'
 import { ORG_DEFS, ORG_POLICY_LABEL, duesOf, theOrg } from '@/simulation/sim/organizations'
 import { CountryPicker } from './common'
 import { fmtUsd } from './format'
@@ -36,6 +37,9 @@ export function DiplomacyTab({ state, entityId, setEntityId }: TabProps) {
   const confs = Object.values(state.sim.conferences).sort((a, b) => b.sessionTurn - a.sessionTurn)
   const scheduled = confs.filter((c) => c.status === 'scheduled')
   const past = confs.filter((c) => c.status !== 'scheduled').slice(0, 12)
+  // The regular summits of the clubs this country belongs to.
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const mySummits = SUMMITS.filter((x) => x.members(state).includes(id))
   const hosted = confs.filter((c) => c.hostId === id).length
   const atWar = Object.values(state.wars).some((w) => w.active && (w.attackerIds.includes(id) || w.defenderIds.includes(id)))
   const sel = orgId ? state.sim.orgs[orgId] : null
@@ -117,6 +121,7 @@ export function DiplomacyTab({ state, entityId, setEntityId }: TabProps) {
           </div>
         ))}
         {scheduled.length === 0 && <div className="hub-muted">No conference scheduled.</div>}
+        {mySummits.length > 0 && <div className="hub-muted">{e.name} sits at: {mySummits.map((x) => `${x.name} (${MONTHS[x.month]})`).join(', ')}. The chair rotates among the members; each one brings its own priorities and the agenda follows what most of them want.</div>}
         {past.length > 0 && <div className="hub-subtitle">Recent</div>}
         {past.map((c) => (
           <details key={c.id} className="hub-conf">

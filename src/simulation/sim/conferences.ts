@@ -6,6 +6,7 @@ import { applyProposePeace } from '../modules/war'
 import { clamp, nextSimId, round } from './ids'
 import { type Proposal, stanceOn } from './negotiation'
 import { setBilateralTariff } from './tradePolicy'
+import { advanceSummits } from './summits'
 
 /** Region fields exist on countries only. */
 const geo = (e: unknown) => (e ?? {}) as { region?: string; subregion?: string; unMember?: boolean }
@@ -87,7 +88,12 @@ export function defaultInvitees(state: WorldState, hostId: string, kind: Confere
 }
 
 /** Creates a conference; invitees answer at once (it meets in a month). */
-export function organizeConference(state: WorldState, hostId: string, kind: ConferenceKind, inviteeIds: string[], turn: number, rng: () => number, title?: string, agreed?: string[]): Conference {
+export interface ConferencePlan {
+  series?: string
+  /** The agenda, and what each participant came to say, from who came. */
+  agenda?: (participantIds: string[]) => { agenda: string[]; positions: Record<string, string> }
+}
+export function organizeConference(state: WorldState, hostId: string, kind: ConferenceKind, inviteeIds: string[], turn: number, rng: () => number, title?: string, agreed?: string[], plan: ConferencePlan = {}): Conference {
   const sim = state.sim!
   const host = state.entities[hostId]
   const invited = [...new Set(inviteeIds)].filter((id) => id !== hostId && state.entities[id])
@@ -105,6 +111,12 @@ export function organizeConference(state: WorldState, hostId: string, kind: Conf
   const conf: Conference = {
     id, kind, title: title ?? `${host.capital} ${CONFERENCE_LABEL[kind].replace(/\b\w/g, (c) => c.toUpperCase())}`, hostId, city: host.capital, invitedIds: invited, participantIds: participants, declinedIds: declined,
     agenda: agendaFor(state, kind, participants), resolutions: [], positions, status: 'scheduled', createdTurn: turn, sessionTurn: turn + 10, declaration: null,
+  }
+  if (plan.series) conf.series = plan.series
+  if (plan.agenda) {
+    const a = plan.agenda(participants)
+    conf.agenda = a.agenda
+    for (const [k, v] of Object.entries(a.positions)) conf.positions[k] ??= v
   }
   sim.conferences[id] = conf
   pushNews(state, turn, `${host.name} Convenes ${conf.title}`, `${host.name} has invited ${invited.length} ${invited.length === 1 ? 'country' : 'countries'} to ${/^[aeiou]/i.test(CONFERENCE_LABEL[kind]) ? 'an' : 'a'} ${CONFERENCE_LABEL[kind].toLowerCase()} in ${host.capital} next month. ${participants.length - 1} accepted${declined.length ? `; ${declined.slice(0, 4).map((d) => state.entities[d].name).join(', ')}${declined.length > 4 ? ` and ${declined.length - 4} others` : ''} declined` : ''}. On the agenda: ${conf.agenda.join('; ').toLowerCase()}.`, [hostId, ...participants.slice(1, 5)], {
@@ -179,9 +191,10 @@ export function holdConference(state: WorldState, conf: Conference, turn: number
     resolutions.push({ id: `${conf.id}-${resolutions.length + 1}`, effect, subjectIds, text, votes, passed })
   const name = (id: string) => state.entities[id]?.name ?? id
   const hostId = conf.hostId
+  const agenda = conf.agenda.join(' ').toLowerCase()
 
   // Ceasefires.
-  if (conf.kind === 'peace') {
+  if (conf.kind === 'peace' || /ceasefire/.test(agenda)) {
     for (const w of activeWarsAmong(state, ids).slice(0, 2)) {
       const a = w.attackerIds[0]
       const d = w.defenderIds[0]
@@ -196,7 +209,7 @@ export function holdConference(state: WorldState, conf: Conference, turn: number
     }
   }
   // Sanctions on an aggressor that stayed away.
-  if (conf.kind === 'peace' || conf.kind === 'security') {
+  if (conf.kind === 'peace' || conf.kind === 'security' || /sanctions on/.test(agenda)) {
     const agg = aggressorOutside(state, ids)
     if (agg) {
       const v = vote({ kind: 'sanctions', proposerId: hostId, targetId: agg })
@@ -218,7 +231,6 @@ export function holdConference(state: WorldState, conf: Conference, turn: number
       if (o) outcomes.push(o)
     }
   }
-  const agenda = conf.agenda.join(' ').toLowerCase()
   if (/security cooperation/.test(agenda))
     simple('security', 'Commits the signatories to regular security consultation and intelligence sharing', (yes) => {
       for (const a of yes) for (const b of yes) if (a < b) adjustOpinion(state, a, b, 6)
@@ -294,16 +306,14 @@ export function holdConference(state: WorldState, conf: Conference, turn: number
  *  economies meet once a year; a climate summit each autumn. */
 function aiConferences(state: WorldState, turn: number, rng: () => number): void {
   const sim = state.sim!
-  if (Object.values(sim.conferences).some((c) => c.status === 'scheduled')) return
+  // The G7, G20, NATO, EU, Arab League, AU, ASEAN, BRICS and SCO (summits.ts)
+  // keep their calendar whatever else is going on.
+  if (advanceSummits(state, turn, rng)) return
+  if (Object.values(sim.conferences).some((c) => c.status === 'scheduled' && !c.series)) return
   const month = Math.floor((turn % 121.75) / 10.15)
   const year = Math.floor(turn / 121.75)
   const hosts = bigEconomies(state, 20).filter((id) => !state.entities[id].isPlayerControlled)
-  const recent = (k: ConferenceKind) => Object.values(sim.conferences).some((c) => c.kind === k && turn - c.createdTurn < 100)
-  if (month === 8 && !recent('economic') && hosts.length) {
-    const h = hosts[year % hosts.length]
-    organizeConference(state, h, 'economic', bigEconomies(state, 19, [h]), turn, rng, `${state.entities[h].capital} G20 Summit`)
-    return
-  }
+  const recent = (k: ConferenceKind) => Object.values(sim.conferences).some((c) => c.kind === k && !c.series && turn - c.createdTurn < 100)
   if (month === 10 && !recent('climate') && hosts.length) {
     const h = hosts[(year * 7 + 3) % hosts.length]
     organizeConference(state, h, 'climate', bigEconomies(state, 24, [h]), turn, rng, `COP${32 + year} Climate Summit`)

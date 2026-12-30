@@ -702,6 +702,8 @@ export const Conference = z.object({
   createdTurn: z.number().int(),
   sessionTurn: z.number().int(),
   declaration: z.string().nullable(),
+  /** A regular summit (sim/summits.ts): 'G7', 'NATO', ... */
+  series: z.string().optional(),
 })
 export type Conference = z.infer<typeof Conference>
 
