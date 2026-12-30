@@ -80,7 +80,7 @@ function cacheOf(s: WorldState): TurnCache {
 }
 /** Who `a` might see as a common enemy with others: those it fights, its
  *  rivals and the governments it dislikes, with how much each threatens it. */
-function dangersOf(s: WorldState, a: string): { id: string; threat: number }[] {
+export function dangersOf(s: WorldState, a: string): { id: string; threat: number }[] {
   const c = cacheOf(s)
   const hit = c.fears.get(a)
   if (hit) return hit

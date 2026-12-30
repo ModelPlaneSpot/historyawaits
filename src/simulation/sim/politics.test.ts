@@ -26,7 +26,7 @@ describe('living world: politics and people (phase 3)', () => {
     const trump = us.find((p) => p.name === 'Donald Trump')!
     expect(trump.real).toBe(true)
     expect(ageOf(trump, base.turn)).toBe(80)
-    expect(us.filter((p) => p.role === 'minister')).toHaveLength(10)
+    expect(us.filter((p) => p.role === 'minister')).toHaveLength(11)
     expect(us.find((p) => p.portfolio === 'foreign')!.title).toBe('Secretary of State')
     const uk = base.sim!.nations.GBR.politics
     expect(base.sim!.people[uk.heirId!].name).toBe('William, Prince of Wales')

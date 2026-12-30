@@ -217,14 +217,15 @@ export const PORTFOLIO_TITLES: Record<string, string> = {
   health: 'Minister of Health',
   education: 'Minister of Education',
   energy: 'Minister of Energy',
+  infrastructure: 'Minister of Transport and Infrastructure',
   justice: 'Minister of Justice',
   science: 'Minister of Science and Technology',
 }
 
 /** Country-specific titles where the usual name is well known. */
 export const PORTFOLIO_TITLE_OVERRIDES: Record<string, Partial<Record<string, string>>> = {
-  USA: { finance: 'Secretary of the Treasury', foreign: 'Secretary of State', defense: 'Secretary of Defense', interior: 'Secretary of Homeland Security', economy: 'Secretary of Commerce', health: 'Secretary of Health and Human Services', education: 'Secretary of Education', energy: 'Secretary of Energy', justice: 'Attorney General', science: 'Director of the Office of Science and Technology Policy' },
-  GBR: { finance: 'Chancellor of the Exchequer', foreign: 'Foreign Secretary', defense: 'Defence Secretary', interior: 'Home Secretary', economy: 'Business Secretary', health: 'Health Secretary', education: 'Education Secretary', energy: 'Energy Secretary', justice: 'Justice Secretary', science: 'Science Secretary' },
+  USA: { finance: 'Secretary of the Treasury', foreign: 'Secretary of State', defense: 'Secretary of Defense', interior: 'Secretary of Homeland Security', economy: 'Secretary of Commerce', health: 'Secretary of Health and Human Services', education: 'Secretary of Education', energy: 'Secretary of Energy', infrastructure: 'Secretary of Transportation', justice: 'Attorney General', science: 'Director of the Office of Science and Technology Policy' },
+  GBR: { finance: 'Chancellor of the Exchequer', foreign: 'Foreign Secretary', defense: 'Defence Secretary', interior: 'Home Secretary', economy: 'Business Secretary', health: 'Health Secretary', education: 'Education Secretary', energy: 'Energy Secretary', infrastructure: 'Transport Secretary', justice: 'Justice Secretary', science: 'Science Secretary' },
 }
 
 export const PERSONALITIES = ['pragmatic', 'ideological', 'cautious', 'combative', 'charismatic', 'technocratic', 'populist', 'consensus-seeking', 'ambitious', 'loyalist']

@@ -93,7 +93,7 @@ export function registerNationUpgrade(toVersion: number, fn: NationUpgrade): voi
   })
 }
 
-const PORTFOLIOS: Portfolio[] = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science']
+const PORTFOLIOS: Portfolio[] = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'infrastructure', 'justice', 'science']
 
 export function initNation(e: WorldEntity): NationSim {
   return {

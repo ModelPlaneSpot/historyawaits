@@ -150,7 +150,8 @@ export function advanceForces(e: WorldEntity): void {
 /** Points of ammunition stock the defence industry can add a month. */
 export function munitionsOutput(e: WorldEntity): number {
   const perSoldier = defenceBudgetUsd(e) / Math.max(1000, e.military.personnelActive)
-  return clamp(1 + 2 * Math.log10(Math.max(1, perSoldier / 5000)), 1, 6)
+  // Plus what the country's own ammunition plants make (sim/defenceIndustry.ts).
+  return clamp(1 + 2 * Math.log10(Math.max(1, perSoldier / 5000)), 1, 6) + Math.min(4, (e.built?.ammunition_plant ?? 0) * 0.6)
 }
 
 /** Fighting power from the whole force: every arm of it, times how modern,

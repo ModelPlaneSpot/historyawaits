@@ -209,6 +209,7 @@ const PORTFOLIO_WORDS: [RegExp, Portfolio][] = [
   [/econom|commerce|business|industr|trade/i, 'economy'],
   [/health/i, 'health'],
   [/educat|school/i, 'education'],
+  [/infrastruct|transport|public works|roads? and rail|highways|railways/i, 'infrastructure'],
   [/energy|oil|power/i, 'energy'],
   [/justice|attorney|law/i, 'justice'],
   [/scien|technolog|research|innovation/i, 'science'],

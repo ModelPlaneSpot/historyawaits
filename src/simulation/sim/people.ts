@@ -21,7 +21,7 @@ import { BIRTH_YEARS, HEIRS, PERSONALITIES, PORTFOLIO_TITLES, PORTFOLIO_TITLE_OV
  */
 
 export const CORE_PORTFOLIOS: Portfolio[] = ['finance', 'foreign', 'defense', 'interior', 'economy']
-export const ALL_PORTFOLIOS: Portfolio[] = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science']
+export const ALL_PORTFOLIOS: Portfolio[] = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'infrastructure', 'justice', 'science']
 
 export const yearOf = (turn: number): number => turnToDate(turn).getUTCFullYear()
 export const ageOf = (p: Person, turn: number): number => yearOf(turn) - p.birthYear
@@ -181,6 +181,13 @@ export function initPeopleFor(state: WorldState, e: WorldEntity, n: NationSim, t
 }
 
 registerNationUpgrade(3, (state, e, n) => initPeopleFor(state, e, n))
+// The ministry of transport and infrastructure (new in version 30).
+registerNationUpgrade(30, (state, e, n) => {
+  if (!('infrastructure' in n.cabinet)) n.cabinet.infrastructure = null
+  if (!fullGovernment(e) || n.cabinet.infrastructure || !n.cabinet.finance) return
+  const m = addPerson(state, e, { role: 'minister', title: portfolioTitle(e.id, 'infrastructure'), portfolio: 'infrastructure' }, state.turn)
+  n.cabinet.infrastructure = m.id
+})
 
 // ------------------------------------------------------------------ queries
 

@@ -156,6 +156,8 @@ registerOrders(
     kind: 'procure', category: 'military', prompt: 'procure|ifv, procure|apc, procure|rocketArtillery, procure|airDefence, procure|helicopters (quantity) or procure|munitions (quantity = US dollars)',
     parse: (t) => {
       if (!/\b(?:build|buy|order|procure|produce|purchase|acquire|stockpile|make|invest|spend)\b/i.test(t)) return null
+      // A plant or factory to make them is a construction project (start_project).
+      if (/\b(?:plants?|factor(?:y|ies)|works|shipyards?)\b/i.test(t)) return null
       if (/\b(?:ammunition|munitions|artillery\s+shells)\b/i.test(t)) return { detail: 'munitions', quantity: moneyIn(t) }
       const k = Object.entries(ARMS).find(([, a]) => a.re.test(t))?.[0]
       const q = Number(t.match(/\b(\d[\d,]*)\b/)?.[1]?.replace(/,/g, '')) || null

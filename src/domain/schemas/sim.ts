@@ -576,6 +576,8 @@ export const NationSim = z.object({
   cabinet: z.record(Portfolio, z.string().nullable()),
   /** Monthly multipliers derived from technology, kept for transparency. */
   bonuses: z.record(z.string(), z.number()),
+  /** What the defence plants made last month (sim/defenceIndustry.ts). */
+  industryMonth: z.array(z.object({ turn: z.number().int(), unit: z.string(), made: z.number(), kept: z.number(), exported: z.number(), costUsd: z.number(), buyerId: z.string().nullable() })).optional(),
 })
 export type NationSim = z.infer<typeof NationSim>
 
@@ -851,6 +853,8 @@ export const SimState = z.object({
   /** Who owns what where (sim/fdiWorld.ts). */
   fdi: FdiWorld.optional(),
   /** Monthly: what each government thinks of the player (sim/geopolitics.ts), newest last. */
+  /** Sales of the defence plants abroad (sim/defenceIndustry.ts). */
+  armsSales: z.array(z.object({ turn: z.number().int(), sellerId: z.string(), buyerId: z.string(), unit: z.string(), quantity: z.number(), usd: z.number() })).optional(),
   relWatch: z.array(z.object({ turn: z.number().int(), op: z.record(z.string(), z.number()) })).optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),

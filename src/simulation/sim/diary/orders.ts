@@ -241,7 +241,7 @@ export const DIARY_ORDERS: CivicOrder[] = [
   },
   {
     kind: 'factory', category: 'economy', prompt: 'factory: help one of our companies to open a new factory',
-    parse: (t, h) => (/^(?:open|build|found|help (?:to )?(?:open|build))\b.*\b(?:factor(?:y|ies)|plant)\b/i.test(t) && !/\b(?:power|nuclear|solar|wind|desalination|\d{2,})\b/i.test(t) && !other(t, h) ? { detail: /\bcars?|auto/i.test(t) ? 'automotive' : /\bchips?|semicond/i.test(t) ? 'semiconductors' : /\b(?:arms|weapons?|ammunition|tanks?)\b/i.test(t) ? 'defense' : /\b(?:medicine|drugs?|pharma\w*)\b/i.test(t) ? 'pharmaceuticals' : /\bfood\b/i.test(t) ? 'food' : '' } : null),
+    parse: (t, h) => (/^(?:open|build|found|help (?:to )?(?:open|build))\b.*\b(?:factor(?:y|ies)|plant)\b/i.test(t) && !/\b(?:power|nuclear|solar|wind|desalination|\d{2,})\b/i.test(t) && !/\b(?:tanks?|armou?r(?:ed)?|ammunition|munitions?|shells?|missiles?|aircraft|fighter|jets?|planes?|aerospace)\s+(?:plants?|factor(?:y|ies)|works)\b/i.test(t) && !other(t, h) ? { detail: /\bcars?|auto/i.test(t) ? 'automotive' : /\bchips?|semicond/i.test(t) ? 'semiconductors' : /\b(?:arms|weapons?|ammunition|tanks?)\b/i.test(t) ? 'defense' : /\b(?:medicine|drugs?|pharma\w*)\b/i.test(t) ? 'pharmaceuticals' : /\bfood\b/i.test(t) ? 'food' : '' } : null),
     label: (p) => `Help a company to open a new ${p.detail === 'automotive' ? 'car ' : p.detail === 'semiconductors' ? 'chip ' : p.detail === 'defense' ? 'arms ' : p.detail === 'pharmaceuticals' ? 'medicine ' : p.detail === 'food' ? 'food ' : ''}factory`,
     apply: (d, id, p, turn) => {
       const all = builders(d, id)

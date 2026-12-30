@@ -1,5 +1,6 @@
 import type { Inquiry, NationSim, PartyPact, Person, Pledge, PoliticalParty, Portfolio, WorldEntity, WorldState } from '@/domain/schemas'
 import { budgetBalancePct } from '../../modules/economy'
+import { transportIndex } from '../infra'
 import { formatGameDate } from '../../gameDate'
 import { clamp, hash01, round } from '../ids'
 import { ideologyDistance } from '../parties'
@@ -28,6 +29,7 @@ const FIELD: Record<Portfolio, { k: number; name: string; value: (e: WorldEntity
   health: { k: 3, name: 'access to healthcare', value: (_e, n) => n.society?.healthAccess ?? 60, text: (v) => `${v.toFixed(0)}/100` },
   education: { k: 3, name: 'quality of schools', value: (_e, n) => n.society?.educationQuality ?? 60, text: (v) => `${v.toFixed(0)}/100` },
   energy: { k: 60, name: 'energy supply', value: (_e, n) => -[0, 1, 3].reduce((a, i) => a + (n.trade.cons[i] > 0 ? n.trade.shortage[i] / n.trade.cons[i] : 0), 0), text: (v) => (v > -0.02 ? 'no shortage' : `${Math.round(-v * 33)}% short`) },
+  infrastructure: { k: 0.8, name: 'transport network per million people', value: (e, n) => transportIndex(n.infra) / Math.max(0.05, e.population.total / 1e6) / 10, text: (v) => `${v.toFixed(0)} points` },
   justice: { k: 2, name: 'clean government', value: (_e, n) => 100 - n.politics.corruption, text: (v) => `${Math.round(v)}/100` },
   science: { k: 4, name: 'technologies mastered', value: (_e, n) => n.tech.done.length, text: (v) => String(Math.round(v)) },
 }

@@ -7,6 +7,8 @@ import {
   type Finding, type InfluenceWay, intelligenceDesk,
 } from '@/simulation/sim/order'
 import { portfolioTitle } from '@/simulation/sim/people'
+import { PLANTS, plantsOf } from '@/simulation/sim/defenceIndustry'
+import { PROJECTS } from '@/simulation/modules/projects'
 import { CONFIDENCE_LABEL } from '@/simulation/sim/intel'
 import { CountryChip, CountryPicker } from './common'
 import { Card, Chips, Meter, VoteBar } from './cards'
@@ -150,6 +152,15 @@ export function ForcesTab({ state, entityId, setEntityId }: TabProps) {
           {suppliersOf(state, id).slice(0, 7).map((s) => <Meter key={s.id} label={`${nameOf(state, s.id)}${s.risk === 'cut' ? ' (stopped)' : s.risk === 'watch' ? ' (uncertain)' : ''}`} value={s.share * 100} word={`${Math.round(s.share * 100)}%`} />)}
           {own && <div className="hub-row hub-actions"><button className="hub-btn" onClick={() => order(pw.arms.plan === 'home' ? 'stop building up our own arms industry' : 'build up our own arms industry')}>{pw.arms.plan === 'home' ? 'End the home arms programme' : 'Build up our own arms industry'}</button></div>}
           {own && !mine && <><div className="hub-subtitle">Invite offers from abroad</div><div className="hub-row hub-actions">{Object.entries({ fighters: 24, tanks: 60, frigates: 3, submarines: 2, air_defence: 6 }).map(([k, q]) => <button key={k} className="hub-btn" onClick={() => order(`invite bids for ${q} ${k.replace('_', ' ')}`)}>{q} {ITEM[k as Tender['item']].name} · {fmtUsd(q * ITEM[k as Tender['item']].usd)}</button>)}</div></>}
+        </Card>
+        <Card title="Defence plants" id="plants" note="Built like any project. Every month they make what is shown, paid from the treasury; what our forces do not need in peacetime is sold to threatened friends.">
+          {PLANTS.map((p) => {
+            const k = plantsOf(e, p.type)
+            const m = state.sim?.nations[id]?.industryMonth?.find((x) => x.unit === p.unit)
+            return pair(PROJECTS[p.type].plural.replace(/^./, (x) => x.toUpperCase()), k ? `${k} · ${p.unit === 'munitions' ? `+${Math.min(4, k * 0.6).toFixed(1)} ammunition a month` : `${(k * p.perMonth).toFixed(k * p.perMonth < 1 ? 2 : 0)} ${p.word[1]} a month`}${m && m.exported ? ` · ${m.exported} sold to ${nameOf(state, m.buyerId ?? '')}` : ''}` : 'none')
+          })}
+          {own && <div className="hub-row hub-actions">{(['ammunition_plant', 'armour_factory', 'aircraft_factory', 'shipyard'] as const).map((t) => <button key={t} className="hub-btn" title={`${fmtUsd(PROJECTS[t].costUsd)}, ${PROJECTS[t].buildMonths} months: ${PROJECTS[t].adds}`} onClick={() => order(`build a ${t === 'ammunition_plant' ? 'ammunition plant' : t === 'armour_factory' ? 'tank factory' : t === 'aircraft_factory' ? 'combat aircraft factory' : 'naval shipyard'}`)}>Build {PROJECTS[t].name}</button>)}</div>}
+          {(state.sim?.armsSales?.length ?? 0) > 0 && <><div className="hub-subtitle">Deliveries from state plants</div>{[...state.sim!.armsSales!].reverse().slice(0, 6).map((x, i) => <div key={i} className="hub-muted">{formatShortGameDate(x.turn)}: {nameOf(state, x.sellerId)} → {nameOf(state, x.buyerId)}, {x.quantity} {x.unit} for {fmtUsd(x.usd)}</div>)}</>}
         </Card>
         <Card title="Nuclear balance" id="nuclear" note="Pairs of rivals who could destroy each other.">
           {stand.length === 0 && <span className="hub-muted">None at the moment.</span>}

@@ -141,6 +141,7 @@ export function applyProjectToInfra(i: NationInfra, type: string, q: number): vo
     case 'logistics_hub': i.logisticsHubs += q; break
     case 'data_center': i.telecom = clamp(i.telecom + 0.4 * q, 0, 100); break
     case 'launch_site': i.launchSites += q; break
+    case 'dam': i.hydroGw = round(i.hydroGw + 0.8 * q, 1); break
     default: break
   }
 }

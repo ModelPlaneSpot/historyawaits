@@ -66,7 +66,8 @@ export function advancePolitics(state: WorldState, turn: number, rng: () => numb
     // What the ministers do.
     const fin = comp(state, e.id, 'finance')
     const eco = comp(state, e.id, 'economy')
-    n.bonuses.ministerGrowth = round((fin - 60) * 0.006 + (eco - 60) * 0.004, 3)
+    // A capable infrastructure minister gets projects built well and on time.
+    n.bonuses.ministerGrowth = round((fin - 60) * 0.006 + (eco - 60) * 0.004 + (comp(state, e.id, 'infrastructure') - 60) * 0.002, 3)
     e.population.unrest = clamp(e.population.unrest - (comp(state, e.id, 'interior') - 60) * 0.01, 0, 100)
     pol.corruption = clamp(pol.corruption - (comp(state, e.id, 'justice') - 60) * 0.004, 2, 98)
     e.military.morale = clamp(e.military.morale + (comp(state, e.id, 'defense') - 60) * 0.004, 0, 100)

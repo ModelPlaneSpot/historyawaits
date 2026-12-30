@@ -292,7 +292,7 @@ function BillRow({ b, state, id }: { b: Bill; state: WorldState; id: string }) {
   )
 }
 
-const PF_ORDER = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'justice', 'science']
+const PF_ORDER = ['finance', 'foreign', 'defense', 'interior', 'economy', 'health', 'education', 'energy', 'infrastructure', 'justice', 'science']
 const order = (p: Person) => PF_ORDER.indexOf(p.portfolio ?? '')
 
 /** A minister's performance: score, rating and trend. */

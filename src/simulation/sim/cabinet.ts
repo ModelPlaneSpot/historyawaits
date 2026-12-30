@@ -1,5 +1,6 @@
 import type { Portfolio, WorldState } from '@/domain/schemas'
 import { budgetBalancePct } from '../modules/economy'
+import { electricityDemandTwh, powerSupplyTwh, transportIndex } from './infra'
 import { countVotes, hasParliament, pendingBill } from './laws'
 import { activeEpidemic } from './epidemics'
 import { loanRefusal, rescueRefusal } from './lending'
@@ -60,6 +61,13 @@ export function cabinetAdvice(state: WorldState, id: string): Advice[] {
   if (c && c.pm25 > 40) add('energy', 22 + c.pm25 * 0.3, 'The air makes people ill', `The air holds ${Math.round(c.pm25)} micrograms of fine dust; 5 is healthy.`, opt('Build clean power', 'spend 0.3% of gdp on clean energy', 'Cleaner air, fewer emissions'))
   if (c && c.exposure > 1 && c.adaptation < 35 && c.spend[0] < 0.1) add('interior', 28, 'We are not ready for floods and heat', `Our protection stands at ${Math.round(c.adaptation)} out of 100.`, opt('Protect the country', 'spend 0.2% of gdp on climate adaptation', 'Less damage from disasters'))
   for (const m of movementsIn(state, id).filter((x) => x.referendumTurn == null && (x.demandTurn != null || x.support > 50)).slice(0, 2)) add('interior', 40 + m.support * 0.5, `${m.name} wants to leave`, `Support for independence is ${Math.round(m.support)}%${m.armed ? ', and some have taken up arms' : ''}.`, ...(m.autonomy < 95 ? [opt('Offer more self-rule', `grant autonomy to ${m.name}`, 'Fewer want to leave, costs a little')] : []), opt('Invest there', `invest in ${m.name}`, 'Less unrest'), opt('Crack down', `crack down on separatists in ${m.name}`, 'Quiet now, more anger later'))
+  {
+    const demand = electricityDemandTwh(e)
+    const supply = powerSupplyTwh(n.infra)
+    if (demand > 0 && supply < demand * 0.92) add('infrastructure', 40 + (1 - supply / demand) * 120, 'We do not make enough electricity', `Power stations can supply ${Math.round(supply)} TWh a year against demand of ${Math.round(demand)} TWh.`, opt('Build power plants', 'build 4 power plants', 'About $10 billion, three years'), opt('Build solar farms', 'build 20 solar farms', 'About $7 billion, a year'))
+    const perM = transportIndex(n.infra) / Math.max(0.05, e.population.total / 1e6)
+    if (perM < 900 && e.economy.gdpPerCapitaUsd > 4000) add('infrastructure', 26 + (900 - perM) / 40, 'Our roads and railways hold the economy back', `The transport network is thin for a country of ${(e.population.total / 1e6).toFixed(0)} million people.`, opt('Build railways', 'build 500 km of railway', 'About $10 billion, three years'), opt('Build highways', 'build 800 km of highway', 'About $8 billion, two years'))
+  }
   const bill = pendingBill(n)
   if (bill && hasParliament(e, n)) {
     const v = countVotes(e, n, bill.lean, bill.deals, bill.id)

@@ -31,7 +31,7 @@ const YES = /^(?:accept|approve|agree|say yes|confirm|take|attend|join|yes)\b|^(
 const NO = /^(?:decline|refuse|reject|turn down|say no|cancel|skip|ignore)\b/i
 
 const itemIn = (t: string): RenewItem | null => (/\bair[- ]?defen[cs]e\b/i.test(t) ? 'air_defence' : /\btanks?\b/i.test(t) ? 'tanks' : /\b(?:aircraft|planes?|jets?|fighters?|air ?force)\b/i.test(t) ? 'aircraft' : /\b(?:ships?|warships?|frigates?|destroyers?|fleet)\b/i.test(t) ? 'ships' : /\b(?:artillery|guns|howitzers?)\b/i.test(t) ? 'artillery' : null)
-const PORTFOLIOS: [RegExp, Portfolio][] = [[/\bfinance|treasury\b/i, 'finance'], [/\bforeign|secretary of state\b/i, 'foreign'], [/\bdefen[cs]e|war\b/i, 'defense'], [/\binterior|home\b/i, 'interior'], [/\beconom\w*|trade\b/i, 'economy'], [/\bhealth\b/i, 'health'], [/\beducation|schools?\b/i, 'education'], [/\benergy\b/i, 'energy'], [/\bjustice\b/i, 'justice'], [/\bscience|research\b/i, 'science']]
+const PORTFOLIOS: [RegExp, Portfolio][] = [[/\bfinance|treasury\b/i, 'finance'], [/\bforeign|secretary of state\b/i, 'foreign'], [/\bdefen[cs]e|war\b/i, 'defense'], [/\binterior|home\b/i, 'interior'], [/\beconom\w*|trade\b/i, 'economy'], [/\bhealth\b/i, 'health'], [/\beducation|schools?\b/i, 'education'], [/\binfrastructure|transport(?:ation)?\b/i, 'infrastructure'], [/\benergy\b/i, 'energy'], [/\bjustice\b/i, 'justice'], [/\bscience|research\b/i, 'science']]
 const portfolioIn = (t: string): Portfolio | null => PORTFOLIOS.find(([re]) => re.test(t))?.[1] ?? null
 const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const initials = (x: string) => x.replace(/\([^)]*\)/g, '').split(/[\s-]+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('')

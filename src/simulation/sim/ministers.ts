@@ -1,5 +1,6 @@
 import type { MinisterRecord, Person, Portfolio, WorldEntity, WorldState } from '@/domain/schemas'
 import { budgetBalancePct } from '../modules/economy'
+import { electricityDemandTwh, powerSupplyTwh, transportIndex } from './infra'
 import { pushNews, withArticles } from '../modules/news'
 import { ENERGY_GOODS } from './goods'
 import { clamp, hash01, round } from './ids'
@@ -59,6 +60,10 @@ export const MEASURES: Record<Portfolio, Measure[]> = {
   ],
   energy: [
     { key: 'imports', label: 'dependence on energy imports', get: (s, e) => { const x = n(s, e); return x ? importDependence(x, ENERGY_GOODS) * 100 : null }, up: false, scale: 1.5, good: 'The country depends less on imported energy', bad: 'Dependence on imported energy grew' },
+  ],
+  infrastructure: [
+    { key: 'transport', label: 'the transport network', get: (s, e) => { const x = n(s, e); return x ? transportIndex(x.infra) / Math.max(0.05, e.population.total / 1e6) / 10 : null }, up: true, scale: 0.5, good: 'Roads, railways and ports grew', bad: 'The transport network fell behind' },
+    { key: 'power', label: 'electricity supply against demand', get: (s, e) => { const x = n(s, e); return x ? (powerSupplyTwh(x.infra) / Math.max(0.1, electricityDemandTwh(e))) * 100 : null }, up: true, scale: 0.5, good: 'Power supply kept up with demand', bad: 'Power supply fell behind demand' },
   ],
   justice: [
     { key: 'corruption', label: 'corruption', get: (s, e) => n(s, e)?.politics.corruption ?? null, up: false, scale: 1, good: 'Corruption was pushed back', bad: 'Corruption spread' },

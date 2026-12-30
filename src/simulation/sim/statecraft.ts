@@ -13,6 +13,7 @@ import { areAllied, atWarTogether, changeConduct, fadeMemories, nearness, threat
 import { brokenPromise, offerToPlayer } from './talks'
 import { reactWorld } from './worldReaction'
 import { diplomaticFit, FIT_OF, landDispute, newGovernment, recordRelationWatch, type Fit } from './geopolitics'
+import { advanceDefenceIndustry, aiDefencePlants } from './defenceIndustry'
 
 /**
  * The monthly round of statecraft: armies follow their budgets, memories
@@ -44,6 +45,7 @@ export function advanceStatecraft(state: WorldState, turn: number, rng: () => nu
     const n = sim.nations[e.id]
     if (!n) continue
     advanceForces(e)
+    advanceDefenceIndustry(state, e, turn)
     if (fighting.has(e.id)) n.bonuses.warCost = round(fighting.get(e.id)!, 2)
     else delete n.bonuses.warCost
     advanceNuclear(state, e.id, turn)
@@ -68,6 +70,7 @@ export function advanceStatecraft(state: WorldState, turn: number, rng: () => nu
   if (j) reactWorld(state, { kind: 'military_spending', actorId: j.id, size: j.size }, turn)
 
   seekProtection(state, turn, rng)
+  aiDefencePlants(state, alive, turn, rng)
   makeDeals(state, turn, rng)
   approachPlayer(state, turn, rng)
 }

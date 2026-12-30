@@ -238,6 +238,11 @@ function resolveNumberPhrase(phrase: string, current?: number): number | null {
 
 /** What a construction phrase builds (see simulation/modules/projects.ts). */
 const PROJECT_NOUNS: [RegExp, ProjectType][] = [
+  [/(?:ammunition|munitions?|shell|artillery\s+shell|missile)\s+(?:plants?|factor(?:y|ies)|works)/i, 'ammunition_plant'],
+  [/(?:tank|armou?r(?:ed\s+vehicle)?|armou?r)\s+(?:plants?|factor(?:y|ies)|works)/i, 'armour_factory'],
+  [/(?:aircraft|fighter(?:\s+jet)?|aerospace|jet|plane)\s+(?:plants?|factor(?:y|ies)|works)/i, 'aircraft_factory'],
+  [/(?:naval\s+)?shipyards?|dockyards?/i, 'shipyard'],
+  [/hydro(?:electric)?\s+(?:dams?|plants?|stations?)|\bdams?\b/i, 'dam'],
   [/aircraft\s+carriers?|\bcarriers?\b/i, 'aircraft_carrier'],
   [/submarines?/i, 'submarine'],
   [/destroyers?|warships?|frigates?|corvettes?/i, 'destroyer'],
