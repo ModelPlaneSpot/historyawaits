@@ -19,8 +19,10 @@ import { opinionOf } from './negotiation'
  */
 
 // ---------------------------------------------------------- relationship
-export const RELATION_LEVELS: [number, string][] = [[80, 'Strategic allies'], [50, 'Friendly'], [20, 'Cooperative'], [-19.999, 'Neutral'], [-49.999, 'Tense'], [-79.999, 'Hostile'], [-101, 'Enemies']]
-export const relationLevel = (opinion: number): string => RELATION_LEVELS.find(([min]) => opinion >= min)![1]
+/** -100..-75 extreme hostility, -74..-40 hostile, -39..-10 tense, -9..9
+ *  neutral, 10..39 friendly, 40..74 strong relations, 75..100 strategic partners. */
+export const RELATION_LEVELS: [number, string][] = [[75, 'Strategic partners'], [40, 'Strong relations'], [10, 'Friendly'], [-9, 'Neutral'], [-39, 'Tense'], [-74, 'Hostile'], [-101, 'Extreme hostility']]
+export const relationLevel = (opinion: number): string => { const v = Math.round(opinion); return RELATION_LEVELS.find(([min]) => v >= min)![1] }
 
 // --------------------------------------------------------------- conduct
 registerNationUpgrade(20, (state, e, n) => {

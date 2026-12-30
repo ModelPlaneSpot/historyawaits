@@ -82,6 +82,11 @@ export function evaluatePeace(state: WorldState, war: War, responderId: string, 
   if (['major', 'overwhelming', 'decisive'].includes(advantageOf(ratio))) reasons.push('it is far weaker militarily')
   if (iHold > 0.05 && score > 10) reasons.push('it is winning')
   if (weary > 45) reasons.push('its people are tired of the war')
+  // The economy, the voters and the rest of the world weigh too.
+  if (e.economy.growthRatePct < -2) { pressure += Math.min(0.1, -e.economy.growthRatePct / 50); reasons.push('its economy is shrinking') }
+  if ((state.sim?.nations[responderId]?.politics.approval ?? 50) < 30) { pressure += 0.05; reasons.push('the government is losing support at home') }
+  const sanctioned = Object.values(state.sanctions).filter((x) => x.targetId === responderId).length
+  if (sanctioned >= 3) { pressure += Math.min(0.1, sanctioned * 0.02); reasons.push(`${sanctioned} countries have sanctions on it`) }
   const gdp = Math.max(1, e.economy.gdpUsd)
   const home = heldPopShare(state, [responderId], [responderId])
   const costs: { t: PeaceTerm | null; v: number }[] = []

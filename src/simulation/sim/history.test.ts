@@ -100,8 +100,8 @@ describe('living world: state, history, rankings (phase 1)', () => {
     const start = createNewGame('NGA')
     const end = advanceTurns(start, 61, seeded(3))
     const growth = end.entities.NGA.population.total / start.entities.NGA.population.total - 1
-    // Nigeria grows ~2-2.5% a year; Japan shrinks.
-    expect(growth).toBeGreaterThan(0.012)
+    // Nigeria grows ~2-2.5% a year (61 ticks is half a year); Japan shrinks.
+    expect(growth).toBeGreaterThan(0.01)
     expect(growth).toBeLessThan(0.035)
     expect(end.entities.JPN.population.total).toBeLessThan(start.entities.JPN.population.total)
   }, 30000)

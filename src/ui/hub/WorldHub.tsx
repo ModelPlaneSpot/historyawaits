@@ -26,6 +26,7 @@ import { NavyTab } from './NavyTab'
 import { OperationsTab } from './OperationsTab'
 import { InvestTrackerTab } from './InvestTracker'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
+import { GeoTab } from './GeoTab'
 
 
 /** The command center: one window over the map for every world system.
@@ -114,6 +115,7 @@ export function WorldHub() {
           {tab === 'diplomacy' && <DiplomacyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'intelligence' && <IntelligenceTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'events' && <EventsTab state={state} entityId={entityId} setEntityId={setEntity} focusId={eventFocusId} />}
+          {tab === 'geo' && <GeoTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'crises' && <CrisesTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'research' && <ResearchTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'infrastructure' && <InfrastructureTab state={state} entityId={entityId} setEntityId={setEntity} />}

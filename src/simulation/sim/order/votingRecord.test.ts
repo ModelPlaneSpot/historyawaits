@@ -39,7 +39,9 @@ describe('voting records', () => {
     expect(p[0].pct).toBeGreaterThanOrEqual(p[p.length - 1].pct)
   })
   it('groups governments into voting blocs', () => {
-    const b = votingBlocs(d, votes)
+    // The United States is the player here: votes the player never cast count
+    // as abstentions, which says nothing about where it stands.
+    const b = votingBlocs(d, votes.filter((v) => v.votes.USA && v.votes.USA !== 'abstain'))
     const west = b.find((x) => x.leaderId === 'USA')!
     expect(west.memberIds[0]).toBe('USA')
     expect(west.memberIds).toContain('CAN')

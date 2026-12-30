@@ -1,5 +1,6 @@
 import type { WorldState } from '@/domain/schemas'
 import { formatGameDate } from '@/simulation/gameDate'
+import { geoBriefing } from '@/simulation/sim/geopolitics'
 
 function fmtUsd(n: number): string {
   if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
@@ -31,6 +32,13 @@ export function basicAdvisorReply(worldState: WorldState, questionText: string):
 
   if (/econom|gdp|treasury|debt|inflation/.test(q)) {
     return `Your economy: GDP ${fmtUsd(player.economy.gdpUsd)} (${player.economy.growthRatePct.toFixed(1)}%/yr growth), treasury ${fmtUsd(player.economy.treasuryUsd)}, debt ${player.economy.debtToGdpPct.toFixed(0)}% of GDP, unemployment ${player.economy.unemploymentRatePct.toFixed(1)}%, inflation ${player.economy.inflationPct.toFixed(1)}%.`
+  }
+
+  if (/\b(?:what should (?:i|we) do|advi[cs]e|recommend|suggest|threat|danger|priorit)/.test(q)) {
+    const b = geoBriefing(worldState)
+    const top = [...b.actions, ...b.threats].slice(0, 3)
+    if (!top.length) return 'Our analysts see no pressing danger and no action that cannot wait. The Geopolitical Intelligence page in the World window has the full picture.'
+    return `Our analysts' briefing: ${top.map((x) => `${x.title}, because ${x.why.slice(0, 2).join(' and ')}`).join('. ')}. More in the World window, Geopolitical Intelligence.`
   }
 
   if (/ally|allies|alliance|diplo|relation/.test(q)) {

@@ -28,7 +28,9 @@ export const DIPLOMACY: EventDef[] = [
     tell: (c) => [`${c.A} no longer recognizes ${c.B}`, `${c.A} has withdrawn its recognition of ${c.B} and closed its mission there.`],
     run: (c) => { if (!c.dry) applyWithdrawRecognition(c.s, c.a.id, c.b.id); c.note(`${c.B} loses the recognition of ${c.A}.`); if (c.b.kind === 'disputed_entity') for (const x of c.b.claimantIds.slice(0, 1)) if (c.s.entities[x]) c.rel(12, c.a, c.s.entities[x]) } },
   { id: 'border_agreement', no: 6, name: 'Peaceful border agreement', cat: 'diplomacy', sev: 'major', pool: 'border', by: 'both', rate: 0.7, months: 6, gap: 40, answers: 'thank',
-    when: (c) => (c.fighting || c.op < -5 ? 0 : c.f(!!c.after(1000, 'border_incident', 'border_clash', 'border_buildup', 'claim_escalates'), 2.5, 'Earlier incidents at the border') + c.f(!!c.claimed && c.op > 10, 2.5, 'Land claimed by both, and relations good enough to settle it')),
+    // Neighbours who claim the same land are rarely friends; a settlement
+    // needs only relations that allow talks, and comes more easily the better they are.
+    when: (c) => (c.fighting || c.op < -30 ? 0 : c.f(!!c.after(1000, 'border_incident', 'border_clash', 'border_buildup', 'claim_escalates') && c.op >= -5, 2.5, 'Earlier incidents at the border') + c.f(!!c.claimed && c.op > -25, c.op > 10 ? 2.5 : 1, c.op > 10 ? 'Land claimed by both, and relations good enough to settle it' : 'Land claimed by both, and relations that still allow talks')),
     tell: (c) => [`${c.A} and ${c.B} settle their border`, `Surveyors and lawyers have finished their work: ${c.A} and ${c.B} have signed an agreement on the course of their common border.`],
     run: (c) => { c.rel(12); c.deal('border_settlement') } },
   { id: 'summit_breakdown', no: 7, name: 'Summit breakdown', cat: 'diplomacy', sev: 'moderate', pool: 'foe', by: 'none', months: 3, gap: 4, answers: 'talks protest broker',

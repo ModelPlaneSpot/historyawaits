@@ -14,6 +14,7 @@ import { opinionOf } from './negotiation'
 import { areAllied, atWarTogether, conductOf, endTreaty, nearness, remember, threatOf, TREATY_NAME, treatiesBetween } from './relations'
 import { noteSale } from './affairs/store'
 import { recognitionStance, reactWorld } from './worldReaction'
+import { commonEnemy, enemiesOf, fightingTogether, landDispute } from './geopolitics'
 
 /**
  * Agreements between two governments: what a proposal is worth to the
@@ -94,6 +95,17 @@ export function weighDeal(state: WorldState, deal: Deal, judge: string): { score
   add(((c.credibility - 65) / 100) * 0.7, c.credibility >= 65 ? 'you keep your agreements' : 'you have broken agreements before')
   if (c.aggression > 10) add(-c.aggression / 160, 'your recent use of force worries us')
   if (state.sanctions[`SANC-${other}-${judge}`] && !deal.conditions.includes('lift_sanctions')) add(-0.3, 'you are sanctioning us')
+  // The situation between the two, not only the feeling (sim/geopolitics.ts).
+  const close = ['defense_pact', 'military_base', 'guarantee', 'economic_union', 'technology', 'un_support'].includes(deal.kind)
+  const land = deal.kind === 'border_settlement' || deal.kind === 'peace' ? null : landDispute(state, judge, other)
+  if (land?.serious) {
+    if (close) add(-0.45, `${land.text} stands between us`)
+    else if (deal.kind === 'trade_agreement') add(-0.2, `${land.text} stands between us`)
+    else if (deal.kind === 'non_aggression') add(0.1, `it would lower the danger of ${land.text}`)
+  }
+  if (['trade_agreement', 'economic_union', 'technology'].includes(deal.kind) && enemiesOf(state, judge).length && !fightingTogether(state, judge, other) && !areAllied(state, judge, other)) add(-0.25, 'we are at war, and this is not the moment for it')
+  const shared = ['defense_pact', 'military_base', 'guarantee', 'technology', 'arms_purchase', 'arms_sale', 'trade_agreement', 'non_aggression'].includes(deal.kind) ? commonEnemy(state, judge, other) : null
+  if (shared) add(0.1, `we both have to reckon with ${state.entities[shared].name}`)
 
   if (['defense_pact', 'military_base', 'guarantee', 'technology', 'arms_purchase'].includes(deal.kind)) {
     // Whose side is the other on?

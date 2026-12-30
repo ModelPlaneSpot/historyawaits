@@ -494,6 +494,12 @@ export function offerPeaceToPlayer(state: WorldState, war: War, fromId: string, 
   if (t.open?.kind === 'peace' && turn - t.lastTurn < 20) return false
   if (war.active && war.lastTalksTurn != null && turn - war.lastTalksTurn < 20) return false
   const mine = war.attackerIds.includes(fromId) ? war.warScore : -war.warScore
+  // Turned down once, the same government does not keep sending the same
+  // offer: only a real change on the battlefield, or months, bring it back.
+  const b = state.sim?.nations[fromId]?.bonuses
+  const last = b?.[`peaceScore_${war.id}`]
+  if (b && last != null && t.refused.peace != null && Math.abs(mine - last) < 12 && turn - t.refused.peace < 90) return false
+  if (b) b[`peaceScore_${war.id}`] = Math.round(mine)
   // The loser offers what the winner would ask for, as far as it can bear.
   let terms = draftTerms(state, war, mine >= 0 ? fromId : me)
   if (mine < 0) { const v = evaluatePeace(state, war, fromId, terms); if (!v.accept) terms = v.counter ?? [{ kind: 'withdrawal' }, { kind: 'non_aggression' }] }

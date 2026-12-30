@@ -16,7 +16,10 @@ describe('geopolitics', () => {
   })
 
   it('pulls a historical rivalry toward a strongly negative equilibrium regardless of government type', () => {
-    expect(naturalEquilibrium('IND', 'democracy', 'PAK', 'democracy')).toBe(-50)
+    expect(naturalEquilibrium('IND', 'democracy', 'PAK', 'democracy')).toBe(-55)
+    // Neighbours with real disputes are not friendly by default, even as two democracies.
+    expect(naturalEquilibrium('TUR', 'democracy', 'IRQ', 'democracy')).toBeLessThan(-9)
+    expect(naturalEquilibrium('TUR', 'democracy', 'IRQ', 'democracy')).toBeGreaterThan(-40)
   })
 
   it('pulls same-camp governments toward a mild positive equilibrium', () => {

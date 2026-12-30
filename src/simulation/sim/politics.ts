@@ -10,6 +10,7 @@ import { offerCoalitions } from './order/coalition'
 import { ENERGY_GOODS } from './goods'
 import { importDependence } from './markets'
 import { addPerson, ageOf, appointMinister, careerNote, leaderOffice, minister, peopleOf, politicalSystem, succeedHeadOfGovernment } from './people'
+import { newGovernment } from './geopolitics'
 
 /**
  * Domestic politics, monthly:
@@ -282,8 +283,9 @@ export function holdElection(state: WorldState, e: WorldEntity, turn: number): E
     }
     pol.termsServed = 1
     leaderName = next.name
-    // A new government brings its own ministers.
+    // A new government brings its own ministers, and a fresh look abroad.
     if (changed) {
+      newGovernment(state, e.id, turn)
       for (const pf of Object.keys(n.cabinet) as Portfolio[]) {
         if (!n.cabinet[pf]) continue
         appointMinister(state, e, pf, turn, { reason: 'change of government', outgoingStatus: 'retired' })

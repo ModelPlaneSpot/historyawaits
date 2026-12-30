@@ -830,6 +830,8 @@ export const SimState = z.object({
   ops: Operations.optional(),
   /** Who owns what where (sim/fdiWorld.ts). */
   fdi: FdiWorld.optional(),
+  /** Monthly: what each government thinks of the player (sim/geopolitics.ts), newest last. */
+  relWatch: z.array(z.object({ turn: z.number().int(), op: z.record(z.string(), z.number()) })).optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })

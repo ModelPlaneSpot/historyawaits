@@ -28,6 +28,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'markets', label: 'Markets & Trade', hint: 'Commodity prices, supply chains, trade of every country' },
   ] },
   { title: 'World', tabs: [
+    { id: 'geo', label: 'Geopolitical Intelligence', hint: 'Threats, countries turning hostile, possible allies, openings, warnings and recommended actions, each with its reasons' },
     { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
     { id: 'affairs', label: 'Foreign Affairs', hint: 'Trust, priorities, mediation, voting records, invitations, broken agreements and recognition' },
     { id: 'operations', label: 'Military Operations', hint: 'Every invasion, deployment, zone, mission and withdrawal in the world, and the archive of those that ended' },

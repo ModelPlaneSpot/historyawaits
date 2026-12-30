@@ -20,6 +20,7 @@ import {
   applyImproveRelations,
 } from '../modules/diplomacy'
 import { applyDeclareWar, applyProposePeace, attackerHeldShare } from '../modules/war'
+import { evaluatePeace, termText } from '../modules/peace'
 import { validateAirStrike, validateOffensive, validateTakeRegion } from './warOrders'
 import { settleIndependence } from '../modules/sovereignty'
 import { applyGrantIndependence } from '../modules/territory'
@@ -333,8 +334,23 @@ function validateProposePeace(state: WorldState, actorId: string, targetId: stri
   if (!war) return { ok: false, message: 'You are not currently at war with them.' }
   const opponent = war.attackerIds.includes(actorId) ? war.defenderIds[0] : war.attackerIds[0]
   const warScoreForActor = war.attackerIds.includes(actorId) ? war.warScore : -war.warScore
-  const refusal = proposalRefused(state, actorId, opponent, 'peace', 'peace proposal', warScoreForActor)
-  if (refusal) return refusal
+  // The player asks for the fighting to stop where the lines are. The other
+  // government weighs it as it would any terms: the battlefield, the land
+  // each side holds, its army, economy and voters (modules/peace.ts). A side
+  // that is winning does not stop for nothing.
+  if (actorId === state.playerEntityId && !war.isCivilWar && state.entities[opponent]) {
+    const v = evaluatePeace(state, war, opponent, [{ kind: 'prisoners' }, { kind: 'non_aggression' }])
+    if (!v.accept) {
+      const N = state.entities[opponent].name
+      const winning = -warScoreForActor >= 15
+      const why = winning ? `it is winning the war (score ${Math.round(-warScoreForActor)}) and expects more than a ceasefire` : v.reasons.length ? `the pressure on it is not yet enough: ${v.reasons.slice(0, 2).join(', ')}` : 'it is not under enough pressure to stop'
+      const want = v.counter?.length ? ` It would sign: ${v.counter.map((t) => termText(state, t)).join('; ')}.` : ''
+      return { ok: false, message: `${N} refuses to stop the fighting on the present lines: ${why}.${want} You can negotiate terms with ${N} in International Chat.` }
+    }
+  } else {
+    const refusal = proposalRefused(state, actorId, opponent, 'peace', 'peace proposal', warScoreForActor)
+    if (refusal) return refusal
+  }
   const next = produce(state, (draft) => {
     applyProposePeace(draft, actorId, opponent, turn, true)
   })

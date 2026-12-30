@@ -248,10 +248,13 @@ describe('war and diplomacy together', () => {
         for (const e of Object.values(d.entities)) { const r = e.relations.find((x) => x.otherEntityId === 'TUN'); if (r) r.opinion = friend; else if (['FRA', 'ITA', 'USA'].includes(e.id)) e.relations.push({ otherEntityId: 'TUN', opinion: friend, status: 'neutral', treatyIds: [] } as never) }
         foreignAid(d, openWar(d, 'DZA', 'TUN')!, openWar(d, 'DZA', 'TUN')!.startTurn + 10)
       })
-      return openWar(s, 'DZA', 'TUN')!.aid!.filter((a) => a.toId === 'TUN').length
+      return { n: openWar(s, 'DZA', 'TUN')!.aid!.filter((a) => a.toId === 'TUN').length, donors: openWar(s, 'DZA', 'TUN')!.aid!.filter((a) => a.toId === 'TUN').map((a) => a.fromId), s }
     }
-    expect(helped(90)).toBeGreaterThan(0)
-    expect(helped(-10)).toBe(0)
+    expect(helped(90).n).toBeGreaterThan(0)
+    // Without friends, only Algeria's own rivals (Morocco) have a reason to help.
+    const alone = helped(-10)
+    expect(alone.n).toBeLessThan(helped(90).n)
+    for (const id of alone.donors) expect(alone.s.entities[id].relations.find((r) => r.otherEntityId === 'DZA')!.opinion).toBeLessThan(-30)
   })
 })
 
@@ -289,7 +292,8 @@ describe('6. saving and loading', () => {
 
 describe('relations', () => {
   it('names the seven levels', () => {
-    expect([90, 60, 30, 0, -30, -60, -90].map(relationLevel)).toEqual(['Strategic allies', 'Friendly', 'Cooperative', 'Neutral', 'Tense', 'Hostile', 'Enemies'])
+    expect([90, 60, 30, 0, -30, -60, -90].map(relationLevel)).toEqual(['Strategic partners', 'Strong relations', 'Friendly', 'Neutral', 'Tense', 'Hostile', 'Extreme hostility'])
+    expect([75, 74, 40, 39, 10, 9, -9, -10, -39, -40, -74, -75].map(relationLevel)).toEqual(['Strategic partners', 'Strong relations', 'Strong relations', 'Friendly', 'Friendly', 'Neutral', 'Neutral', 'Tense', 'Tense', 'Hostile', 'Hostile', 'Extreme hostility'])
   })
   it('lowers trust in a country that breaks its treaties', async () => {
     const s = edit(start, (d) => { signDeal(d, newDeal('trade_agreement', 'DEU', 'BRA'), 0) })

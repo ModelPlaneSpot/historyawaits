@@ -11,6 +11,7 @@ import { DEFENDER_ADVANTAGE } from '@/simulation/modules/front'
 import { objectiveBias } from '@/simulation/sim/strategy'
 import { orderBias } from '@/simulation/sim/order/bias'
 import { learnedDiplomaticAdjustment } from './diplomaticModel'
+import { diplomaticFit, peaceOutlook } from '@/simulation/sim/geopolitics'
 
 /** A scored, explained decision IGPT would make for a country. */
 export interface IgptDecision {
@@ -184,19 +185,32 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
     if (isSanctioned && opinion > -15 && !attacksFriend) {
       out.push({ move: 'lift_sanction', targetId: t, base: 0.25 + doctrine.diplomacy * 0.2, reasons: [`Relations with ${target.name} have recovered.`] })
     }
-    if (!war && opinion > -45 && opinion < 40) {
+    // Goodwill needs a reason: not across a land dispute or deep hostility,
+    // unless a common enemy or a new government changes the picture.
+    const friendly = !war && opinion > -45 && opinion < 40 ? diplomaticFit(index.state, self.id, t, 'friendship') : null
+    if (friendly?.ok) {
       const neighbor = (index.neighbors.get(self.id) ?? []).includes(t)
       const deescalate = neighbor && opinion < -20 ? (1 - doctrine.aggression) * 0.15 : 0
       out.push({
         move: 'improve_relations',
         targetId: t,
-        base: doctrine.diplomacy * 0.3 + (neighbor ? 0.1 : 0) + deescalate - (isRival ? 0.25 : 0) - (opinion > 25 ? 0.15 : 0),
-        reasons: [neighbor ? `${target.name} is a neighbor worth keeping calm.` : `Better ties with ${target.name} open doors.`],
+        base: doctrine.diplomacy * 0.3 + (neighbor ? 0.1 : 0) + deescalate - (isRival && !friendly.enemy ? 0.25 : 0) - (opinion > 25 ? 0.15 : 0) + (friendly.enemy ? 0.12 : 0),
+        reasons: [friendly.enemy ? `We both face ${name(friendly.enemy)}.` : neighbor ? `${target.name} is a neighbor worth keeping calm.` : `Better ties with ${target.name} open doors.`],
       })
     }
     const theirDoctrine = index.doctrines.get(t)
     // Nobody signs up for a war that is already being fought.
-    if (!doctrine.neutral && !theirDoctrine?.neutral && !allied && !war && maySign(index, 'defense_pact', self.id, t) && !(index.wars.get(t)?.length) && status === 'friendly' && opinion > 45 && (theirRel?.opinion ?? 0) > 40 && self.allianceIds.length < 4) {
+    const pact = !doctrine.neutral && !theirDoctrine?.neutral && !allied && !war && self.allianceIds.length < 4 && maySign(index, 'defense_pact', self.id, t) ? diplomaticFit(index.state, self.id, t, 'alliance') : null
+    // Against a common enemy, countries that are merely on good terms close ranks.
+    if (pact?.ok && pact.enemy && !(index.wars.get(t)?.length) && opinion > 10 && (theirRel?.opinion ?? 0) > 10 && !(opinion > 45 && status === 'friendly')) {
+      out.push({
+        move: 'form_alliance',
+        targetId: t,
+        base: doctrine.diplomacy * 0.22 + Math.min(0.3, sit.threat * 0.15),
+        reasons: [`We and ${target.name} both face ${name(pact.enemy)}.`],
+      })
+    }
+    if (pact?.ok && !(index.wars.get(t)?.length) && status === 'friendly' && opinion > 45 && (theirRel?.opinion ?? 0) > 40) {
       const theirStrength = index.strength.get(t) ?? 0
       out.push({
         move: 'form_alliance',
@@ -205,7 +219,7 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
         reasons: [`${target.name} is a close friend (${opinion.toFixed(0)}) with ${theirStrength > strength ? 'a stronger' : 'a useful'} military.`],
       })
     }
-    if (!war && tradeCount < MAX_TRADE_DEALS && maySign(index, 'trade_agreement', self.id, t) && !(index.tradePartners.get(self.id)?.has(t)) && opinion > 10 && (theirRel?.opinion ?? 0) > 5 && !isSanctioned && !isSanctioning(index.state, t, self.id)) {
+    if (!war && tradeCount < MAX_TRADE_DEALS && maySign(index, 'trade_agreement', self.id, t) && !(index.tradePartners.get(self.id)?.has(t)) && opinion > 10 && (theirRel?.opinion ?? 0) > 5 && !isSanctioned && !isSanctioning(index.state, t, self.id) && diplomaticFit(index.state, self.id, t, 'trade').ok) {
       const share = index.worldGdp > 0 ? target.economy.gdpUsd / index.worldGdp : 0
       out.push({
         move: 'sign_trade',
@@ -235,16 +249,16 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
     if (!opponent) continue
     const ourScore = attacker ? w.warScore : -w.warScore
     if (index.turn - w.startTurn < MIN_WAR_TICKS && ourScore > -50) continue
-    // Peace takes two: skip it if the other side is winning and wouldn't sign.
-    if (!wouldAcceptPeace(index, opponent, w)) continue
-    const losing = ourScore < -30
-    const base = (losing ? 0.3 + Math.abs(ourScore) / 200 : ourScore > 30 ? 0 : 0.1) + (1 - doctrine.aggression) * 0.15 - (ourScore > 0 ? doctrine.expansionism * 0.3 : 0)
+    // The battlefield, the army, the economy, the voters and the world, and
+    // whether the other side would sign (sim/geopolitics.ts).
+    const outlook = peaceOutlook(index.state, w, self.id)
+    if (!outlook.seek) continue
     out.push({
       move: 'propose_peace',
       targetId: opponent,
       war: w,
-      base,
-      reasons: [losing ? `The war with ${name(opponent)} is going badly (score ${ourScore.toFixed(0)}).` : `The war with ${name(opponent)} has dragged on (score ${ourScore.toFixed(0)}).`],
+      base: 0.15 + outlook.want * 0.45 + (1 - doctrine.aggression) * 0.1,
+      reasons: [`Peace with ${name(opponent)}: ${outlook.reasons.slice(0, 3).join('; ')}.`],
     })
   }
   return out

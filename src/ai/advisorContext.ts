@@ -2,6 +2,8 @@ import type { WorldState, WorldEntity } from '@/domain/schemas'
 import { militaryStrength } from '@/simulation/modules/military'
 import { formatGameDate } from '@/simulation/gameDate'
 import { buildResolverIndex, resolveEntity } from '@/command/entityResolver'
+import { geoBriefing, relationFactors } from '@/simulation/sim/geopolitics'
+import { relationLevel } from '@/simulation/sim/relations'
 
 function fmtUsd(n: number): string {
   if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
@@ -155,8 +157,20 @@ export function buildAdvisorContext(state: WorldState, questionText: string): st
       lines.push(summarizeForeignMilitary(other))
       lines.push(foreignEconomySummary(other))
       const relation = player.relations.find((r) => r.otherEntityId === mentioned.id)
-      lines.push(`Our relationship: ${relation?.status ?? 'neutral'} (opinion ${relation?.opinion.toFixed(0) ?? 0}/100)`)
+      lines.push(`Our relationship: ${relationLevel(relation?.opinion ?? 0)} (opinion ${relation?.opinion.toFixed(0) ?? 0}/100)`)
+      const why = relationFactors(state, mentioned.id, player.id).slice(0, 4)
+      if (why.length) lines.push(`What their view of us rests on: ${why.map((f) => `${f.text} (${f.value > 0 ? '+' : ''}${f.value})`).join('; ')}`)
     }
+  }
+
+  // Our analysts' briefing (sim/geopolitics.ts): the only basis for advice
+  // on what to do abroad. Each point carries its reasons.
+  const brief = geoBriefing(state)
+  const top = [...brief.actions, ...brief.threats.slice(0, 2), ...brief.turning.slice(0, 2)].slice(0, 7)
+  if (top.length) {
+    lines.push('')
+    lines.push('=== Geopolitical briefing (recommend only from these, and give the reasons) ===')
+    for (const x of top) lines.push(`- ${x.title}: ${x.why.join('; ')}`)
   }
 
   lines.push('')
