@@ -220,6 +220,23 @@ export const ApprovalFactors = z.object({
 })
 export type ApprovalFactors = z.infer<typeof ApprovalFactors>
 
+/** A national election, broken down (sim/electorate.ts). */
+export const ElectionRecord = z.object({
+  turn: z.number().int(),
+  turnoutPct: z.number(),
+  shares: z.record(z.string(), z.number()),
+  seats: z.record(z.string(), z.number()),
+  /** The last poll before the vote. */
+  poll: z.record(z.string(), z.number()),
+  upset: z.boolean(),
+  winnerId: z.string(),
+  /** Change in vote share since the election before, points. */
+  swing: z.record(z.string(), z.number()),
+  groups: z.array(z.object({ id: z.string(), label: z.string(), sharePct: z.number(), votes: z.record(z.string(), z.number()) })),
+  reasons: z.array(z.string()),
+})
+export type ElectionRecord = z.infer<typeof ElectionRecord>
+
 export const NationPolitics = z.object({
   /** Public approval of the government, 0-100. */
   approval: z.number(),
@@ -246,6 +263,7 @@ export const NationPolitics = z.object({
   /** Term limits abolished by constitutional reform (turn), if ever. */
   termLimitsAbolishedTurn: z.number().int().nullable().optional(),
   lastScandalTurn: z.number().int().nullable().optional(),
+  lastElection: ElectionRecord.optional(),
 })
 export type NationPolitics = z.infer<typeof NationPolitics>
 

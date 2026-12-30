@@ -11,6 +11,7 @@ import { ENERGY_GOODS } from './goods'
 import { importDependence } from './markets'
 import { addPerson, ageOf, appointMinister, careerNote, leaderOffice, minister, peopleOf, politicalSystem, succeedHeadOfGovernment } from './people'
 import { newGovernment } from './geopolitics'
+import { recordElection } from './electorate'
 
 /**
  * Domestic politics, monthly:
@@ -226,6 +227,9 @@ export function holdElection(state: WorldState, e: WorldEntity, turn: number): E
     coalition.push(o.id)
     held += seats[o.id]
   }
+  // Who voted for whom, turnout and the final poll -- before the government changes.
+  const vote = recordElection(state, e, shares, seats, [...new Set([prevRuling, ...pol.coalition].filter((x): x is string => !!x))], winner.id, winner.id !== prevRuling, turn)
+  pol.lastElection = vote
   for (const p of e.parties) {
     p.ruling = p.id === winner.id
     p.seatShare = seats[p.id] ?? 0
@@ -310,8 +314,11 @@ export function holdElection(state: WorldState, e: WorldEntity, turn: number): E
   const name = (id: string) => e.parties.find((p) => p.id === id)?.name ?? id
   const line = ranked.slice(0, 4).map((p) => `${p.name} ${shares[p.id]}% (${seats[p.id]}% of seats)`).join('; ')
   const govLine = coalition.length > 1 ? `${name(winner.id)} will govern in coalition with ${coalition.slice(1).map(name).join(' and ')}.` : seats[winner.id] > 50 ? `${name(winner.id)} has an outright majority.` : `${name(winner.id)} will lead a minority government.`
-  const title = changed ? `${winner.name} Wins Election in ${e.name}` : `${winner.name} Holds On in ${e.name} Election`
-  const body = `${e.name} has voted. ${line}. ${govLine} ${changed ? `${leaderName} will lead the new government.` : termLimited ? `${leaderName} succeeds a leader who had reached the term limit.` : `${leaderName} stays in office.`}`
+  const title = vote.upset && changed ? `Upset in ${e.name}: ${winner.name} Wins Against the Polls` : changed ? `${winner.name} Wins Election in ${e.name}` : `${winner.name} Holds On in ${e.name} Election`
+  const young = vote.groups.find((g) => g.id === 'young')
+  const youngTop = young ? Object.entries(young.votes).sort((a, b) => b[1] - a[1])[0] : null
+  const extra = ` Turnout was ${vote.turnoutPct}%.${vote.upset ? ` The result surprised the pollsters: the final poll had ${name(Object.entries(vote.poll).sort((a, b) => b[1] - a[1])[0]?.[0] ?? winner.id)} on ${(Object.entries(vote.poll).sort((a, b) => b[1] - a[1])[0]?.[1] ?? 0).toFixed(1)}%.` : ''}${youngTop ? ` Voters under 35 backed ${name(youngTop[0])} (${youngTop[1].toFixed(0)}%).` : ''}`
+  const body = `${e.name} has voted. ${line}.${extra} ${govLine} ${changed ? `${leaderName} will lead the new government.` : termLimited ? `${leaderName} succeeds a leader who had reached the term limit.` : `${leaderName} stays in office.`}`
   createStory(state, turn, {
     type: 'election',
     title: title.toUpperCase(),

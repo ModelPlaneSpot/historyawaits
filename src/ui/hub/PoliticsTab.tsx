@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Bill, Person, WorldState } from '@/domain/schemas'
+import type { Bill, ElectionRecord, Person, WorldEntity, WorldState } from '@/domain/schemas'
 import { useGameStore } from '@/state/gameStore'
 import { leaning } from '@/simulation/sim/parties'
 import { countVotes, publicVote } from '@/simulation/sim/laws'
@@ -152,6 +152,8 @@ export function PoliticsTab({ state, entityId, setEntityId }: { state: WorldStat
           <div className="hub-pair"><span>Term limit</span><span>{pol.termLimitsAbolishedTurn != null ? `Abolished ${formatShortGameDate(pol.termLimitsAbolishedTurn)}` : pol.termLimit != null ? `${pol.termLimit} terms (${pol.termsServed} served)` : 'None'}</span></div>
         </section>
       </div>
+
+      {pol.lastElection && <ElectionCard r={pol.lastElection} e={e} />}
 
       {(n.bills?.length ?? 0) > 0 && (
         <section className="hub-card">
@@ -334,5 +336,30 @@ function Career({ p }: { p: Person }) {
       ))}
       {p.reputation.length > 0 && <li className="hub-muted">Known for: {p.reputation.join(', ')}</li>}
     </ul>
+  )
+}
+
+/** The last election, broken down by who voted for whom. */
+function ElectionCard({ r, e }: { r: ElectionRecord; e: WorldEntity }) {
+  const name = (pid: string) => e.parties.find((p) => p.id === pid)?.name ?? pid
+  const top = Object.entries(r.shares).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const ids = top.map(([pid]) => pid)
+  return (
+    <section className="hub-card hub-election">
+      <div className="hub-card-title">Election of {formatGameDate(r.turn)}{r.upset ? ' · an upset' : ''}</div>
+      <div className="hub-muted">Turnout {r.turnoutPct}%. {r.reasons.join('. ')}.</div>
+      <table className="hub-table">
+        <thead><tr><th>Party</th><th>Votes</th><th>Final poll</th><th>Change</th><th>Seats</th></tr></thead>
+        <tbody>{top.map(([pid, v]) => <tr key={pid}><td>{name(pid)}{pid === r.winnerId ? ' ★' : ''}</td><td>{v.toFixed(1)}%</td><td>{r.poll[pid] != null ? `${r.poll[pid].toFixed(1)}%` : '–'}</td><td>{r.swing[pid] != null ? `${r.swing[pid] >= 0 ? '+' : ''}${r.swing[pid].toFixed(1)}` : '–'}</td><td>{(r.seats[pid] ?? 0).toFixed(1)}%</td></tr>)}</tbody>
+      </table>
+      <div className="hub-subtitle">Who voted for whom</div>
+      <div className="hub-table-wrap">
+        <table className="hub-table">
+          <thead><tr><th>Voters</th>{ids.map((pid) => <th key={pid} title={name(pid)}>{name(pid).replace(/^.*\(([^)]+)\)$/, '$1').slice(0, 18)}</th>)}</tr></thead>
+          <tbody>{r.groups.map((g) => <tr key={g.id}><td>{g.label} <span className="hub-muted">({g.sharePct}%)</span></td>{ids.map((pid) => <td key={pid}>{(g.votes[pid] ?? 0).toFixed(0)}%</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      <div className="hub-muted hub-hint">Worked out from where each party stands (an estimate) and who lives in the country: the groups add up to the national result.</div>
+    </section>
   )
 }
