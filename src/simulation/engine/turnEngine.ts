@@ -32,6 +32,7 @@ import { advanceMinisters } from '../sim/ministers'
 import { advanceStrategy } from '../sim/strategy'
 import { advanceOrganizations } from '../sim/organizations'
 import { advanceConferences } from '../sim/conferences'
+import { advanceNewBlocs } from '../sim/newBlocs'
 import { advanceIntel } from '../sim/intel'
 import { advanceCrises } from '../sim/crises'
 import { advanceResearch } from '../sim/research'
@@ -144,6 +145,7 @@ export const STAGES: Stage[] = [
   { id: 'organizations', label: 'International organizations and conferences', cadence: 'month', run: (s, c) => {
     advanceOrganizations(s, c.turn, c.rng)
     advanceConferences(s, c.turn, c.rng)
+    advanceNewBlocs(s, c.turn, c.rng)
   } },
   { id: 'intelligence', label: 'Intelligence agencies and covert operations', cadence: 'month', run: (s, c) => advanceIntel(s, c.turn, c.rng) },
   { id: 'crises', label: 'International and domestic crises', cadence: 'month', run: (s, c) => advanceCrises(s, c.turn, c.rng) },

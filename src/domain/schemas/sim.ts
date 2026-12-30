@@ -673,6 +673,10 @@ export const IntlOrg = z.object({
   /** Treaty this organization corresponds to, if any (a defense pact). */
   treatyId: z.string().nullable(),
   active: z.boolean(),
+  /** A bloc formed against one power (sim/newBlocs.ts). */
+  against: z.string().optional(),
+  /** An economic community neighbours set up (sim/newBlocs.ts). */
+  community: z.boolean().optional(),
 })
 export type IntlOrg = z.infer<typeof IntlOrg>
 

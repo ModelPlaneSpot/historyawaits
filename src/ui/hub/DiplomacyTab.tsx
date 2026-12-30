@@ -102,7 +102,7 @@ export function DiplomacyTab({ state, entityId, setEntityId }: TabProps) {
         </table>
         {sel && (
           <div className="hub-org-detail">
-            <div className="hub-subtitle">{sel.name} · {sel.hq}{sel.foundedTurn != null ? ` · founded ${formatShortGameDate(sel.foundedTurn)} by ${name(sel.founderId ?? '')}` : ''}</div>
+            <div className="hub-subtitle">{sel.name} · {sel.hq}{sel.foundedTurn != null ? ` · founded ${formatShortGameDate(sel.foundedTurn)} by ${name(sel.founderId ?? '')}` : ''}${sel.against ? ` · formed against ${name(sel.against)}` : ''}</div>
             <div className="hub-pair"><span>Policies</span><span>{sel.policies.map((p) => ORG_POLICY_LABEL[p] ?? p).join(' · ')}</span></div>
             {sel.vetoIds.length > 0 && <div className="hub-pair"><span>Veto</span><span>{sel.vetoIds.map(name).join(', ')}</span></div>}
             {!sel.memberIds.includes(id) && <div className="hub-pair"><span>Dues if {e.name} joined</span><span>{fmtUsd(duesOf(state, sel, id))} a year</span></div>}
