@@ -159,6 +159,9 @@ interface GameStore {
   navyFleetId: string | null
   openNavy: (fleetId?: string | null) => void
   setMapLayer: (layer: MapLayer) => void
+  /** The organization the Alliances & unions map layer shows. */
+  mapOrgId: string
+  setMapOrgId: (id: string) => void
   cancelCameraTour: () => void
   standingsOpen: boolean
   igptOpen: boolean
@@ -325,6 +328,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ hubTab: 'navy', hubEntityId: f?.ownerId ?? null, navyFleetId: fleetId, eventFocusId: null, unOpen: false, chatOpen: false })
   },
   setMapLayer: (layer) => set({ mapLayer: layer }),
+  mapOrgId: 'NATO',
+  setMapOrgId: (id) => set({ mapOrgId: id }),
   cameraTourNonce: 0,
   cancelCameraTour: () => set({ cameraTour: null }),
   standingsOpen: false,

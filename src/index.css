@@ -4354,3 +4354,10 @@ h4.dispatch-headline {
 .geo-factors { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .geo-factors .num { display: inline-block; min-width: 34px; font-weight: 600; }
 .geo-rel .hub-tiles { margin-bottom: 10px; }
+
+/* The map pickers wrap on narrow screens (a second picker for the organization). */
+@media (max-width: 700px) {
+  .map-layer-picker { flex-wrap: wrap; right: 10px; }
+  .map-layer-picker #map-org { max-width: 60vw; }
+  .map-view .map-legend-layer { bottom: 112px; max-height: calc(100% - 124px); overflow-y: auto; }
+}

@@ -12,7 +12,7 @@ import { SERIES_COLORS } from '../hub/format'
  * an orange ramp by escalation. The ramp poles were checked for contrast
  * and colour-blind separation against the map's ocean (#0c1418).
  */
-export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'crises'
+export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'orgs' | 'crises'
 
 export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: string }[] = [
   { id: 'political', label: 'Political', low: '', high: '' },
@@ -37,6 +37,7 @@ export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: strin
   { id: 'softpower', label: 'Cultural influence', low: 'Little', high: 'Great' },
   { id: 'separatism', label: 'Support for independence movements', low: 'Low', high: 'High' },
   { id: 'alignment', label: 'Power blocs', low: '', high: '' },
+  { id: 'orgs', label: 'Alliances & unions', low: '', high: '' },
   { id: 'crises', label: 'Crises', low: 'Tension', high: 'Breaking point' },
 ]
 
@@ -73,7 +74,7 @@ export interface LayerData {
 const log = (v: number) => Math.log10(Math.max(1, v))
 
 /** The colour and readable value of every country for a layer. */
-export function computeLayer(state: WorldState, layer: MapLayer): LayerData | null {
+export function computeLayer(state: WorldState, layer: MapLayer, orgId = 'NATO'): LayerData | null {
   if (layer === 'political') return null
   const sim = state.sim
   const player = state.playerEntityId
@@ -92,12 +93,36 @@ export function computeLayer(state: WorldState, layer: MapLayer): LayerData | nu
   if (layer === 'alignment') {
     const poles = (sim?.order?.poles ?? []).map((p) => p.id)
     const groups = [...poles.map((p, i) => ({ label: blocName(state, p), color: SERIES_COLORS[BLOC_HUE[p] ?? [3, 4, 5, 2][i % 4]] })), { label: 'Non-aligned', color: '#59636e' }]
+    // China and Russia, while they stand together, are drawn as one camp:
+    // one hue, a shade for each of the two powers.
+    const op = (a: string, b: string) => state.entities[a]?.relations.find((r) => r.otherEntityId === b)?.opinion ?? 0
+    const camp = poles.includes('CHN') && poles.includes('RUS') && ((sim?.nations.RUS?.power?.ties.CHN ?? 0) >= 45 || (op('CHN', 'RUS') >= 25 && op('RUS', 'CHN') >= 25)) && op('CHN', 'RUS') >= 0 && op('RUS', 'CHN') >= 0 && !Object.values(state.wars).some((w) => w.active && [w.attackerIds, w.defenderIds].some((x) => x.includes('CHN')) && [w.attackerIds, w.defenderIds].some((x) => x.includes('RUS')) && w.attackerIds.includes('CHN') !== w.attackerIds.includes('RUS'))
+    if (camp) {
+      const base = groups[poles.indexOf('CHN')].color
+      groups[poles.indexOf('CHN')] = { label: 'China–Russia camp: leans to China', color: base }
+      groups[poles.indexOf('RUS')] = { label: 'China–Russia camp: leans to Russia', color: mix(base, '#0c1418', 0.45) }
+    }
     for (const e of ents) {
       const pw = sim?.nations[e.id]?.power
       const i = pw?.bloc ? poles.indexOf(pw.bloc) : -1
       const near = Object.entries(pw?.ties ?? {}).sort((a, b) => b[1] - a[1])[0]
       colors.set(e.id, pw ? groups[i < 0 ? poles.length : i].color : NO_DATA)
       values.set(e.id, !pw ? 'No data' : i >= 0 ? groups[i].label : `Non-aligned${near ? `, closest to ${state.entities[near[0]]?.name} (${Math.round(near[1])})` : ''}`)
+    }
+    // The legend lists the camp's two shades together.
+    const legend = camp ? [...groups.filter((g) => !g.label.endsWith('leans to Russia')).flatMap((g) => (g.label.endsWith('leans to China') ? [g, groups[poles.indexOf('RUS')]] : [g]))] : groups
+    return { colors, values, kind: 'seq', groups: legend }
+  }
+  if (layer === 'orgs') {
+    const org = sim?.orgs[orgId] ?? sim?.orgs.NATO
+    const member = SERIES_COLORS[0]
+    const groups = [{ label: org ? `Member of ${org.abbrev}` : 'Member', color: member }, { label: 'Your country, a member', color: '#efefef' }, { label: 'Not a member', color: '#3a4149' }]
+    const set = new Set(org?.active ? org.memberIds : [])
+    for (const e of ents) {
+      const isMember = set.has(e.id)
+      const chair = org?.chairId === e.id
+      colors.set(e.id, isMember ? (e.id === player ? '#efefef' : member) : '#3a4149')
+      values.set(e.id, !org ? 'No such organization' : isMember ? `Member of ${org.name}${chair ? ' (chair)' : ''}${org.founderId === e.id ? ', founder' : ''}` : `Not a member of ${org.name}`)
     }
     return { colors, values, kind: 'seq', groups }
   }

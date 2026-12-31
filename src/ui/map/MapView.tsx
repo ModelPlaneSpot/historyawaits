@@ -171,7 +171,10 @@ export function MapView({
   const [highlightRegionId, setHighlightRegionId] = useState<string | null>(null)
   const layer = useGameStore((s) => s.mapLayer)
   const setLayer = useGameStore((s) => s.setMapLayer)
-  const layerData = useMemo(() => computeLayer(worldState, layer), [worldState, layer])
+  const mapOrgId = useGameStore((s) => s.mapOrgId)
+  const setMapOrgId = useGameStore((s) => s.setMapOrgId)
+  const layerData = useMemo(() => computeLayer(worldState, layer, mapOrgId), [worldState, layer, mapOrgId])
+  const orgChoices = useMemo(() => Object.values(worldState.sim?.orgs ?? {}).filter((o) => o.active && o.memberIds.length > 1).sort((a, b) => (a.id === 'UN' ? 1 : 0) - (b.id === 'UN' ? 1 : 0) || b.memberIds.length - a.memberIds.length), [worldState.sim?.orgs])
 
   useEffect(() => {
     let cancelled = false
@@ -710,6 +713,7 @@ export function MapView({
         <select id="map-layer" value={layer} onChange={(e) => setLayer(e.target.value as typeof layer)}>
           {MAP_LAYERS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </select>
+        {layer === 'orgs' && <select id="map-org" aria-label="Organization" value={mapOrgId} onChange={(e) => setMapOrgId(e.target.value)}>{orgChoices.map((o) => <option key={o.id} value={o.id}>{o.abbrev === o.name ? o.name : `${o.abbrev} – ${o.name}`} ({o.memberIds.length})</option>)}</select>}
         <label className="map-fleets-toggle" title="Show the world's fleets at sea"><input type="checkbox" checked={showFleets} onChange={(e) => setShowFleets(e.target.checked)} /> Fleets</label>
         <OpsFilters state={worldState} />
       </div>
