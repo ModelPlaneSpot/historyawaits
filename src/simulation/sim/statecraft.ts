@@ -14,6 +14,7 @@ import { brokenPromise, offerToPlayer } from './talks'
 import { reactWorld } from './worldReaction'
 import { diplomaticFit, FIT_OF, landDispute, newGovernment, recordRelationWatch, type Fit } from './geopolitics'
 import { advanceDefenceIndustry, aiDefencePlants } from './defenceIndustry'
+import { advanceEnergyDeals } from './energyDeals'
 
 /**
  * The monthly round of statecraft: armies follow their budgets, memories
@@ -72,6 +73,7 @@ export function advanceStatecraft(state: WorldState, turn: number, rng: () => nu
   seekProtection(state, turn, rng)
   aiDefencePlants(state, alive, turn, rng)
   makeDeals(state, turn, rng)
+  advanceEnergyDeals(state, turn, rng)
   approachPlayer(state, turn, rng)
 }
 

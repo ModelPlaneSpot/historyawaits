@@ -471,7 +471,9 @@ function credit(state: WorldState, e: WorldEntity, n: NationSim, turn: number, r
   const b = n.bonuses
   const sinceDefault = f.defaultTurn == null ? Infinity : (turn - f.defaultTurn) / 121.75
   const scar = sinceDefault < 8 ? 35 * (1 - sinceDefault / 8) : 0
-  const target = clamp(ratingModel(e, n) + (b.ratingOffset ?? 0) + (b.programmeRating ?? 0) - scar, 3, 99)
+  // Contagion from a default nearby fades over about two years.
+  if (b.contagion) b.contagion = Math.abs(b.contagion) < 0.2 ? 0 : round(b.contagion * 0.92, 2)
+  const target = clamp(ratingModel(e, n) + (b.ratingOffset ?? 0) + (b.programmeRating ?? 0) - scar - (b.contagion ?? 0), 3, 99)
   const before = f.rating
   f.rating = round(drift(f.rating, target, 0.06), 1)
   f.bondYieldPct = yieldOf(f)
@@ -508,7 +510,42 @@ function credit(state: WorldState, e: WorldEntity, n: NationSim, turn: number, r
     pushNews(state, turn, `${e.name} Defaults on Its Debt`, `${e.name} has stopped paying its creditors. Under the restructuring, debt falls from ${Math.round(old)}% to ${Math.round(ec.debtToGdpPct)}% of GDP, but the country is shut out of bond markets, its banks are badly hit and lenders abroad are furious.`, [e.id], {
       category: 'economy', importance: 'major', historyCategory: 'economic_crisis', causes: [`Debt at ${Math.round(old)}% of GDP`, `Bond yields at ${f.bondYieldPct.toFixed(0)}%`], consequences: ['Deep recession', 'Years without affordable credit', 'Bank losses'],
     })
+    contagion(state, e, turn)
   }
+}
+
+/** A default spreads: banks abroad that lent to the country lose money,
+ *  investors pull out of countries that look alike (same region, high debt),
+ *  and its trading partners lose a market. The harder hit, the more of it. */
+export function contagion(state: WorldState, e: WorldEntity, turn: number): string[] {
+  const sim = state.sim!
+  const t = sim.nations[e.id]?.trade
+  const partners = new Set([...(t?.exportPartners ?? []), ...(t?.importPartners ?? [])].slice(0, 10))
+  const region = (x: WorldEntity) => (x as { subregion?: string }).subregion
+  const size = Math.min(1.5, Math.log10(Math.max(1e9, e.economy.gdpUsd) / 1e9) / 2)
+  const hit: { id: string; v: number }[] = []
+  for (const x of Object.values(state.entities)) {
+    if (x.id === e.id || !isAlive(x) || x.kind !== 'country') continue
+    const n = sim.nations[x.id]
+    if (!n?.finance) continue
+    let v = 0
+    if (partners.has(x.id)) v += 1
+    if (region(x) && region(x) === region(e)) v += 0.8
+    if (v === 0) continue
+    // The weaker its own finances, the more investors fear the same.
+    v *= size * (0.6 + Math.max(0, x.economy.debtToGdpPct - 60) / 80 + Math.max(0, 50 - n.finance.rating) / 60)
+    if (v < 0.15) continue
+    n.bonuses.contagion = round(Math.min(15, (n.bonuses.contagion ?? 0) + v * 4), 2)
+    n.finance.bankCapitalPct = round(n.finance.bankCapitalPct - Math.min(2, v * 0.5), 2)
+    x.economy.growthRatePct = round(x.economy.growthRatePct - Math.min(1.5, v * 0.35), 2)
+    hit.push({ id: x.id, v })
+  }
+  hit.sort((a, b) => b.v - a.v)
+  if (hit.length) {
+    const names = hit.slice(0, 5).map((h) => state.entities[h.id].name)
+    pushNews(state, turn, `Markets Fall After ${e.name}'s Default`, `Investors are pulling money out of ${names.join(', ')}${hit.length > 5 ? ` and ${hit.length - 5} other countries` : ''}: their banks lent to ${e.name}, trade with it, or look too much like it. Bond yields there are rising.`, [e.id, ...hit.slice(0, 5).map((h) => h.id)], { category: 'economy', importance: hit.length > 4 ? 'major' : 'medium', historyCategory: 'economic_crisis', causes: [`${e.name} stopped paying its creditors`], consequences: hit.slice(0, 5).map((h) => `${state.entities[h.id].name}: dearer credit, slower growth`) })
+  }
+  return hit.map((h) => h.id)
 }
 
 function ratingReasons(e: WorldEntity, n: NationSim, down: boolean): string[] {

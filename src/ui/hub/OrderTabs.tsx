@@ -8,6 +8,8 @@ import {
 } from '@/simulation/sim/order'
 import { portfolioTitle } from '@/simulation/sim/people'
 import { PLANTS, plantsOf } from '@/simulation/sim/defenceIndustry'
+import { activeEnergyDeals, ENERGY_DEAL_GOODS, supplyRefusal } from '@/simulation/sim/energyDeals'
+import { GOOD_INDEX } from '@/simulation/sim/goods'
 import { PROJECTS } from '@/simulation/modules/projects'
 import { CONFIDENCE_LABEL } from '@/simulation/sim/intel'
 import { CountryChip, CountryPicker } from './common'
@@ -205,6 +207,7 @@ export function SupplyTab({ state, entityId, setEntityId }: TabProps) {
         })}</tbody></table></div>
       </Card>
       <div className="hub-row"><CountryPicker state={state} value={id} onChange={setEntityId} includeDead={false} /></div>
+      <EnergyCard state={state} id={id} own={own} order={order} />
       <Card title="Supply from abroad" id="chains" note="What would be missing if imports stopped, and who could stop them.">
         <div className="hub-table-wrap"><table className="hub-table"><thead><tr><th>Goods</th><th className="num">Imported</th><th className="num">Missing now</th><th>Risk</th><th>Main suppliers</th><th /></tr></thead><tbody>{supplyRisks(state, id).map((c) => <tr key={c.id}><td>{c.name}</td><td className="num">{c.dependence}%</td><td className="num">{c.short}%</td><td>{c.word}</td><td className="hub-muted">{c.suppliers.slice(0, 3).map((s) => `${nameOf(state, s.id)} ${s.share}%${s.cut ? ' (cut off)' : s.doubt ? ' (uncertain)' : ''}`).join(', ') || 'none needed'}</td><td>{own && c.dependence > 5 && <button className="hub-btn" onClick={() => order(`secure our supply of ${CHAIN_WORD[c.id] ?? c.id}`)}>Secure · {fmtUsd(e.economy.gdpUsd * 0.003)}</button>}</td></tr>)}</tbody></table></div>
       </Card>
@@ -354,6 +357,27 @@ export function CoalitionCard({ state }: { state: WorldState }) {
   return (
     <Card title="Form a government" id="coalition" note={`${nm(t.leadId)} won the election without a majority. Choose partners by ${formatGameDate(t.dueTurn)}, or the first option takes office.`}>
       {t.options.map((o) => <div key={o.id} className="wo-option"><div><strong>{o.partners.length ? [t.leadId, ...o.partners].map(nm).join(' + ') : `${nm(t.leadId)} alone (minority)`}</strong> · {o.seats}% of the seats</div><ul className="wo-parts">{o.demands.map((d) => <li key={d.partyId}>{nm(d.partyId)} wants the post of {portfolioTitle(e.id, d.ministry)} and {POLICY[d.policy].name}: {POLICY[d.policy].does}</li>)}{!o.partners.length && <li>No concessions, but every law needs votes from other parties, and stability falls</li>}</ul><button className="hub-btn" onClick={() => order(o.id === 'M' ? 'form a minority government' : `form coalition ${o.id}`)}>Choose</button></div>)}
+    </Card>
+  )
+}
+
+/** Long-term oil and gas agreements (sim/energyDeals.ts). */
+function EnergyCard({ state, id, own, order }: { state: WorldState; id: string; own: boolean; order: Order }) {
+  const deals = activeEnergyDeals(state, id)
+  const t = state.sim?.nations[id]?.trade
+  const offers = own && t ? ENERGY_DEAL_GOODS.flatMap((g) => {
+    const gi = GOOD_INDEX[g]
+    if (t.cons[gi] - t.prod[gi] < 0.2) return []
+    return Object.values(state.entities)
+      .filter((x) => x.id !== id && !supplyRefusal(state, x.id, id, g))
+      .sort((a, b) => { const sa = state.sim!.nations[a.id]?.trade; const sb = state.sim!.nations[b.id]?.trade; return (sb ? sb.prod[gi] - sb.cons[gi] : 0) - (sa ? sa.prod[gi] - sa.cons[gi] : 0) })
+      .slice(0, 3).map((x) => ({ g, id: x.id }))
+  }) : []
+  return (
+    <Card title="Energy supply agreements" id="energy-deals" note="Ten-year oil and gas contracts: the promised share arrives whatever world prices do. War, sanctions or a collapse in relations stop it at once.">
+      {deals.length === 0 && <span className="hub-muted">None in force.</span>}
+      {deals.map((d) => pair(`${d.good === 'gas' ? 'Gas' : 'Oil'}: ${nameOf(state, d.supplierId)} → ${nameOf(state, d.buyerId)}`, `${Math.round(d.share * 100)}% of imports · until ${formatShortGameDate(d.untilTurn)}`))}
+      {offers.length > 0 && <><div className="hub-subtitle">Suppliers that would sign</div><div className="hub-row hub-actions">{offers.map((o) => <button key={o.g + o.id} className="hub-btn" onClick={() => order(`sign a ${o.g} supply agreement with ${nameOf(state, o.id)}`)}>{o.g === 'gas' ? 'Gas' : 'Oil'} from {nameOf(state, o.id)}</button>)}</div></>}
     </Card>
   )
 }

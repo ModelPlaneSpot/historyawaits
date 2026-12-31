@@ -7,6 +7,8 @@ import { clamp } from './ids'
 import { pushNews } from '../modules/news'
 import { adjustOpinion } from '../modules/diplomacy'
 import { composeBonuses } from './budget'
+import { securedSupply } from './energyDeals'
+const ENERGY_DEAL_INDEX = new Set([GOOD_INDEX.oil, GOOD_INDEX.gas])
 
 /**
  * Global commodity markets and international trade (spec part 9).
@@ -417,11 +419,15 @@ function computeTrade(state: WorldState, apply: boolean, prevPrices?: Record<str
         else if (tariffsOn[ex.id]) blocked += ex.net * Math.min(1, tariffsOn[ex.id] / 100) * 0.6
       }
       const access = 1 - blocked / totalExp
-      // Half of what is blocked can still be bought through third countries.
-      const got = im.need * fill * (access + 0.5 * (1 - access))
+      // Volume under a supply agreement (energyDeals.ts) is delivered whatever
+      // the price; the market rations the rest. Half of what is blocked can
+      // still be bought through third countries.
+      const secured = ENERGY_DEAL_INDEX.has(gi) ? securedSupply(state, im.id, gi, im.need, (sid) => tradeBlocked(state, sid, im.id, warPairs)) : 0
+      const rest = im.need - secured
+      const got = secured + rest * fill * (access + 0.5 * (1 - access))
       const t = sim.nations[im.id].trade
       t.imports[gi] += got
-      t.shortage[gi] += Math.max(0, im.need * fill - got)
+      t.shortage[gi] += Math.max(0, rest * fill - (got - secured))
       // Attribute purchases to the exporters that will sell: in proportion
       // to what each has to sell, more to established partners (Factbook
       // top-5 suppliers, the nearer the top the more) and less to those

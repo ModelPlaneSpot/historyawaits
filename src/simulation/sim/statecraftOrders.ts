@@ -11,6 +11,7 @@ import { opinionOf } from './negotiation'
 import { changeConduct, endTreaty, remember, TREATY_NAME, treatiesBetween } from './relations'
 import { nuclearYears } from './statecraft'
 import { peaceTermsIn, talk, talkWith, threaten } from './talks'
+import { signEnergyDeal, supplyRefusal, type EnergyGood } from './energyDeals'
 
 /** Orders of foreign policy and territory, given in plain language. */
 const nm = (w: WorldState, id: string | null) => (id ? (w.entities[id]?.name ?? id) : 'another country')
@@ -297,6 +298,24 @@ registerOrders(
       let warned = 0
       for (const r of T.relations) if (r.opinion < -40 && r.otherEntityId !== id && d.entities[r.otherEntityId]?.territoryRegionIds.length) { d.entities[r.otherEntityId].military.mobilizationLevel = clamp(d.entities[r.otherEntityId].military.mobilizationLevel + 4, 0, 100); warned++ }
       return withArticles(`${T.name} ${friendly ? 'is uneasy about being spoken for' : 'rejects the claim and raises its defence spending'}${warned ? `; its ${warned === 1 ? 'rival has' : `${warned} rivals have`} been warned off` : ''}. Other governments are drawing their conclusions about our intentions.`)
+    },
+  },
+  {
+    kind: 'energy_deal', category: 'economy', importance: 'major', prompt: 'energy_deal|oil or energy_deal|gas (target = the supplying country): a ten-year supply agreement',
+    parse: (t, h) => {
+      if (!/\b(?:oil|gas|lng|petroleum|crude)\b/i.test(t) || !/\b(?:supply|deal|agreement|contract|deliver\w*)\b/i.test(t)) return null
+      const id = other(t, h)
+      return id ? { target: id, detail: /\b(?:gas|lng)\b/i.test(t) ? 'gas' : 'oil' } : null
+    },
+    label: (p, w) => `Sign a ten-year ${p.detail} supply agreement with ${nm(w, p.target)}`,
+    headline: (p, w, A) => `${A} Signs a ${p.detail === 'gas' ? 'Gas' : 'Oil'} Deal with ${nm(w, p.target)}`,
+    apply: (d, id, p, turn) => {
+      const g = (p.detail === 'gas' ? 'gas' : 'oil') as EnergyGood
+      if (!p.target || !d.entities[p.target]) refuse('From which country?')
+      const no = supplyRefusal(d, p.target!, id, g)
+      if (no) refuse(no)
+      const deal = signEnergyDeal(d, p.target!, id, g, turn)
+      return withArticles(`${nm(d, p.target)} will deliver ${Math.round(deal.share * 100)}% of the ${g} we import for ten years, whatever world prices do. If relations with them collapse, or war or sanctions come between us, the deliveries stop.`)
     },
   },
 )
