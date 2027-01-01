@@ -4361,3 +4361,17 @@ h4.dispatch-headline {
   .map-layer-picker #map-org { max-width: 60vw; }
   .map-view .map-legend-layer { bottom: 112px; max-height: calc(100% - 124px); overflow-y: auto; }
 }
+
+/* Economic dashboard (hub/EconDashTab.tsx) */
+.econ-bar-row { display: grid; grid-template-columns: 11rem 1fr 4.5rem; gap: 8px; align-items: center; font-size: 12px; margin: 3px 0; }
+.econ-bar-row.econ-bar-wide { grid-template-columns: 11rem 1fr 5rem 9rem; }
+.econ-bar-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+.econ-project { margin-bottom: 10px; }
+.econ-table { overflow-x: auto; }
+.econ-mega-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+.econ-mega { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.econ-mega .hub-btn { align-self: flex-start; margin-top: 4px; }
+@media (max-width: 700px) {
+  .econ-bar-row, .econ-bar-row.econ-bar-wide { grid-template-columns: 7.5rem 1fr 4.5rem; }
+  .econ-bar-row.econ-bar-wide .hub-muted { display: none; }
+}

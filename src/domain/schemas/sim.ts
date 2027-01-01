@@ -238,6 +238,22 @@ export const ElectionRecord = z.object({
 export type ElectionRecord = z.infer<typeof ElectionRecord>
 
 /** A long-term oil or gas supply agreement (sim/energyDeals.ts). */
+/** Money from abroad behind a country's development (sim/development.ts). */
+export const Venture = z.object({
+  id: z.string(),
+  /** foreign_factory: a foreign company builds plants; joint_venture: a
+   *  foreign government shares a megaproject; development_loan: it lends
+   *  most of the cost. */
+  kind: z.enum(['foreign_factory', 'joint_venture', 'development_loan']),
+  investorId: z.string(),
+  hostId: z.string(),
+  title: z.string(),
+  usd: z.number(),
+  turn: z.number().int(),
+  projectId: z.string().nullable(),
+})
+export type Venture = z.infer<typeof Venture>
+
 export const EnergyDeal = z.object({
   id: z.string(),
   supplierId: z.string(),
@@ -874,6 +890,7 @@ export const SimState = z.object({
   /** Monthly: what each government thinks of the player (sim/geopolitics.ts), newest last. */
   /** Sales of the defence plants abroad (sim/defenceIndustry.ts). */
   energyDeals: z.array(EnergyDeal).optional(),
+  ventures: z.array(Venture).optional(),
   armsSales: z.array(z.object({ turn: z.number().int(), sellerId: z.string(), buyerId: z.string(), unit: z.string(), quantity: z.number(), usd: z.number() })).optional(),
   relWatch: z.array(z.object({ turn: z.number().int(), op: z.record(z.string(), z.number()) })).optional(),
   /** Turn of the last month-end processing. */

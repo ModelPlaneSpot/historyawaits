@@ -15,6 +15,7 @@ import { reactWorld } from './worldReaction'
 import { diplomaticFit, FIT_OF, landDispute, newGovernment, recordRelationWatch, type Fit } from './geopolitics'
 import { advanceDefenceIndustry, aiDefencePlants } from './defenceIndustry'
 import { advanceEnergyDeals } from './energyDeals'
+import { advanceDevelopment } from './development'
 
 /**
  * The monthly round of statecraft: armies follow their budgets, memories
@@ -74,6 +75,7 @@ export function advanceStatecraft(state: WorldState, turn: number, rng: () => nu
   aiDefencePlants(state, alive, turn, rng)
   makeDeals(state, turn, rng)
   advanceEnergyDeals(state, turn, rng)
+  advanceDevelopment(state, turn, rng, new Set(fighting.keys()))
   approachPlayer(state, turn, rng)
 }
 

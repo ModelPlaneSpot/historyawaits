@@ -26,6 +26,7 @@ export const EmergencyStatus = z.object({
 export type EmergencyStatus = z.infer<typeof EmergencyStatus>
 
 export const ProjectType = z.enum([
+  'artificial_island', 'new_city', 'industrial_corridor', 'metro',
   'factory', 'railway', 'highway', 'port', 'airport', 'power_plant', 'infrastructure',
   'hospital', 'school', 'university',
   'military_base', 'air_base', 'naval_base', 'aircraft_carrier', 'submarine', 'destroyer',
@@ -46,6 +47,14 @@ export const Project = z.object({
   completeTurn: z.number().int().min(0),
   status: z.enum(['in_progress', 'completed', 'cancelled']),
   note: z.string().nullable(),
+  /** Months lost so far, and the latest reason (sim/development.ts). */
+  delayMonths: z.number().optional(),
+  delayReason: z.string().optional(),
+  /** Extra paid for dearer materials, USD. */
+  overrunUsd: z.number().optional(),
+  /** A foreign partner paying part of it (joint venture or loan). */
+  partnerId: z.string().optional(),
+  partnerUsd: z.number().optional(),
 })
 export type Project = z.infer<typeof Project>
 

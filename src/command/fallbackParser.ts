@@ -238,6 +238,10 @@ function resolveNumberPhrase(phrase: string, current?: number): number | null {
 
 /** What a construction phrase builds (see simulation/modules/projects.ts). */
 const PROJECT_NOUNS: [RegExp, ProjectType][] = [
+  [/artificial\s+islands?|reclaimed\s+islands?|man[- ]made\s+islands?/i, 'artificial_island'],
+  [/new\s+(?:capital\s+)?cit(?:y|ies)|planned\s+cit(?:y|ies)|smart\s+cit(?:y|ies)/i, 'new_city'],
+  [/(?:industrial|economic|manufacturing)\s+corridors?/i, 'industrial_corridor'],
+  [/metros?\b|subways?|underground\s+(?:rail(?:way)?s?|lines?|network|transport)|metro\s+lines?/i, 'metro'],
   [/(?:ammunition|munitions?|shell|artillery\s+shell|missile)\s+(?:plants?|factor(?:y|ies)|works)/i, 'ammunition_plant'],
   [/(?:tank|armou?r(?:ed\s+vehicle)?|armou?r)\s+(?:plants?|factor(?:y|ies)|works)/i, 'armour_factory'],
   [/(?:aircraft|fighter(?:\s+jet)?|aerospace|jet|plane)\s+(?:plants?|factor(?:y|ies)|works)/i, 'aircraft_factory'],
@@ -277,7 +281,7 @@ function projectTypeIn(text: string): ProjectType | null {
 }
 
 /** Default size when an order names no quantity ("expand the railway network"). */
-const DEFAULT_SIZE: Partial<Record<ProjectType, number>> = { railway: 500, highway: 500, high_speed_rail: 300, infrastructure: 10, school: 20, solar_farm: 10, wind_farm: 10 }
+const DEFAULT_SIZE: Partial<Record<ProjectType, number>> = { metro: 30, railway: 500, highway: 500, high_speed_rail: 300, infrastructure: 10, school: 20, solar_farm: 10, wind_farm: 10 }
 
 /** "10 new factories" / "500 km of high-speed rail" / "a naval base" / "the national railway network". */
 function parseConstruction(text: string): { type: ProjectType; quantity: number; assumed: boolean } | null {

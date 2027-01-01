@@ -142,6 +142,10 @@ export function applyProjectToInfra(i: NationInfra, type: string, q: number): vo
     case 'data_center': i.telecom = clamp(i.telecom + 0.4 * q, 0, 100); break
     case 'launch_site': i.launchSites += q; break
     case 'dam': i.hydroGw = round(i.hydroGw + 0.8 * q, 1); break
+    case 'metro': i.railKm += q; break
+    case 'industrial_corridor': i.industrialZones += 4 * q; i.highwayKm += 300 * q; i.roadKm += 300 * q; i.railKm += 300 * q; i.logisticsHubs += q; break
+    case 'new_city': i.roadKm += 1500 * q; i.hospitals += 6 * q; i.universities += q; i.telecom = clamp(i.telecom + 0.3 * q, 0, 100); break
+    case 'artificial_island': i.commercialPorts += q; i.roadKm += 200 * q; break
     default: break
   }
 }

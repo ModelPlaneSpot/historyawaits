@@ -43,12 +43,23 @@ export interface ProjectDef {
   requiresTech?: string
   /** What it adds, for the order confirmation. */
   adds?: string
+  /** Upkeep a year once built, as a share of the cost (default by category). */
+  upkeepPct?: number
+  /** Carbon dioxide a year once in use, million tonnes per unit (power
+   *  plants are counted through the fuel they burn instead). */
+  co2Mt?: number
+  /** What building it does to the land or sea, if anything notable. */
+  nature?: string
 }
 
 const B = 1e9
 const M = 1e6
 
 export const PROJECTS: Record<ProjectType, ProjectDef> = {
+  artificial_island: { type: 'artificial_island', name: 'artificial island', plural: 'artificial islands', unit: 'item', category: 'infrastructure', costUsd: 15 * B, buildMonths: 72, gdpUsd: 1.6 * B, jobs: 20000, maxPerOrder: 3, coastal: true, minGdpUsd: 150 * B, upkeepPct: 1, co2Mt: 0.3, nature: 'reclaimed seabed buries reefs and fishing grounds', adds: 'new land for homes, offices, resorts and ports' },
+  new_city: { type: 'new_city', name: 'new city', plural: 'new cities', unit: 'item', category: 'social', costUsd: 25 * B, buildMonths: 84, gdpUsd: 2.8 * B, jobs: 100000, approval: 1.5, unrest: -1, maxPerOrder: 3, minGdpUsd: 200 * B, upkeepPct: 1.2, co2Mt: 1.2, nature: 'farmland and open country are built over', adds: 'the first phase: homes and offices for about 300,000 people' },
+  industrial_corridor: { type: 'industrial_corridor', name: 'industrial corridor', plural: 'industrial corridors', unit: 'item', category: 'industry', costUsd: 8 * B, buildMonths: 48, gdpUsd: 1.3 * B, jobs: 30000, maxPerOrder: 5, upkeepPct: 2, co2Mt: 1.5, nature: 'a belt of factories, roads and rail along a trade route', adds: 'factory land, roads, rail and power along a trade route' },
+  metro: { type: 'metro', name: 'km of metro line', plural: 'km of metro line', unit: 'km', category: 'infrastructure', costUsd: 250 * M, buildMonths: 60, gdpUsd: 24 * M, jobs: 40, approval: 0.02, maxPerOrder: 400, upkeepPct: 2.5, co2Mt: -0.004, adds: 'underground lines that take cars off city roads' },
   factory: { type: 'factory', name: 'factory', plural: 'factories', unit: 'item', category: 'industry', costUsd: 400 * M, buildMonths: 18, gdpUsd: 160 * M, jobs: 1500, maxPerOrder: 500 },
   railway: { type: 'railway', name: 'km of railway', plural: 'km of railway', unit: 'km', category: 'infrastructure', costUsd: 20 * M, buildMonths: 36, gdpUsd: 2 * M, jobs: 4, maxPerOrder: 10000 },
   highway: { type: 'highway', name: 'km of highway', plural: 'km of highway', unit: 'km', category: 'infrastructure', costUsd: 10 * M, buildMonths: 24, gdpUsd: 1 * M, jobs: 2, maxPerOrder: 20000 },
@@ -133,6 +144,24 @@ export function applyStartProject(entity: WorldEntity, type: ProjectType, quanti
 }
 
 /** Effects of a finished project. Exported so reports can preview them. */
+/** Workers, materials and running costs of an order (sim/development.ts
+ *  delays it when the workers or materials are short). */
+export function projectNeeds(def: ProjectDef, quantity: number) {
+  const cost = def.costUsd * quantity
+  const years = Math.max(0.5, def.buildMonths / 12)
+  const upkeep = def.upkeepPct ?? { industry: 3, infrastructure: 1.8, social: 3.5, military: 5 }[def.category]
+  return {
+    /** Builders on site at once. */
+    workers: Math.round(cost / years / 160000),
+    /** Tonnes of steel over the whole job (a tenth of the cost, at about $800 a tonne). */
+    steelT: Math.round((cost * (def.category === 'military' ? 0.05 : 0.1)) / 800),
+    copperT: Math.round((cost * (def.type.includes('plant') || def.type.includes('farm') || def.type === 'dam' ? 0.03 : 0.008)) / 9000),
+    upkeepUsd: (cost * upkeep) / 100,
+    co2Mt: (def.co2Mt ?? 0) * quantity,
+    nature: def.nature ?? null,
+  }
+}
+
 export function completionEffects(def: ProjectDef, quantity: number) {
   return {
     gdpUsd: def.gdpUsd * quantity,
@@ -168,6 +197,7 @@ function completeProject(state: WorldState, entity: WorldEntity, project: Projec
   project.status = 'completed'
   const n = state.sim?.nations[entity.id]
   if (n) applyProjectToInfra(n.infra, project.type, project.quantity)
+  if (n?.climate && def.co2Mt) n.climate.co20 = Math.max(0.1, Math.round((n.climate.co20 + def.co2Mt * project.quantity) * 100) / 100)
   const built = (entity.built ??= {})
   built[project.type] = (built[project.type] ?? 0) + project.quantity
 
@@ -180,7 +210,8 @@ function completeProject(state: WorldState, entity: WorldEntity, project: Projec
       fx.jobs > 0 && `${fx.jobs.toLocaleString()} permanent jobs`,
       fx.ships > 0 && `${fx.ships} new ${fx.ships === 1 ? 'vessel' : 'vessels'} for the navy`,
     ].filter(Boolean)
-    pushNews(state, turn, `${entity.name} Completes ${what[0].toUpperCase()}${what.slice(1)}`, `Construction of ${what} ordered by the government of ${entity.name} has been completed${effects.length ? `, ${effects.join(', ')}` : ''}.`, [entity.id], {
+    const partner = project.partnerId ? state.entities[project.partnerId]?.name : null
+    pushNews(state, turn, `${entity.name} Completes ${what[0].toUpperCase()}${what.slice(1)}`, `Construction of ${what} ${project.note?.startsWith('owned by') ? project.note : `ordered by the government of ${entity.name}`} has been completed${project.delayMonths ? `, ${Math.round(project.delayMonths)} months late` : ''}${effects.length ? `, ${effects.join(', ')}` : ''}.${partner && !project.note?.startsWith('owned by') ? ` ${partner} paid part of the cost.` : ''}`, [entity.id], {
       category: def.category === 'military' ? 'military' : 'economy',
       importance: project.costUsd >= 20 * B ? 'major' : 'minor',
     })

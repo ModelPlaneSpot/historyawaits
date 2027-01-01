@@ -25,6 +25,7 @@ import { CalendarTab, ForcesTab, OrderTab, SupplyTab, UnTab } from './OrderTabs'
 import { NavyTab } from './NavyTab'
 import { OperationsTab } from './OperationsTab'
 import { InvestTrackerTab } from './InvestTracker'
+import { EconDashTab } from './EconDashTab'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
 import { GeoTab } from './GeoTab'
 
@@ -93,6 +94,7 @@ export function WorldHub() {
           {tab === 'forces' && <ForcesTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'operations' && <OperationsTab state={state} />}
           {tab === 'navy' && <NavyTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'econdash' && <EconDashTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'fdi' && <InvestTrackerTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'supply' && <SupplyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'un' && <UnTab state={state} entityId={entityId} setEntityId={setEntity} />}

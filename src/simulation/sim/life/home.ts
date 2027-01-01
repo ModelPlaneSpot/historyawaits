@@ -1,7 +1,8 @@
-import type { Portfolio, ProjectType, WorldEntity, WorldState } from '@/domain/schemas'
+import type { Portfolio, WorldEntity, WorldState } from '@/domain/schemas'
 import { doctrineFor } from '@/igpt/doctrines'
 import { adjustOpinion } from '../../modules/diplomacy'
-import { applyStartProject, projectLabel, projectProblem, PROJECTS } from '../../modules/projects'
+import { projectLabel, PROJECTS } from '../../modules/projects'
+import { chooseWork, siteFor, startWork } from '../development'
 import { formatDate, turnToDate } from '../../gameDate'
 import { usdText } from '../civicOrders'
 import { ratingLabel } from '../finance'
@@ -97,25 +98,26 @@ export function advanceMourning(r: Round): void {
 }
 
 // ------------------------------------------------------------ public works
-const WORKS: ProjectType[] = ['airport', 'highway', 'port', 'railway', 'high_speed_rail']
-/** Governments with money to spare announce -- and really build -- works. */
+/** Governments with money to spare announce -- and really build -- the
+ *  works their economy needs most (sim/development.ts chooses). */
 export function advanceWorks(r: Round): void {
-  let left = 2
-  for (let i = 0; i < 12 && left > 0; i++) {
+  let left = 3
+  for (let i = 0; i < 16 && left > 0; i++) {
     const e = r.alive[Math.floor(r.rng() * r.alive.length)]
     const budget = Math.min(e.economy.treasuryUsd * 0.15, e.economy.gdpUsd * 0.004)
     if (e.isPlayerControlled || r.atWar.has(e.id) || budget < 1e8 || lifeOf(r.state).works.some((w) => w.countryId === e.id && r.turn - w.turn < 240)) continue
-    const type = WORKS[Math.floor(r.rng() * WORKS.length)]
-    const def = PROJECTS[type]
-    const qty = Math.min(def.maxPerOrder, def.unit === 'km' ? Math.floor(Math.min(budget, 2.5e10) / def.costUsd / 10) * 10 : Math.min(2, Math.floor(budget / def.costUsd)))
-    if (qty < 1 || (type === 'high_speed_rail' && e.economy.gdpPerCapitaUsd < 9000) || projectProblem(e, def, qty)) continue
+    const choice = chooseWork(r.state, e, r.rng)
+    if (!choice) continue
+    const def = PROJECTS[choice.type]
+    const qty = choice.qty
     left -= 1
-    const region = r.state.regions[e.territoryRegionIds[Math.floor(r.rng() * e.territoryRegionIds.length)]]
-    const p = applyStartProject(e, type, qty, r.turn, region ? `in ${region.name}` : null)
+    const site = siteFor(r.state, e, choice.type, r.rng)
+    const region = site ? r.state.regions[site] : null
+    const p = startWork(r.state, e, choice, r.turn, region ? `in ${region.name}` : null)
     const title = `${projectLabel(def, qty)}${region ? ` in ${region.name}` : ''}`
     keep(lifeOf(r.state).works, { countryId: e.id, turn: r.turn, completeTurn: p.completeTurn, title, costUsd: p.costUsd })
     nudgeMood(r.state, e.id, 0.3)
-    if (p.costUsd > 5e9 || e.economy.gdpUsd > 2e12) report(r, `${e.name} Announces ${title}`, `The government will spend ${usdText(p.costUsd)}. The work should be finished in ${turnToDate(p.completeTurn).getUTCFullYear()}.`, [e.id], { category: 'economy', importance: 'minor', historyCategory: 'infrastructure' })
+    if (p.costUsd > 5e9 || e.economy.gdpUsd > 2e12) report(r, `${e.name} Announces ${title}`, `The government will spend ${usdText(p.costUsd)}${choice.partnerId ? `, ${usdText(choice.partnerUsd ?? 0)} of it from ${r.state.entities[choice.partnerId]?.name}` : ''}, because of ${choice.why}. The work should be finished in ${turnToDate(p.completeTurn).getUTCFullYear()}.`, [e.id], { category: 'economy', importance: 'minor', historyCategory: 'infrastructure' })
   }
 }
 

@@ -18,6 +18,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'infrastructure', label: 'Infrastructure', hint: 'Transport, power, construction and what they do for growth' },
   ] },
   { title: 'Economy', tabs: [
+    { id: 'econdash', label: 'Economic Dashboard', hint: 'The whole economy on one page: accounts, charts, budget, industries, resources, megaprojects and foreign investment' },
     { id: 'economy', label: 'Economy & Finance', hint: 'Budget, central bank, debt, currency, banks and national accounts' },
     { id: 'money', label: 'Economy Watch', hint: 'Debt clock, foreign investors, risk of bankruptcy, forecasts, industry and currencies' },
     { id: 'work', label: 'Work & Industry', hint: 'Wages, strikes, industrial clusters, zones and lobbying' },
