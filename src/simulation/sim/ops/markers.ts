@@ -7,9 +7,12 @@ import { fleetPower, positionOf } from '../navy/fleets'
 import { SEA } from '../navy/seas'
 import { activeOps, daysTo, findOp, running } from './core'
 import { CARRIER_FLEETS } from './data'
-import { capitalPoint, capitalRegion, km, next, placeOf, pointOf, type Move } from './geo'
+import { along, capitalPoint, capitalRegion, km, next, placeOf, pointOf, type Move } from './geo'
 import { GROUP_LABEL, groupOf, KIND, opTitle, whereText } from './kinds'
 import { upkeepOf } from './month'
+import { CONFIDENCE_LABEL, estimate } from '../intel'
+import { isStaff, menOf } from '../mil/field'
+import { branchName, findFormation, holdingOf, KIND_NAME, kitText, readyOf } from '../mil/formations'
 
 /**
  * What the map shows. Everything here is read from the state of the world
@@ -28,6 +31,7 @@ export const MARKER = {
   reinforcement: ['Reinforcements', 'ground', 'Fresh troops on their way to the front, or holding it'],
   staging: ['Staging area', 'ground', 'Troops gathered and ready to move'],
   encircled: ['Encircled forces', 'ground', 'A region cut off from all friendly ground'],
+  division: ['Division', 'ground', 'A brigade, division or corps, where it stands or on the march'],
   retreat: ['Retreating force', 'ground', 'Troops falling back from a region just lost'],
   occupation: ['Occupation forces', 'ground', 'Troops holding land that belongs to another country'],
   border: ['Border deployment', 'ground', 'Troops moved up to a border'],
@@ -47,6 +51,7 @@ export const MARKER = {
   no_fly: ['No-fly zone', 'air', 'Airspace closed to an enemy or to all foreign military aircraft'],
   violation: ['Airspace violation', 'air', 'Foreign military aircraft crossed a border'],
   clash: ['Border clash', 'ground', 'An exchange of fire or an incident between soldiers'],
+  air_wing: ['Air formation', 'air', 'A wing of fighters, bombers, transport or other aircraft'],
   damaged_airfield: ['Damaged airfield', 'air', 'An airport in a region bombed in the last weeks'],
   fleet: ['Fleet', 'naval', 'Warships; the bow points where they sail'],
   carrier: ['Carrier group', 'naval', 'A fleet that sails with an aircraft carrier'],
@@ -63,6 +68,7 @@ export const MARKER = {
   monitoring: ['Ceasefire monitoring', 'international', 'A mission watching a ceasefire line'],
   withdrawal_watch: ['Withdrawal monitoring', 'international', 'Witnesses to the departure of foreign troops'],
   dmz: ['Demilitarized zone', 'international', 'Land without troops or fortifications'],
+  allied_force: ['Allied formation', 'international', 'Troops or aircraft of a country allied with yours'],
   advisory: ['Military advisers', 'international', 'Advisers to a foreign army; they do not fight'],
   training: ['Training mission', 'international', 'Instructors for a foreign army'],
   un_admin: ['International administration', 'international', 'Land governed by the United Nations for a time'],
@@ -101,6 +107,8 @@ export interface MapMarker {
   /** Its position is computed for any moment from these. */
   move?: Move
   fleetId?: string
+  /** A division or air wing (sim/mil). */
+  formationId?: string
   heading?: number | null
   /** Arrows: where they start, and how far along they are (0-1). */
   from?: LonLat
@@ -221,6 +229,8 @@ export function markersOf(state: WorldState, sites: Sites | null = null): MapMar
     const type: MarkerType = there && f.mission === 'blockade' ? 'blockade' : there && f.mission === 'escort' ? 'maritime_security' : isCarrier(state, f) ? 'carrier' : f.mission === 'patrol' ? 'naval_patrol' : 'fleet'
     add({ id: `fleet|${f.id}`, opId: op?.id, fleetId: f.id, type, at: [p.lon, p.lat], heading: p.heading, ownerId: f.ownerId, others, title: f.name, weight: (f.mission === 'home' ? 18 : 44) + Math.min(14, f.ships / 6) + own(f.ownerId, others), zone: type === 'blockade' ? { km: 330, style: 'blockade' } : undefined })
   }
+
+  formationMarkers(state, add)
 
   // What happened lately.
   for (const x of state.sim?.ops?.incidents ?? []) {
@@ -393,10 +403,60 @@ export interface MarkerDetail {
   text: string | null
   log: { turn: number; text: string }[]
   /** An order the player can give from here. */
-  order: { label: string; opId: string } | null
+  order: { label: string; note: string } | null
 }
 const num = (n: number) => n.toLocaleString('en-US')
 const STATUS: Record<Operation['status'], string> = { moving: 'On the way', active: 'Active', suspended: 'Suspended: a ceasefire is in force', returning: 'Going home', completed: 'Completed', failed: 'Failed' }
+
+// ------------------------------------------------------------- formations
+/** Divisions and air wings: all of the player's, and of other countries
+ *  those on the move, at a front or near a border that the player can know
+ *  of: allies', those facing us, and where our intelligence sees enough. */
+function formationMarkers(state: WorldState, add: Add): void {
+  const me = state.playerEntityId
+  const known = state.sim?.nations[me]?.intel.coverage ?? {}
+  for (const [id, list] of Object.entries(state.sim?.mil?.formations ?? {})) {
+    const mine = id === me
+    const ally = !mine && areAllied(state, me, id)
+    for (const f of list) {
+      if (isStaff(f) || (!mine && (f.task === 'garrison' || (!ally && f.foeId !== me && (known[id] ?? 0) < 30)))) continue
+      const at = pointOf(state, f.regionId)
+      if (!at) continue
+      const air = f.kind === 'air_wing'
+      add({
+        id: `form|${f.id}`, formationId: f.id, type: ally ? 'allied_force' : air ? 'air_wing' : 'division', at: f.move ? along(f.move, state.turn).at : at, move: f.move ?? undefined,
+        ownerId: id, others: f.foeId && f.foeId !== id ? [f.foeId] : [], title: f.name, regionId: f.regionId,
+        weight: (mine ? 34 : f.foeId === me ? 40 : 20) + (f.task === 'front' ? 8 : 0) + (f.move ? 4 : 0),
+      })
+    }
+  }
+}
+const TASK = { garrison: 'In its garrison', border: 'Watching the border', front: 'At the front', exercise: 'On exercises', abroad: 'Stationed abroad' } as const
+function formationRows(s: WorldState, id: string, add: (a: string, b: string | null | undefined | false) => void): void {
+  const f = findFormation(s, id)
+  if (!f) return
+  const e = s.entities[f.ownerId]
+  const mine = f.ownerId === s.playerEntityId
+  add('Country', nm(s, f.ownerId))
+  add('Type', `${branchName(f)}, ${KIND_NAME[f.kind].toLowerCase()}`)
+  add('Status', f.move ? `On the way to ${s.regions[f.regionId]?.name ?? 'its post'}, about ${Math.max(0, (f.move.arrive - s.turn) * 3)} days to go` : TASK[f.task])
+  add('Where', f.move ? null : s.regions[f.regionId]?.name)
+  add('Facing', f.foeId && f.foeId !== f.ownerId ? nm(s, f.foeId) : null)
+  if (mine) {
+    add('Commander', f.commander)
+    add('Part of', f.parentId ? findFormation(s, f.parentId)?.name : null)
+    add('Soldiers', menOf(e, f) ? num(menOf(e, f)) : null)
+    add('Equipment', kitText(holdingOf(s, f)))
+    add('Readiness', `${readyOf(s, f)} of 100`)
+    add('Supply', `${Math.round(f.supply)} of 100`)
+    add('Experience', `${Math.round(f.experience)} of 100`)
+  } else {
+    const h = holdingOf(s, f)
+    const x = estimate(s, s.playerEntityId, f.ownerId, `form|${f.id}`, h.men || h.aircraft)
+    add(h.men ? 'Soldiers' : 'Aircraft', `about ${num(h.men ? Math.round(x.value / 500) * 500 : Math.round(x.value))}`)
+    add('Source', `Intelligence estimate: ${CONFIDENCE_LABEL[x.confidence].toLowerCase()}`)
+  }
+}
 
 export function opRows(s: WorldState, o: Operation): [string, string][] {
   const rows: [string, string][] = []
@@ -458,14 +518,19 @@ export function describeMarker(s: WorldState, m: MapMarker): MarkerDetail {
   const flag = s.entities[m.ownerId]?.flagCode ?? null
   // Markers that are the operation itself.
   if (o && !m.incidentId && !['contested', 'advance', 'defence', 'frontline', 'encircled', 'supply', 'retreat', 'amphibious', 'checkpoint', 'port_occupation'].includes(m.type)) {
-    return { kicker: `${label} · ${GROUP_LABEL[groupOf(o)]}`, title: m.title, flag, org: o.org, rows: opRows(s, o), text: null, log: [...o.log].reverse(), order: o.ownerId === s.playerEntityId && running(o) && !['invasion', 'fleet', 'occupation', 'civil_war', 'offensive', 'withdrawal'].includes(o.kind) ? { label: o.personnel || o.aircraft ? 'End it and bring the forces home' : 'End it', opId: o.id } : null }
+    return { kicker: `${label} · ${GROUP_LABEL[groupOf(o)]}`, title: m.title, flag, org: o.org, rows: opRows(s, o), text: null, log: [...o.log].reverse(), order: o.ownerId === s.playerEntityId && running(o) && !['invasion', 'fleet', 'occupation', 'civil_war', 'offensive', 'withdrawal'].includes(o.kind) ? { label: o.personnel || o.aircraft ? 'End it and bring the forces home' : 'End it', note: `end_operation|${o.id}` } : null }
   }
   const rows: [string, string][] = []
   const add = (a: string, b: string | null | undefined | false) => { if (b) rows.push([a, b]) }
   const r: Region | null = m.regionId ? (s.regions[m.regionId] ?? null) : null
   let log: { turn: number; text: string }[] = []
   const w = m.warId ? s.wars[m.warId] : null
-  if (m.fleetId) {
+  let order: MarkerDetail['order'] = null
+  if (m.formationId) {
+    formationRows(s, m.formationId, add)
+    const f = findFormation(s, m.formationId)
+    if (f && f.ownerId === s.playerEntityId && f.regionId !== f.homeRegionId) order = { label: 'Send it back to its garrison', note: `formation_move|${f.id};${f.homeRegionId}` }
+  } else if (m.fleetId) {
     const f = s.sim?.navy?.fleets.find((x) => x.id === m.fleetId)
     if (f) {
       add('Country', nm(s, f.ownerId)); add('Status', f.route.length ? `Sailing for ${SEA[f.route[f.route.length - 1].seaId].name}` : `In ${SEA[f.seaId].name}`)
@@ -499,7 +564,7 @@ export function describeMarker(s: WorldState, m: MapMarker): MarkerDetail {
     add('Details', m.fact)
   }
   if (o && (m.type === 'checkpoint' || m.type === 'port_occupation')) { add('Occupied by', nm(s, o.ownerId)); add('Belongs to', nm(s, o.hostId)); log = [...o.log].reverse() }
-  return { kicker: label, title: m.title, flag, org: m.org, rows, text: MARKER[m.type][2], log, order: null }
+  return { kicker: label, title: m.title, flag, org: m.org, rows, text: MARKER[m.type][2], log, order }
 }
 
 // ------------------------------------------------------------------ filters

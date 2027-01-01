@@ -27,7 +27,7 @@ const say = withArticles
 const need = (w: WorldState, id: string | null, me: string, ask: string): string => { if (!id || !w.entities[id] || id === me) refuse(ask); return id! }
 const pay = (w: WorldState, id: string, usd: number) => { if (w.entities[id].economy.treasuryUsd < usd) refuse(`This costs ${usdText(usd)}, more than the treasury holds.`) }
 
-const DOCTRINE_WORD: [RegExp, MilitaryDoctrine][] = [[/\b(?:naval|navy|maritime|sea)\b/i, 'naval'], [/\b(?:air|aerial)\b/i, 'air'], [/\b(?:expedition\w*|power projection|overseas)\b/i, 'expeditionary'], [/\b(?:defensive|territorial|defen[cs]e of the homeland|homeland)\b/i, 'defensive'], [/\b(?:mass|mobili[sz]ation|total defen[cs]e)\b/i, 'mass'], [/\b(?:nuclear|deterrence)\b/i, 'deterrence'], [/\bbalanced\b/i, 'balanced']]
+const DOCTRINE_WORD: [RegExp, MilitaryDoctrine][] = [[/\b(?:mobile|manoeuv\w*|maneuv\w*|blitz\w*)\b/i, 'mobile'], [/\b(?:mechani[sz]ed|armou?red|tank)\b/i, 'mechanized'], [/\bterritorial\b/i, 'territorial'], [/\b(?:naval|navy|maritime|sea)\b/i, 'naval'], [/\b(?:air|aerial)\b/i, 'air'], [/\b(?:expedition\w*|power projection|overseas)\b/i, 'expeditionary'], [/\b(?:defensive|defen[cs]e of the homeland|homeland)\b/i, 'defensive'], [/\b(?:mass|mobili[sz]ation|total defen[cs]e)\b/i, 'mass'], [/\b(?:nuclear|deterrence)\b/i, 'deterrence'], [/\bbalanced\b/i, 'balanced']]
 const ITEM_WORD: [RegExp, Tender['item']][] = [[/\bsubmarines?\b/i, 'submarines'], [/\b(?:fighters?|jets?|(?:war)?planes?|aircraft)\b/i, 'fighters'], [/\btanks?\b/i, 'tanks'], [/\b(?:frigates?|(?:war)?ships?|destroyers?|corvettes?)\b/i, 'frigates'], [/\b(?:air[- ]defen[cs]e|missile defen[cs]e|patriots?)\b/i, 'air_defence']]
 const WAY_WORD: [RegExp, InfluenceWay][] = [[/\b(?:invest\w*|loans?|infrastructure|economic(?:ally)?)\b/i, 'investment'], [/\b(?:military|arms|weapons|training)\b/i, 'military'], [/\b(?:media|cultur\w*|television|schools?|scholarships?|propaganda)\b/i, 'media'], [/\b(?:pressure|threats?|coercion|force)\b/i, 'pressure'], [/\b(?:politic\w*|part(?:y|ies)|allies|groups?|prox(?:y|ies))\b/i, 'politics']]
 const pick = <T,>(l: [RegExp, T][], t: string): T | null => l.find(([re]) => re.test(t))?.[1] ?? null
@@ -51,14 +51,14 @@ const between = (t: string, h: ParseHelp): [string, string] | null => { const m 
 registerOrders(
   // --------------------------------------------------------- armed forces
   {
-    kind: 'doctrine', category: 'military', importance: 'major', prompt: 'doctrine|balanced, defensive, expeditionary, air, naval, mass or deterrence: the military doctrine',
+    kind: 'doctrine', category: 'military', importance: 'major', prompt: 'doctrine|balanced, defensive, territorial, mobile, mechanized, expeditionary, air, naval, mass or deterrence: the military doctrine',
     parse: (t, h) => { if (!/\bdoctrine\b/i.test(t) || other(t, h)) return null; const d = pick(DOCTRINE_WORD, t.replace(/\bmilitary doctrine\b/i, 'doctrine')); return d ? { detail: d } : null },
     label: (p) => `Military doctrine: ${DOCTRINE[p.detail as MilitaryDoctrine]?.name ?? p.detail}`,
     headline: (p, _w, A) => `${A} Adopts a New Military Doctrine: ${DOCTRINE[p.detail as MilitaryDoctrine]?.name ?? ''}`,
     apply: (d, id, p) => {
       const k = p.detail as MilitaryDoctrine
       const e = d.entities[id]
-      if (!DOCTRINE[k]) refuse('Choose one: balanced, defensive, expeditionary, air, naval, mass or deterrence.')
+      if (!DOCTRINE[k]) refuse('Choose one: balanced, defensive, territorial, mobile, mechanized, expeditionary, air, naval, mass or deterrence.')
       if (e.military.doctrine === k) refuse(`That already is our doctrine: ${DOCTRINE[k].name.toLowerCase()}.`)
       if (k === 'deterrence' && !forcesOf(e).warheads) refuse('Nuclear deterrence needs nuclear weapons, which we do not have.')
       setDoctrine(e, k)

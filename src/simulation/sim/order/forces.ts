@@ -21,10 +21,13 @@ import { living, nameOf, op, orderOf, powerOf, report, tell, unit, type Round } 
 // -------------------------------------------------------------- doctrine
 export const DOCTRINE: Record<MilitaryDoctrine, { name: string; text: string }> = {
   balanced: { name: 'Balanced forces', text: 'A bit of everything, no special strength.' },
-  defensive: { name: 'Territorial defence', text: 'Ground forces and reserves dug in at home; weaker at sea.' },
+  defensive: { name: 'Defensive warfare', text: 'Prepared positions, artillery and reserves; the army fights best on its own ground and attacks less well.' },
+  territorial: { name: 'Territorial defence', text: 'Every region defends itself with trained reservists; hard to conquer, but poor on the offensive.' },
+  mobile: { name: 'Mobile warfare', text: 'Fast attacks with tanks, helicopters and aircraft; strong on the attack, thinner when it must hold a line.' },
+  mechanized: { name: 'Mechanized warfare', text: 'Heavy armoured divisions decide the battle; strong on land, weak at sea, and hungry for fuel.' },
   expeditionary: { name: 'Expeditionary forces', text: 'Fleet, aircraft and supply for operations far from home; fewer heavy ground forces.' },
   air: { name: 'Air superiority', text: 'Money goes to aircraft and air defence; the army is thinner.' },
-  naval: { name: 'Naval dominance', text: 'Control of the sea comes first; the army comes last.' },
+  naval: { name: 'Naval supremacy', text: 'Control of the sea comes first; the army comes last.' },
   mass: { name: 'Mass mobilization', text: 'Huge numbers of soldiers and artillery; weak in the air and at sea.' },
   deterrence: { name: 'Nuclear deterrence', text: 'Nuclear weapons keep attackers away; smaller conventional forces.' },
 }

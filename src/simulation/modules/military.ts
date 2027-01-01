@@ -141,7 +141,7 @@ export const forcesOf = (e: WorldEntity): Forces => e.military.forces ?? usualFo
 export function advanceForces(e: WorldEntity): void {
   const goal = usualForces(e)
   const f = (e.military.forces ??= goal)
-  for (const k of ['ifv', 'apc', 'rocketArtillery', 'airDefence', 'helicopters'] as const) f[k] = Math.max(0, Math.round(f[k] + (goal[k] - f[k]) * 0.05 + Math.sign(goal[k] - f[k]) * 0.5))
+  for (const k of ['ifv', 'apc', 'rocketArtillery', 'airDefence', 'helicopters'] as const) f[k] = goal[k] >= f[k] ? Math.round(f[k] + (goal[k] - f[k]) * 0.05 + Math.sign(goal[k] - f[k]) * 0.5) : Math.max(0, Math.ceil(f[k] - (f[k] - goal[k]) * 0.01)) // what was bought on top wears out slowly
   f.training = tenth(f.training + (goal.training - f.training) * 0.04)
   f.logistics = tenth(f.logistics + (goal.logistics - f.logistics) * 0.05)
   f.command = tenth(f.command + (goal.command - f.command) * 0.05)
@@ -151,7 +151,7 @@ export function advanceForces(e: WorldEntity): void {
 export function munitionsOutput(e: WorldEntity): number {
   const perSoldier = defenceBudgetUsd(e) / Math.max(1000, e.military.personnelActive)
   // Plus what the country's own ammunition plants make (sim/defenceIndustry.ts).
-  return clamp(1 + 2 * Math.log10(Math.max(1, perSoldier / 5000)), 1, 6) + Math.min(4, (e.built?.ammunition_plant ?? 0) * 0.6)
+  return clamp(1 + 2 * Math.log10(Math.max(1, perSoldier / 5000)), 1, 6) + Math.min(4, (e.built?.ammunition_plant ?? 0) * 0.6 + (e.built?.missile_factory ?? 0) * 0.3)
 }
 
 /** Fighting power from the whole force: every arm of it, times how modern,
@@ -179,7 +179,25 @@ export const DOCTRINE_WEIGHTS: Record<MilitaryDoctrine, { ground: number; air: n
   naval: { ground: 0.92, air: 1.02, sea: 1.25, people: 0.95 },
   mass: { ground: 1.08, air: 0.92, sea: 0.9, people: 1.35 },
   deterrence: { ground: 0.94, air: 1.04, sea: 1.02, people: 0.9 },
+  mobile: { ground: 1.05, air: 1.05, sea: 0.92, people: 0.95 },
+  mechanized: { ground: 1.13, air: 0.97, sea: 0.9, people: 0.92 },
+  territorial: { ground: 1.01, air: 0.95, sea: 0.9, people: 1.28 },
 }
+/** How a doctrine fights: on the attack, in defence, and how often its
+ *  commanders go on the offensive. */
+export const DOCTRINE_STYLE: Record<MilitaryDoctrine, { attack: number; defend: number; offensive: number }> = {
+  balanced: { attack: 1, defend: 1, offensive: 1 },
+  defensive: { attack: 0.94, defend: 1.07, offensive: 0.7 },
+  territorial: { attack: 0.9, defend: 1.1, offensive: 0.5 },
+  expeditionary: { attack: 1.02, defend: 0.99, offensive: 1.1 },
+  air: { attack: 1, defend: 1, offensive: 1 },
+  naval: { attack: 1, defend: 0.99, offensive: 0.9 },
+  mass: { attack: 1.01, defend: 1.02, offensive: 1.1 },
+  deterrence: { attack: 0.97, defend: 1.02, offensive: 0.6 },
+  mobile: { attack: 1.07, defend: 0.97, offensive: 1.4 },
+  mechanized: { attack: 1.05, defend: 1, offensive: 1.2 },
+}
+export const styleOf = (e: WorldEntity | undefined) => DOCTRINE_STYLE[e?.military.doctrine ?? 'balanced']
 /** Forces that cannot be used count for less: 1 at the usual readiness of 70. */
 export const readyFactor = (e: WorldEntity): number => (e.military.ready ? clamp(0.72 + e.military.ready.overall * 0.004, 0.75, 1.1) : 1)
 

@@ -10,6 +10,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
   { title: 'Country', tabs: [
     { id: 'politics', label: 'Politics & People', hint: 'Leaders, cabinets, parliaments, approval and elections' },
     { id: 'cabinet', label: 'Government Watch', hint: 'Ratings of ministers, polls, promises, regional elections, party alliances, investigations and succession' },
+    { id: 'command', label: 'Military Command', hint: 'Every branch of your forces, divisions and commanders, arms programmes, supply and readiness' },
     { id: 'forces', label: 'Armed Forces', hint: 'Doctrine, readiness, arms suppliers, tenders and the nuclear balance' },
     { id: 'navy', label: 'Navies & Fleets', hint: 'Your fleets and their orders, every navy at sea, and foreign warships off your coasts' },
     { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
@@ -33,6 +34,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'order', label: 'World Order', hint: 'Power blocs, leaders, ambitions, rivals, influence and reputation' },
     { id: 'affairs', label: 'Foreign Affairs', hint: 'Trust, priorities, mediation, voting records, invitations, broken agreements and recognition' },
     { id: 'operations', label: 'Military Operations', hint: 'Every invasion, deployment, zone, mission and withdrawal in the world, and the archive of those that ended' },
+    { id: 'milintel', label: 'Military Intelligence', hint: 'Foreign forces, arms industries, deployments and the balance of power: what is confirmed and what is estimated' },
     { id: 'watch', label: 'Defence Watch', hint: 'Alerts, defence budgets compared, renewed equipment, arms exports and people in uniform' },
     { id: 'atlas', label: 'World Atlas', hint: 'National profiles and flags, capitals, universities, museum loans and solidarity after disasters' },
     { id: 'un', label: 'United Nations', hint: 'Drafts, votes, vetoes and how to win a majority' },

@@ -33,6 +33,7 @@ export const ProjectType = z.enum([
   'high_speed_rail', 'nuclear_plant', 'smr_plant', 'fusion_plant', 'solar_farm', 'wind_farm',
   'research_center', 'data_center', 'industrial_zone', 'logistics_hub', 'launch_site',
   'ammunition_plant', 'armour_factory', 'aircraft_factory', 'shipyard', 'dam',
+  'missile_factory', 'electronics_plant', 'vehicle_factory',
 ])
 export type ProjectType = z.infer<typeof ProjectType>
 

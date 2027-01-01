@@ -8,6 +8,7 @@ import { Affairs } from './affairs'
 import { Chat } from './chat'
 import { Navy } from './navy'
 import { Operations } from './ops'
+import { MilWorld } from './mil'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
 import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, FdiWorld, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
@@ -885,6 +886,8 @@ export const SimState = z.object({
   navy: Navy.optional(),
   /** Military operations (sim/ops). */
   ops: Operations.optional(),
+  /** Formations, arms programmes and agreements (sim/mil). */
+  mil: MilWorld.optional(),
   /** Who owns what where (sim/fdiWorld.ts). */
   fdi: FdiWorld.optional(),
   /** Monthly: what each government thinks of the player (sim/geopolitics.ts), newest last. */

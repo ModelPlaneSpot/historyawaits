@@ -2,11 +2,14 @@ import type { ProjectType, WorldEntity, WorldState } from '@/domain/schemas'
 import { isAlive } from '@/igpt/context'
 import { doctrineFor } from '@/igpt/doctrines'
 import { adjustOpinion, isSanctioning } from '../modules/diplomacy'
+import { forcesOf } from '../modules/military'
 import { pushNews } from '../modules/news'
 import { applyStartProject, PROJECTS, projectProblem } from '../modules/projects'
 import { dangersOf } from './geopolitics'
 import { round } from './ids'
 import { opinionOf } from './negotiation'
+import { addUnits } from './mil/branches'
+import { busy } from './mil/industry'
 import { areAllied, remember } from './relations'
 
 /**
@@ -24,7 +27,7 @@ export interface Plant {
   type: ProjectType
   /** Units a plant turns out per month. */
   perMonth: number
-  unit: 'tanks' | 'aircraft' | 'ships' | 'munitions'
+  unit: 'tanks' | 'aircraft' | 'ships' | 'munitions' | 'ifv' | 'airDefence'
   /** What one unit costs to make, USD. */
   unitCostUsd: number
   /** What it sells for abroad, USD. */
@@ -36,12 +39,14 @@ export const PLANTS: Plant[] = [
   { type: 'armour_factory', perMonth: 5, unit: 'tanks', unitCostUsd: 5e6, priceUsd: 7e6, word: ['tank', 'tanks'] },
   { type: 'aircraft_factory', perMonth: 1, unit: 'aircraft', unitCostUsd: 75e6, priceUsd: 95e6, word: ['combat aircraft', 'combat aircraft'] },
   { type: 'shipyard', perMonth: 1 / 18, unit: 'ships', unitCostUsd: 1.2e9, priceUsd: 1.5e9, word: ['warship', 'warships'] },
+  { type: 'vehicle_factory', perMonth: 8, unit: 'ifv', unitCostUsd: 3e6, priceUsd: 4e6, word: ['fighting vehicle', 'fighting vehicles'] },
+  { type: 'missile_factory', perMonth: 0.5, unit: 'airDefence', unitCostUsd: 110e6, priceUsd: 150e6, word: ['air defence system', 'air defence systems'] },
 ]
 const PLANT_OF = Object.fromEntries(PLANTS.map((p) => [p.type, p])) as Record<string, Plant>
 export const plantsOf = (e: WorldEntity, type: ProjectType): number => e.built?.[type] ?? 0
 
 /** Extra ammunition stock a month from the country's ammunition plants. */
-export const plantMunitions = (e: WorldEntity): number => Math.min(4, plantsOf(e, 'ammunition_plant') * 0.6)
+export const plantMunitions = (e: WorldEntity): number => Math.min(4, plantsOf(e, 'ammunition_plant') * 0.6 + plantsOf(e, 'missile_factory') * 0.3)
 
 export interface IndustryMonth {
   unit: Plant['unit']
@@ -57,12 +62,20 @@ const atWarNow = (s: WorldState, id: string) => Object.values(s.wars).some((w) =
 
 /** How much the country's own forces still want of a kind: at war, all of
  *  it; at peace, up to half again what they had when the plants were built. */
-function wanted(s: WorldState, e: WorldEntity, unit: 'tanks' | 'aircraft' | 'ships'): number {
+type Made = Exclude<Plant['unit'], 'munitions'>
+const stockOf = (e: WorldEntity, u: Made): number => (u === 'ifv' || u === 'airDefence' ? forcesOf(e)[u] : e.military.equipment[u])
+function give(e: WorldEntity, u: Made, n: number): void {
+  if (u === 'ifv' || u === 'airDefence') (e.military.forces ??= forcesOf(e))[u] += n
+  else if (u === 'aircraft') addUnits(e, 'air', 'multirole', n)
+  else if (u === 'ships') addUnits(e, 'sea', 'frigate', n)
+  else e.military.equipment[u] += n
+}
+function wanted(s: WorldState, e: WorldEntity, unit: Made): number {
   const n = s.sim!.nations[e.id]
   const key = `plantBase_${unit}`
-  n.bonuses[key] ??= e.military.equipment[unit]
+  n.bonuses[key] ??= stockOf(e, unit)
   if (atWarNow(s, e.id)) return Infinity
-  return Math.max(0, n.bonuses[key] * 1.5 + 10 - e.military.equipment[unit])
+  return Math.max(0, n.bonuses[key] * 1.5 + 10 - stockOf(e, unit))
 }
 
 /** Who buys what a country's plants make beyond its own needs. */
@@ -95,7 +108,8 @@ export function advanceDefenceIndustry(s: WorldState, e: WorldEntity, turn: numb
     const count = plantsOf(e, p.type)
     if (!count || p.unit === 'munitions') continue
     const key = `plantAcc_${p.unit}`
-    const acc = (n.bonuses[key] ?? 0) + count * p.perMonth
+    // What works on an ordered programme (sim/mil) does not make its usual product; electronics plants speed it up.
+    const acc = (n.bonuses[key] ?? 0) + count * p.perMonth * (1 - busy(s, e.id, p.type)) * (1 + Math.min(0.4, plantsOf(e, 'electronics_plant') * 0.1))
     const made = Math.floor(acc)
     n.bonuses[key] = round(acc - made, 3)
     if (!made) continue
@@ -104,7 +118,7 @@ export function advanceDefenceIndustry(s: WorldState, e: WorldEntity, turn: numb
     if (e.economy.treasuryUsd < cost) { n.bonuses[key] = round(acc, 3); continue }
     e.economy.treasuryUsd -= cost
     const kept = Math.min(made, wanted(s, e, p.unit))
-    e.military.equipment[p.unit] += kept
+    give(e, p.unit, kept)
     let exported = 0
     let buyerId: string | null = null
     if (made > kept) {
@@ -115,7 +129,7 @@ export function advanceDefenceIndustry(s: WorldState, e: WorldEntity, turn: numb
         const price = exported * p.priceUsd
         b.economy.treasuryUsd -= price
         e.economy.treasuryUsd += price
-        b.military.equipment[p.unit] += exported
+        give(b, p.unit, exported)
         adjustOpinion(s, buyerId, e.id, 2)
         remember(s, buyerId, e.id, 'support', 3, `Sold us ${exported} ${exported === 1 ? p.word[0] : p.word[1]}`, turn)
         const log = (s.sim!.armsSales ??= [])
@@ -123,7 +137,7 @@ export function advanceDefenceIndustry(s: WorldState, e: WorldEntity, turn: numb
         if (log.length > 60) log.splice(0, log.length - 60)
         if (price >= 1e9 || e.isPlayerControlled || b.isPlayerControlled)
           pushNews(s, turn, `${e.name} Sells ${exported} ${exported === 1 ? p.word[0] : p.word[1]} to ${b.name}`, `Plants in ${e.name} delivered ${exported} ${exported === 1 ? p.word[0] : p.word[1]} to ${b.name} for $${(price / 1e9).toFixed(2)} billion. ${b.name} feels threatened by ${s.entities[dangersOf(s, b.id)[0]?.id ?? '']?.name ?? 'its neighbours'}.`, [e.id, b.id], { category: 'military', importance: price >= 3e9 ? 'medium' : 'minor' })
-      } else e.military.equipment[p.unit] += made - kept
+      } else give(e, p.unit, made - kept)
     }
     out.push({ unit: p.unit, made, kept: buyerId ? kept : made, exported, costUsd: cost, buyerId })
   }
@@ -141,13 +155,13 @@ export function aiDefencePlants(s: WorldState, alive: WorldEntity[], turn: numbe
     if (!n || turn - (n.bonuses.turn_plant ?? -9999) < 365) continue
     const threat = dangersOf(s, e.id)[0]?.threat ?? 0
     if (threat < 55 && !atWarNow(s, e.id)) continue
-    const type: ProjectType = (e.military.forces?.munitions ?? 60) < 45 ? 'ammunition_plant' : e.military.equipment.tanks < 1500 ? 'armour_factory' : e.economy.gdpUsd > 400e9 && rng() < 0.4 ? 'aircraft_factory' : 'ammunition_plant'
+    const type: ProjectType = (e.military.forces?.munitions ?? 60) < 45 ? 'ammunition_plant' : e.economy.gdpUsd > 600e9 && rng() < 0.3 ? (plantsOf(e, 'electronics_plant') ? 'missile_factory' : 'electronics_plant') : rng() < 0.25 ? 'vehicle_factory' : e.military.equipment.tanks < 1500 ? 'armour_factory' : e.economy.gdpUsd > 400e9 && rng() < 0.4 ? 'aircraft_factory' : 'ammunition_plant'
     const def = PROJECTS[type]
     if (projectProblem(e, def, 1) || e.economy.treasuryUsd < def.costUsd * 4) continue
     left -= 1
     n.bonuses.turn_plant = turn
     applyStartProject(e, type, 1, turn, `against the threat from ${s.entities[dangersOf(s, e.id)[0]?.id ?? '']?.name ?? 'its neighbours'}`)
-    if (e.economy.gdpUsd > 300e9) pushNews(s, turn, `${e.name} Builds a New ${def.name.replace(/^./, (c) => c.toUpperCase())}`, `Feeling threatened by ${s.entities[dangersOf(s, e.id)[0]?.id ?? '']?.name ?? 'its neighbours'}, the government of ${e.name} is spending $${(def.costUsd / 1e9).toFixed(1)} billion on a ${def.name}.`, [e.id], { category: 'military', importance: 'minor' })
+    if (e.economy.gdpUsd > 300e9) pushNews(s, turn, `${e.name} Builds a New ${def.name.replace(/\b[a-z]/g, (c) => c.toUpperCase())}`, `Feeling threatened by ${s.entities[dangersOf(s, e.id)[0]?.id ?? '']?.name ?? 'its neighbours'}, the government of ${e.name} is spending $${(def.costUsd / 1e9).toFixed(1)} billion on a ${def.name}.`, [e.id], { category: 'military', importance: 'minor' })
   }
 }
 

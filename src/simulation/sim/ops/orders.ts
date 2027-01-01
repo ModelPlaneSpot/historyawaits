@@ -7,6 +7,7 @@ import { refuse, registerOrders, usdText, type OrderParams, type ParseHelp } fro
 import { coastsOf, hasCoast, SEA, seaIn } from '../navy/seas'
 import { opinionOf } from '../negotiation'
 import { areAllied, changeConduct, remember } from '../relations'
+import { aboutFormations } from '../mil/formations'
 import { activeOps, available, daysTo, endOp, note, running, startOp, tellOp } from './core'
 import { SUB_NAVIES } from './data'
 import { borderRegions, capitalPoint, capitalRegion, neighboursOf, pointOf } from './geo'
@@ -99,6 +100,8 @@ function neighbourTo(w: WorldState, me: string, t: string): string | null {
 /** Reads an order for an operation, or null when it is something else. */
 export function readOperation(t: string, h: ParseHelp): { kind: 'operation' | 'end_operation'; wish: Wish } | null {
   if (/[?]|:/.test(t) || /\b(?:UN draft|resolution|elections?|embass|ambassador)\b/i.test(t)) return null
+  // "Send the 2nd Armoured Brigade to..." is an order to that formation (sim/mil).
+  if (aboutFormations(h.world, h.me.id, t)) return null
   const end = ending(t, h)
   if (end) return { kind: 'end_operation', wish: { ...end, quantity: null } }
   const w = h.world

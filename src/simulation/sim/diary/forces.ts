@@ -12,6 +12,7 @@ import { exposure, STRAITS } from '../order/supply'
 import { add, cap, foes, headline, minister, partner, recently, someone, weighted, type Day } from './base'
 import { BASES } from './data'
 import { diaryOf } from './store'
+import { addUnits } from '../mil/branches'
 
 /** Entries 11-18: what armies receive, retire, test and announce. */
 export const ITEM_NAME: Record<Delivery['item'], [string, string]> = { fighters: ['fighter aircraft', 'fighter aircraft'], tanks: ['tank', 'tanks'], frigates: ['frigate', 'frigates'], submarines: ['submarine', 'submarines'], air_defence: ['air defence system', 'air defence systems'] }
@@ -35,10 +36,10 @@ export function deliveries(r: Day): void {
     if (x.nextTurn > r.turn) continue
     const n = Math.min(x.left, x.batch)
     const f = (B.military.forces ??= forcesOf(B))
-    if (x.item === 'fighters') B.military.equipment.aircraft += n
+    if (x.item === 'fighters') addUnits(B, 'air', 'multirole', n)
     else if (x.item === 'tanks') B.military.equipment.tanks += n
     else if (x.item === 'air_defence') f.airDefence += n
-    else B.military.equipment.ships += n
+    else addUnits(B, 'sea', x.item === 'submarines' ? 'submarine' : 'frigate', n)
     x.left -= n
     x.nextTurn = r.turn + 15
     add(r, 'delivery', [x.buyerId, x.sellerId], `${B.name} Receives ${headline(countOf(x.item, n))} From ${S.name}`, x.left ? `Still to come from the order: ${countOf(x.item, x.left)}.` : 'With this the order is complete.', x.left ? 1 : 2)

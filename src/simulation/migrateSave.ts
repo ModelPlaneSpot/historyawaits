@@ -4,6 +4,7 @@ import { emptyIgptState, type WorldEntity, type WorldState } from '@/domain/sche
 import entitiesData from '@/data/generated/entities.json'
 import regionsData from '@/data/generated/regions.json'
 import { ensureSim } from './sim'
+import { setupMil } from './sim/mil'
 import { migrateGaza } from './migrateGaza'
 
 const BASELINE = entitiesData as unknown as Record<string, WorldEntity>
@@ -40,6 +41,7 @@ export function migrateSave(saved: WorldState): WorldState {
     // The living-world layer: built from the country data for saves from
     // before it, upgraded for saves from before its latest systems.
     ensureSim(draft)
+    setupMil(draft)
     // Gaza as its own territory, separate from the Palestinian Authority.
     migrateGaza(draft)
     // Which region holds the capital is a fact of geography, corrected in

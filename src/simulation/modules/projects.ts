@@ -1,7 +1,8 @@
-import type { Project, ProjectType, WorldEntity, WorldState } from '@/domain/schemas'
+import type { Project, ProjectType, ShipType, WorldEntity, WorldState } from '@/domain/schemas'
 import { TICK_DAYS } from '../gameDate'
 import { pushNews } from './news'
 import { applyProjectToInfra } from '../sim/infra'
+import { addUnits } from '../sim/mil/branches'
 
 /** Construction projects: factories, railways, ports, power plants, bases,
  *  warships... Ordered by a country, paid for when ordered, built over a
@@ -90,6 +91,9 @@ export const PROJECTS: Record<ProjectType, ProjectDef> = {
   armour_factory: { type: 'armour_factory', name: 'armour works', plural: 'armour works', unit: 'item', category: 'military', costUsd: 1.5 * B, buildMonths: 24, gdpUsd: 200 * M, jobs: 4000, maxPerOrder: 10, minGdpUsd: 30 * B, adds: 'about 5 tanks a month each (made at $5 million apiece)' },
   aircraft_factory: { type: 'aircraft_factory', name: 'combat aircraft plant', plural: 'combat aircraft plants', unit: 'item', category: 'military', costUsd: 4 * B, buildMonths: 36, gdpUsd: 500 * M, jobs: 8000, tech: 0.3, maxPerOrder: 5, minGdpUsd: 150 * B, adds: 'about one fighter a month each (made at $75 million apiece)' },
   shipyard: { type: 'shipyard', name: 'naval shipyard', plural: 'naval shipyards', unit: 'item', category: 'military', costUsd: 3 * B, buildMonths: 36, gdpUsd: 300 * M, jobs: 6000, maxPerOrder: 5, coastal: true, minGdpUsd: 60 * B, adds: 'a warship every year and a half each (made at $1.2 billion apiece)' },
+  vehicle_factory: { type: 'vehicle_factory', name: 'military vehicle factory', plural: 'military vehicle factories', unit: 'item', category: 'military', costUsd: 800 * M, buildMonths: 18, gdpUsd: 120 * M, jobs: 2500, maxPerOrder: 10, minGdpUsd: 15 * B, adds: 'about 8 armoured vehicles a month each (made at $3 million apiece)' },
+  missile_factory: { type: 'missile_factory', name: 'missile factory', plural: 'missile factories', unit: 'item', category: 'military', costUsd: 2 * B, buildMonths: 30, gdpUsd: 250 * M, jobs: 3000, tech: 0.2, maxPerOrder: 5, minGdpUsd: 60 * B, adds: 'air defence systems and ammunition every month' },
+  electronics_plant: { type: 'electronics_plant', name: 'military electronics plant', plural: 'military electronics plants', unit: 'item', category: 'military', costUsd: 1.2 * B, buildMonths: 24, gdpUsd: 220 * M, jobs: 2000, tech: 0.4, maxPerOrder: 5, minGdpUsd: 60 * B, adds: 'radars, sensors and guidance: every other arms factory works faster' },
   dam: { type: 'dam', name: 'hydroelectric dam', plural: 'hydroelectric dams', unit: 'item', category: 'infrastructure', costUsd: 4 * B, buildMonths: 60, gdpUsd: 250 * M, jobs: 1500, maxPerOrder: 10, adds: '0.8 GW of hydro power each, and water storage' },
   destroyer: { type: 'destroyer', name: 'destroyer', plural: 'destroyers', unit: 'item', category: 'military', costUsd: 2 * B, buildMonths: 30, gdpUsd: 0, jobs: 800, ships: 1, tech: 0.1, maxPerOrder: 20, coastal: true, minGdpUsd: 50 * B },
 }
@@ -120,6 +124,9 @@ export function projectProblem(entity: WorldEntity, def: ProjectDef, quantity: n
   if (entity.economy.treasuryUsd < cost) return `${projectLabel(def, quantity)} would cost $${(cost / B).toFixed(1)}B, but the treasury holds $${(entity.economy.treasuryUsd / B).toFixed(1)}B.`
   return null
 }
+
+/** What kind of ship a naval project is (sim/mil/branches.ts). */
+const SHIP_OF: Partial<Record<ProjectType, ShipType>> = { aircraft_carrier: 'carrier', submarine: 'submarine', destroyer: 'destroyer' }
 
 let seq = 0
 
@@ -187,7 +194,7 @@ function completeProject(state: WorldState, entity: WorldEntity, project: Projec
     e.unemploymentRatePct = clamp(e.unemploymentRatePct - (fx.jobs / labourForce) * 100, 0.5, 100)
   }
   e.gdpPerCapitaUsd = entity.population.total > 0 ? e.gdpUsd / entity.population.total : 0
-  entity.military.equipment.ships += fx.ships
+  if (fx.ships) addUnits(entity, 'sea', SHIP_OF[project.type] ?? 'support', fx.ships)
   entity.military.mobilizationLevel = clamp(entity.military.mobilizationLevel + fx.readiness, 0, 100)
   entity.military.morale = clamp(entity.military.morale + fx.morale, 0, 100)
   entity.military.techLevel = clamp(entity.military.techLevel + fx.tech, 0, 100)

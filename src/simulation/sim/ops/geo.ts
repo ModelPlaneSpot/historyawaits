@@ -97,10 +97,11 @@ const ticks = (days: number) => Math.max(2, Math.ceil(days / TICK_DAYS))
 
 export type Move = NonNullable<Operation['move']>
 /** How forces of `id` get to a region: by road and rail where they may
- *  pass, by sea when they are many, otherwise by air. */
-export function wayTo(state: WorldState, id: string, regionId: string, people: number, turn: number, air = false): Move {
-  const home = capitalRegion(state, id)
-  const from = capitalPoint(state, id)
+ *  pass, by sea when they are many, otherwise by air. They set out from the
+ *  capital, or from `start`. */
+export function wayTo(state: WorldState, id: string, regionId: string, people: number, turn: number, air = false, start: { regionId: string; at: LonLat } | null = null): Move {
+  const home = start?.regionId ?? capitalRegion(state, id)
+  const from = start?.at ?? capitalPoint(state, id)
   const to = pointOf(state, regionId) ?? from
   const host = state.regions[regionId]?.controllerId ?? id
   if (!air && home) {

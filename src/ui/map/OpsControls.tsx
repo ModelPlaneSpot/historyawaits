@@ -82,7 +82,7 @@ export function OpsDetail({ state }: { state: WorldState }) {
         {moving && <label><input type="checkbox" checked={followId === op!.id} onChange={(e) => set({ followId: e.target.checked ? op!.id : null })} /> Follow it</label>}
         {m && op && m.id !== op.id && running(op) && m.opId === op.id && m.type !== 'invasion' && !m.fleetId && <button onClick={() => selectOp(op.id)}>The whole operation</button>}
         {m?.fleetId && <button onClick={() => openNavy(m.fleetId!)}>Orders for this fleet</button>}
-        {d.order && <button className="ops-end" disabled={busy} onClick={() => void executePlan({ steps: [{ actor: state.playerEntityId, action: 'civic_order', target: null, organization: null, treatyType: null, quantity: null, unit: null, percent: null, note: `end_operation|${d.order!.opId}` }] }, 'fallback', d.order!.label)}>{d.order.label}</button>}
+        {d.order && <button className="ops-end" disabled={busy} onClick={() => void executePlan({ steps: [{ actor: state.playerEntityId, action: 'civic_order', target: null, organization: null, treatyType: null, quantity: null, unit: null, percent: null, note: d.order!.note }] }, 'fallback', d.order!.label)}>{d.order.label}</button>}
       </div>
       {others.length > 0 && <><h4>Also here</h4><ul className="ops-also">{others.slice(0, 12).map((x) => <li key={x.id}><button onClick={() => select(x.id, stack)}><MarkerIcon type={x.type} size={20} /><span className={`fi fi-${state.entities[x.ownerId]?.flagCode ?? 'xx'}`} /> {x.title}</button></li>)}</ul></>}
     </aside>

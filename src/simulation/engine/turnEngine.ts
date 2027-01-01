@@ -6,6 +6,7 @@ import { advanceAffairs } from '../sim/affairs'
 import { advanceChats } from '../sim/chat'
 import { aiFleets, moveFleets, navalMonth, navyRng } from '../sim/navy'
 import { advanceOps } from '../sim/ops'
+import { advanceMil } from '../sim/mil'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
@@ -166,6 +167,7 @@ export const STAGES: Stage[] = [
     // Every tick is an event round -- guarantee at least one event.
     if (!s.news.some((n) => n.turn === c.turn)) forceWorldEvent(s, c.turn, c.rng)
   } },
+  { id: 'armies', label: 'Formations, supply, alert levels and arms programmes', cadence: 'tick', run: (s, c) => advanceMil(s, c.turn, c.monthEnd) },
   { id: 'operations', label: 'Military operations: deployments, zones, missions and withdrawals', cadence: 'tick', run: (s, c) => advanceOps(s, c.turn, c.monthEnd) },
   { id: 'life', label: 'Visits, embassies, national days, statements, aid and public works', cadence: 'tick', run: (s, c) => advanceLife(s, c.turn, c.monthEnd, c.rng) },
   { id: 'diary', label: 'Meetings, deliveries, openings, sport and other entries of the world diary', cadence: 'month', run: (s, c) => advanceDiary(s, c.turn, c.rng) },

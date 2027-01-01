@@ -3,7 +3,8 @@ import graphData from '@/data/generated/regionGraph.json'
 import terrainData from '@/data/generated/terrain.json'
 import areasData from '@/data/generated/regionAreas.json'
 import { doctrineFor } from '@/igpt/doctrines'
-import { advantageOf, militaryStrength, type Advantage } from './military'
+import { advantageOf, militaryStrength, styleOf, type Advantage } from './military'
+import { canCampaign, guardMen, massedMen, supplyFactor } from '../sim/mil/field'
 import { homeRegions, transferRegion } from './territory'
 import { landOf } from './sovereignty'
 import { demilitarized } from './peace'
@@ -103,7 +104,7 @@ export function sideForce(state: WorldState, war: War, ids: string[]): number {
     // Knowing where the enemy is, from the intelligence service.
     const enemy = (war.attackerIds.includes(id) ? war.defenderIds : war.attackerIds)[0]
     const known = 1 + 0.08 * Math.min(1, (state.sim?.nations[id]?.intel.coverage[enemy] ?? 0) / 100)
-    total += militaryStrength(e) * mob * worn * known
+    total += militaryStrength(e) * mob * worn * known * supplyFactor(e)
   }
   // Whoever holds the skies sees more, moves freely and strikes first.
   const air = (war.air ?? 0) * (war.attackerIds.includes(ids[0]) ? 1 : -1)
@@ -210,6 +211,8 @@ function guardOf(state: WorldState, war: War, regionId: string): number {
   const side = sideOf(war, holder)
   let men = 0
   for (const o of state.sim?.ops?.list ?? []) if (o.status === 'active' && o.regionIds[0] === regionId && side.includes(o.ownerId) && ['border', 'staging', 'reinforcement', 'air_defence'].includes(o.kind)) men += o.personnel
+  // Divisions that stand there (sim/mil).
+  for (const id of side) men += guardMen(state, id, regionId) * 0.5
   return 1 + 0.25 * Math.min(1, men / 20000)
 }
 
@@ -278,10 +281,13 @@ export function assault(state: WorldState, war: War, byId: string, target: Front
   const enemy = enemySideOf(war, byId)
   const { mult, slow, why } = defenceOf(state, war, target.regionId, turn)
   const supply = supplyFor(state, byId, target.regionId, target.expedition)
-  const fa = sideForce(state, war, mine) * share * supply
+  // Divisions gathered next to the target, and how the army is taught to attack.
+  const near = neighbours(target.regionId)
+  const massed = 1 + 0.12 * Math.min(1, mine.reduce((n, id) => n + massedMen(state, id, near), 0) / 30000)
+  const fa = sideForce(state, war, mine) * share * supply * massed * styleOf(state.entities[byId]).attack
   // The defender spreads its army along the front, keeping some in reserve.
   const spread = Math.max(1, frontWidth) ** 0.8
-  const fd = (sideForce(state, war, enemy) * DEFENDER_ADVANTAGE * mult) / spread
+  const fd = (sideForce(state, war, enemy) * DEFENDER_ADVANTAGE * mult * styleOf(state.entities[state.regions[target.regionId]?.controllerId ?? '']).defend) / spread
   const ratio = fd > 0 ? fa / fd : 10
   const p = f.progress[target.regionId]
   const before = p && mine.includes(p.by) ? p.pct : 0
@@ -378,7 +384,7 @@ export function stepFront(state: WorldState, war: War, turn: number, rng: () => 
       const odds = sideForce(state, war, side) / Math.max(1, sideForce(state, war, other) * DEFENDER_ADVANTAGE)
       const worn = f.weariness[lead] ?? 0
       const d = doctrineFor(state.entities[lead])
-      const wants = odds >= 1.05 && worn < 70 && rng() < (0.05 + d.aggression * 0.1) * Math.min(2, odds - 0.6)
+      const wants = odds >= 1.05 && worn < 70 && canCampaign(state.entities[lead]) && rng() < (0.05 + d.aggression * 0.1) * Math.min(2, odds - 0.6) * styleOf(state.entities[lead]).offensive
       if (!wants || !frontTargets(state, war, side).length) continue
       const pct = Math.round(Math.min(80, 30 + 25 * Math.min(2, odds - 1)))
       war.offensive = { byId: lead, sinceTurn: turn, untilTurn: turn + 20, commitmentPct: pct, objectiveRegionIds: [] }

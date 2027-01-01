@@ -9,6 +9,7 @@ import { yearsToTicks } from '@/simulation/gameDate'
 import { budgetBalancePct } from '@/simulation/modules/economy'
 import { DEFENDER_ADVANTAGE } from '@/simulation/modules/front'
 import { objectiveBias } from '@/simulation/sim/strategy'
+import { warOutlook } from '@/simulation/sim/mil/outlook'
 import { orderBias } from '@/simulation/sim/order/bias'
 import { learnedDiplomaticAdjustment } from './diplomaticModel'
 import { diplomaticFit, peaceOutlook } from '@/simulation/sim/geopolitics'
@@ -164,10 +165,15 @@ function targetedCandidates(index: WorldIndex, sit: Situation): Candidate[] {
       const winChance = 1 / (1 + Math.exp(-(ratio - 1.3) * 3))
       const appetite = doctrine.aggression * 0.4 + doctrine.expansionism * (isClaim ? 0.5 : 0.2) + (opinion < -70 ? 0.1 : 0)
       // War is never free: WAR_COST is the price of deaths, money and isolation.
-      const base = appetite * (0.4 + winChance) - (1 - doctrine.riskTolerance) * (1 - winChance) * 0.4 - WAR_COST
+      const plain = appetite * (0.4 + winChance) - (1 - doctrine.riskTolerance) * (1 - winChance) * 0.4 - WAR_COST
+      // And supply, ground, money and who would help them (sim/mil/outlook.ts),
+      // where an attack is an option at all.
+      const outlook = plain > -0.1 ? warOutlook(index.state, self.id, t) : null
+      const base = plain + (outlook ? Math.max(-0.2, Math.min(0.1, outlook.score * 0.2)) : 0)
       const reasons = [
         isClaim ? `${self.name} claims ${target.name}.` : `Relations with ${target.name} are hostile (${opinion.toFixed(0)}).`,
         ratio >= 1 ? `Our forces outmatch theirs about ${ratio.toFixed(1)} to 1.` : `They are stronger: we have ${ratio.toFixed(1)}x their strength.`,
+        ...(outlook?.worst.slice(0, 1) ?? []),
       ]
       out.push({ move: 'declare_war', targetId: t, base, reasons, winChance })
     }

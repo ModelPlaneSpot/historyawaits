@@ -28,6 +28,7 @@ import { InvestTrackerTab } from './InvestTracker'
 import { EconDashTab } from './EconDashTab'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
 import { GeoTab } from './GeoTab'
+import { MilitaryCommandTab, MilitaryIntelTab } from './MilitaryTabs'
 
 
 /** The command center: one window over the map for every world system.
@@ -91,6 +92,8 @@ export function WorldHub() {
           {tab === 'investment' && <InvestmentTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'regions' && <RegionsTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'order' && <OrderTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'command' && <MilitaryCommandTab state={state} />}
+          {tab === 'milintel' && <MilitaryIntelTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'forces' && <ForcesTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'operations' && <OperationsTab state={state} />}
           {tab === 'navy' && <NavyTab state={state} entityId={entityId} setEntityId={setEntity} />}

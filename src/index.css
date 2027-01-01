@@ -4375,3 +4375,26 @@ h4.dispatch-headline {
   .econ-bar-row, .econ-bar-row.econ-bar-wide { grid-template-columns: 7.5rem 1fr 4.5rem; }
   .econ-bar-row.econ-bar-wide .hub-muted { display: none; }
 }
+/* Military Command and Military Intelligence (ui/hub/MilitaryTabs.tsx) */
+.mil-views { flex-wrap: wrap; }
+.mil label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #a9b4bf; }
+.mil input, .mil label select { max-width: 220px; background: #17222a; color: #e6e9ee; border: 1px solid #35424f; border-radius: 6px; padding: 4px 7px; font: inherit; }
+.mil input[type='number'] { width: 92px; }
+.mil-name { background: none; border: 0; padding: 0; color: #e6e9ee; text-align: left; font: inherit; cursor: pointer; }
+.mil-name:hover, .mil-name[aria-expanded='true'] { color: var(--accent); }
+.mil-name small { display: block; color: #8c99a6; font-size: 11.5px; }
+.mil-army h3 { margin: 14px 0 2px; font-size: 15px; color: #f1f3f5; }
+.mil-corps h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 12px 0 4px; font-size: 13px; color: #d5dce3; }
+.mil-corps h4 .hub-btn { margin-left: auto; }
+.mil-army h3 .hub-muted, .mil-corps h4 .hub-muted { font-weight: 400; font-size: 12px; }
+.mil-problem { margin: 9px 0 0; color: #f0a79d; font-size: 12.5px; }
+.mil-facts { margin-top: 9px; max-width: 560px; }
+.mil-level { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 9px; border: 1px solid transparent; border-radius: 6px; }
+.mil-level.on { border-color: var(--accent); background: rgba(226, 178, 60, 0.07); }
+.mil-level p { margin: 2px 0 0; font-size: 12px; color: #a9b4bf; }
+.mil-level > .hub-btn, .mil-level > span { flex: none; max-width: 40%; font-size: 12px; }
+.mil-route.strained, .mil-conf.unverified { color: #e2b23c; }
+.mil-route.cut, .mil-conf.speculation, .mil-sign.down { color: #f0a79d; }
+.mil-route.open, .mil-conf.confirmed, .mil-sign.up { color: #7fcf9a; }
+.mil-conf, .mil-sign { font-size: 12px; }
+.mil-outlook td:nth-child(3) { white-space: normal; color: #a9b4bf; font-size: 12px; }
