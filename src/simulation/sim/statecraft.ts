@@ -16,6 +16,7 @@ import { diplomaticFit, FIT_OF, landDispute, newGovernment, recordRelationWatch,
 import { advanceDefenceIndustry, aiDefencePlants } from './defenceIndustry'
 import { advanceEnergyDeals } from './energyDeals'
 import { advanceDevelopment } from './development'
+import { advanceCities, aiCityPolicy } from './cities'
 
 /**
  * The monthly round of statecraft: armies follow their budgets, memories
@@ -76,6 +77,8 @@ export function advanceStatecraft(state: WorldState, turn: number, rng: () => nu
   makeDeals(state, turn, rng)
   advanceEnergyDeals(state, turn, rng)
   advanceDevelopment(state, turn, rng, new Set(fighting.keys()))
+  advanceCities(state, turn)
+  aiCityPolicy(state, turn, rng)
   approachPlayer(state, turn, rng)
 }
 

@@ -26,6 +26,7 @@ import { NavyTab } from './NavyTab'
 import { OperationsTab } from './OperationsTab'
 import { InvestTrackerTab } from './InvestTracker'
 import { EconDashTab } from './EconDashTab'
+import { PeopleTab } from './PeopleTab'
 import { ALL_TABS, HUB_GROUPS } from './tabs'
 import { GeoTab } from './GeoTab'
 
@@ -111,6 +112,7 @@ export function WorldHub() {
           {tab === 'rankings' && <RankingsTab state={state} />}
           {tab === 'politics' && <PoliticsTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'economy' && <EconomyTab state={state} entityId={entityId} setEntityId={setEntity} />}
+          {tab === 'people' && <PeopleTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'society' && <SocietyTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'companies' && <CompaniesTab state={state} entityId={entityId} setEntityId={setEntity} />}
           {tab === 'markets' && <MarketsTab state={state} entityId={entityId} setEntityId={setEntity} />}

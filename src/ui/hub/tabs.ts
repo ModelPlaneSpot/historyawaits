@@ -13,6 +13,7 @@ export const HUB_GROUPS: { title: string; tabs: { id: HubTab; label: string; hin
     { id: 'forces', label: 'Armed Forces', hint: 'Doctrine, readiness, arms suppliers, tenders and the nuclear balance' },
     { id: 'navy', label: 'Navies & Fleets', hint: 'Your fleets and their orders, every navy at sea, and foreign warships off your coasts' },
     { id: 'regions', label: 'Regions & Culture', hint: 'Regional governments, separatism, tourism, languages and religions' },
+    { id: 'people', label: 'Population & Cities', hint: 'Demographics, migration, homes, schools and hospitals, regions and the largest cities' },
     { id: 'society', label: 'Society', hint: 'Age structure, births, migration and living conditions' },
     { id: 'climate', label: 'Climate & Health', hint: 'Emissions, air, water, disasters and epidemics' },
     { id: 'infrastructure', label: 'Infrastructure', hint: 'Transport, power, construction and what they do for growth' },

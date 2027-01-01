@@ -9,6 +9,9 @@ import RBush, { type BBox } from 'rbush'
 import type { WorldState } from '@/domain/schemas'
 import { MapLegend } from './MapLegend'
 import { OpsOverlay } from './OpsOverlay'
+import { CityOverlay, type CityHit } from './CityOverlay'
+import { CityPanel } from './CityPanel'
+import { CITY_BY_ID, cityPop, controllerOf } from '@/simulation/sim/cities'
 import { useCinemaCamera } from './cinema'
 import { CinemaNotice } from './CinemaNotice'
 import { useCinema } from '@/state/cinemaStore'
@@ -160,6 +163,11 @@ export function MapView({
   /** What's under the cursor: a province/region (with its controller) or a whole country. */
   const [hover, setHover] = useState<{ region: string | null; entityId: string | null; marker?: string; more?: number } | null>(null)
   const opsHits = useRef<Hit[]>([])
+  const cityHits = useRef<CityHit[]>([])
+  const onCityHits = useCallback((h: CityHit[]) => { cityHits.current = h }, [])
+  const showCities = useGameStore((s) => s.showCities)
+  const setShowCities = useGameStore((s) => s.setShowCities)
+  const cityId = useGameStore((s) => s.cityId)
   const [topology, setTopology] = useState<Topology | null>(null)
   const showFleets = useGameStore((s) => s.showFleets)
   const setShowFleets = useGameStore((s) => s.setShowFleets)
@@ -613,6 +621,17 @@ export function MapView({
     return best?.h ?? null
   }
 
+  /** The city under a point of the screen, the nearest first. */
+  function cityAt(x: number, y: number): CityHit | null {
+    if (!showCities) return null
+    let best: { h: CityHit; d: number } | null = null
+    for (const h of cityHits.current) {
+      const d = Math.hypot(h.x - x, h.y - y)
+      if (d <= h.r && (!best || d < best.d)) best = { h, d }
+    }
+    return best?.h ?? null
+  }
+
   function handleClick(e: React.MouseEvent<HTMLCanvasElement>) {
     const rect = canvasRef.current!.getBoundingClientRect()
     const x = (e.clientX - rect.left - transform.x) / transform.k
@@ -631,6 +650,9 @@ export function MapView({
       return
     }
     if (!hit && useOpsStore.getState().expanded) useOpsStore.getState().set({ expanded: null })
+    // A city: its page opens, and its land is selected as usual.
+    const city = hit ? null : cityAt(e.clientX - rect.left, e.clientY - rect.top)
+    useGameStore.getState().openCity(city?.id ?? null)
     if (hit) selectMarker(hit.ids[0], hit.ids)
     else selectMarker(null)
 
@@ -672,6 +694,14 @@ export function MapView({
     const marker = markerAt(e.clientX - rect.left, e.clientY - rect.top)
     canvasRef.current!.style.cursor = marker ? 'pointer' : ''
     if (marker) { setHover({ region: null, entityId: null, marker: marker.ids[0], more: marker.ids.length - 1 }); return }
+    const city = cityAt(e.clientX - rect.left, e.clientY - rect.top)
+    const info = city && CITY_BY_ID.get(city.id)
+    if (info) {
+      canvasRef.current!.style.cursor = 'pointer'
+      const pop = cityPop(worldState, info)
+      setHover({ region: `${info.name}${info.capital ? ' (capital)' : ''}: ${pop >= 1e6 ? `${(pop / 1e6).toFixed(1)} million` : `${Math.round(pop / 1000)} thousand`} people${city.count > 1 ? `, and ${city.count - 1} more nearby` : ''}`, entityId: controllerOf(worldState, info) })
+      return
+    }
     if (regionSpatialIndex) {
       const hits = regionSpatialIndex.search({ minX: x, minY: y, maxX: x, maxY: y })
       for (const hit of hits) {
@@ -704,6 +734,7 @@ export function MapView({
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHover(null)}
       />
+      {showCities && <CityOverlay worldState={worldState} transform={transform} size={size} projection={projection} layer={layer} playerId={worldState.playerEntityId} selectedCityId={cityId} onHits={onCityHits} />}
       <OpsOverlay worldState={worldState} transform={transform} size={size} projection={projection} topology={topology} shapeOf={shapeOf} hits={opsHits} />
       <CinemaNotice worldState={worldState} />
       <MapInfoBox worldState={worldState} selectedEntityId={selectedEntityId} selectedRegionId={selectedRegionId} hover={hover} layerValue={layerData && hover?.entityId ? (layerData.values.get(hover.entityId) ?? null) : null} />
@@ -715,9 +746,11 @@ export function MapView({
         </select>
         {layer === 'orgs' && <select id="map-org" aria-label="Organization" value={mapOrgId} onChange={(e) => setMapOrgId(e.target.value)}>{orgChoices.map((o) => <option key={o.id} value={o.id}>{o.abbrev === o.name ? o.name : `${o.abbrev} – ${o.name}`} ({o.memberIds.length})</option>)}</select>}
         <label className="map-fleets-toggle" title="Show the world's fleets at sea"><input type="checkbox" checked={showFleets} onChange={(e) => setShowFleets(e.target.checked)} /> Fleets</label>
+        <label className="map-fleets-toggle" title="Show the world's cities"><input type="checkbox" checked={showCities} onChange={(e) => setShowCities(e.target.checked)} /> Cities</label>
         <OpsFilters state={worldState} />
       </div>
       <OpsDetail state={worldState} />
+      {cityId && <CityPanel state={worldState} cityId={cityId} />}
       {layerData && !legendOpen ? (
         <div className="map-legend map-legend-layer">
           <div className="map-legend-title">{MAP_LAYERS.find((l) => l.id === layer)?.label}</div>

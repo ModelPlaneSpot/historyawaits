@@ -5,7 +5,8 @@ import { defenceBudgetUsd } from '../../modules/military'
 import { PROJECTS, projectLabel } from '../../modules/projects'
 import { formatGameDate } from '../../gameDate'
 import { usdText } from '../civicOrders'
-import { clamp, round } from '../ids'
+import { clamp, nextSimId, round } from '../ids'
+import { findCities } from '../cities'
 import { nudgeMood } from '../politics'
 import { lifeOf } from '../life/store'
 import { living, nameOf } from '../order/base'
@@ -76,6 +77,9 @@ function finish(state: WorldState, s: Site): string {
   }
   if (s.kind === 'rail_link') {
     n.infra.railKm = Math.round(n.infra.railKm + s.size)
+    // The line joins two real cities on the map.
+    const [a, b] = s.place.split('–').map((x) => findCities(state, x, s.countryId)[0])
+    if (a && b) (state.sim!.cityLinks ??= []).push({ id: nextSimId(state, 'LNK-'), a: a.id, b: b.id, kind: 'railway', km: s.size, turn: state.turn })
     e.economy.gdpUsd += s.costUsd * 0.05
     return `The line is ${s.size.toLocaleString('en-US')} kilometres long. The first trains were full.`
   }

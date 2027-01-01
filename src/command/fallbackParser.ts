@@ -8,6 +8,7 @@ import { findOrg, matchOrgName } from '@/simulation/sim/organizations'
 import { conferenceKindFrom } from '@/simulation/sim/conferences'
 import { findOp } from '@/simulation/sim/intel'
 import { PROJECTS } from '@/simulation/modules/projects'
+import { IN_CITY, findCities, isLine, kmBetween } from '@/simulation/sim/cities'
 import type { ParseResult, StructuredAction, StructuredPlan, TreatyKind, UnitType } from '@/domain/schemas'
 import { countriesIn } from '@/simulation/validators/diplomacyActions'
 import { nameCountries, respell } from '@/simulation/sim/mentions'
@@ -238,6 +239,16 @@ function resolveNumberPhrase(phrase: string, current?: number): number | null {
 
 /** What a construction phrase builds (see simulation/modules/projects.ts). */
 const PROJECT_NOUNS: [RegExp, ProjectType][] = [
+  [/(?:regional\s+)?development\s+(?:programmes?|programs?|plans?)|regional\s+(?:programmes?|programs?|investment\s+plans?)/i, 'regional_programme'],
+  [/(?:residential|housing)\s+(?:districts?|estates?|quarters?|developments?|programmes?|programs?)|affordable\s+(?:housing|homes)|new\s+homes|urban\s+renewal/i, 'residential_district'],
+  [/financial\s+(?:districts?|cent(?:er|re)s?|quarters?)/i, 'financial_district'],
+  [/commercial\s+(?:districts?|cent(?:er|re)s?|quarters?)|business\s+districts?|shopping\s+districts?/i, 'commercial_district'],
+  [/industrial\s+districts?|manufacturing\s+districts?/i, 'industrial_district'],
+  [/tech(?:nology)?\s+(?:parks?|hubs?|districts?)|science\s+parks?|innovation\s+districts?/i, 'tech_park'],
+  [/university\s+(?:districts?|quarters?|campus(?:es)?)|campus(?:es)?\b/i, 'university_district'],
+  [/logistics\s+(?:districts?|parks?)/i, 'logistics_district'],
+  [/touris[mt]\s+(?:districts?|zones?|quarters?)|resort\s+districts?|waterfront\s+(?:districts?|developments?)/i, 'tourism_district'],
+  [/government\s+(?:districts?|quarters?)|administrative\s+(?:districts?|quarters?)/i, 'government_district'],
   [/artificial\s+islands?|reclaimed\s+islands?|man[- ]made\s+islands?/i, 'artificial_island'],
   [/new\s+(?:capital\s+)?cit(?:y|ies)|planned\s+cit(?:y|ies)|smart\s+cit(?:y|ies)/i, 'new_city'],
   [/(?:industrial|economic|manufacturing)\s+corridors?/i, 'industrial_corridor'],
@@ -300,6 +311,26 @@ function parseConstruction(text: string): { type: ProjectType; quantity: number;
   }
   const def = DEFAULT_SIZE[type]
   return { type, quantity: def ?? 1, assumed: true }
+}
+
+/** The city, pair of cities or region a building order names, in the
+ *  form validateStartProject reads after the "@". */
+function placeIn(text: string, type: ProjectType, ctx: ParseContext | undefined): { place: string; km?: number } | null {
+  const state = ctx?.worldState
+  if (!state) return null
+  if (type === 'regional_programme') {
+    const t = text.toLowerCase()
+    const r = (state.entities[ctx.playerEntityId]?.territoryRegionIds ?? []).map((id) => state.regions[id]).filter((x) => x && t.includes(x.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0]
+    if (r) return { place: `region:${r.id}` }
+    // A city names its region ("in Seville"), else the region selected on the map.
+    const c = findCities(state, text, ctx.playerEntityId)[0]
+    const id = c?.regionId ?? ctx.selectedRegionId
+    return id && state.regions[id] ? { place: `region:${id}` } : null
+  }
+  const found = findCities(state, text, ctx.playerEntityId)
+  if (isLine(type) && found.length >= 2 && /\b(?:from|between|linking|connecting|to|and)\b/i.test(text)) return { place: `${found[0].id}>${found[1].id}`, km: kmBetween(found[0], found[1]) }
+  if (found.length && (IN_CITY.includes(type) || /\bin\s/i.test(text))) return { place: found[0].id }
+  return null
 }
 
 /** Domestic sector investment -> the project it pays for. */
@@ -553,12 +584,24 @@ const RULES: Rule[] = [
     },
   },
   {
+    // Programmes are launched, not built: a region's development plan, homes for a city.
+    pattern: /^(?:launch|start|begin|fund|create|introduce|set\s+up)\s+(?:an?\s+|the\s+)?(?:new\s+)?((?:regional\s+)?development\s+(?:programmes?|programs?|plans?)|(?:affordable\s+)?housing\s+(?:programmes?|programs?)|urban\s+renewal(?:\s+(?:programmes?|programs?|projects?))?)\b(.*)$/i,
+    build: (m, _idx, ctx) => {
+      const type: ProjectType = /development|regional/i.test(m[1]) ? 'regional_programme' : 'residential_district'
+      const at = placeIn(`${m[1]}${m[2]}`, type, ctx)
+      return ok({ action: 'start_project', note: at ? `${type}@${at.place}` : type, quantity: 1 })
+    },
+  },
+  {
     pattern: /(?:construct|build|begin\s+(?:constructing|construction\s+of|building)|start\s+(?:building|constructing|construction\s+of)|expand|extend|develop|lay|commission|order)\s+(.+)$/i,
-    build: (m) => {
+    build: (m, _idx, ctx) => {
       if (/^\s*invest\b/i.test(m.input ?? '')) return null
       const order = parseConstruction(m[1])
       if (!order) return null
-      return ok({ action: 'start_project', note: order.type, quantity: order.quantity }, order.assumed)
+      // Where: a city ("in Lyon"), two for a line ("from Madrid to Barcelona"), or a region.
+      const at = placeIn(m[1], order.type, ctx)
+      if (at?.km) return ok({ action: 'start_project', note: `${order.type}@${at.place}`, quantity: at.km })
+      return ok({ action: 'start_project', note: at ? `${order.type}@${at.place}` : order.type, quantity: order.quantity }, order.assumed)
     },
   },
 

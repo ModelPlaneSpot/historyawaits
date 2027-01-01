@@ -26,6 +26,7 @@ export const EmergencyStatus = z.object({
 export type EmergencyStatus = z.infer<typeof EmergencyStatus>
 
 export const ProjectType = z.enum([
+  'residential_district', 'commercial_district', 'industrial_district', 'financial_district', 'tech_park', 'university_district', 'logistics_district', 'tourism_district', 'government_district', 'regional_programme',
   'artificial_island', 'new_city', 'industrial_corridor', 'metro',
   'factory', 'railway', 'highway', 'port', 'airport', 'power_plant', 'infrastructure',
   'hospital', 'school', 'university',
@@ -55,6 +56,11 @@ export const Project = z.object({
   /** A foreign partner paying part of it (joint venture or loan). */
   partnerId: z.string().optional(),
   partnerUsd: z.number().optional(),
+  /** The city it is built in (sim/cities.ts), and for a line the city it runs to. */
+  cityId: z.string().optional(),
+  toCityId: z.string().optional(),
+  /** The region a development programme is for. */
+  regionId: z.string().optional(),
 })
 export type Project = z.infer<typeof Project>
 
