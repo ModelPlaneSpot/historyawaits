@@ -25,7 +25,7 @@ await page.waitForTimeout(1500)
 
 const n = await store((s) => s.worldState.sim.navy?.fleets.length ?? 0)
 check(n > 40, `the world has its fleets (${n})`)
-check(await page.locator('.map-fleets-toggle input').isChecked(), 'fleets are shown on the map')
+check(await page.locator('.map-fleets-toggle:has-text("Fleets") input').isChecked(), 'fleets are shown on the map')
 await shot('navy-map')
 
 // Hovering and clicking the Sixth Fleet on the map.
@@ -68,8 +68,8 @@ await page.waitForTimeout(800)
 await shot('navy-map-after')
 for (let i = 0; i < 3 && await page.locator('.modal-overlay').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
 if (await page.locator('.modal-overlay').count()) await page.locator('.modal-overlay button:has-text("Close"), .modal-overlay button:has-text("Continue"), .modal-overlay .modal-close').first().click().catch(() => {})
-await page.click('.map-fleets-toggle input')
-check(!(await page.locator('.map-fleets-toggle input').isChecked()), 'fleets can be hidden')
+await page.click('.map-fleets-toggle:has-text("Fleets") input')
+check(!(await page.locator('.map-fleets-toggle:has-text("Fleets") input').isChecked()), 'fleets can be hidden')
 
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`)
 await browser.close()
