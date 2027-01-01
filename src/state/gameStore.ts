@@ -154,6 +154,11 @@ interface GameStore {
   mapLayer: MapLayer
   /** Fleets drawn on the map. */
   showFleets: boolean
+  /** Cities on the map, and the one whose page is open. */
+  showCities: boolean
+  setShowCities: (on: boolean) => void
+  cityId: string | null
+  openCity: (id: string | null) => void
   setShowFleets: (on: boolean) => void
   /** The fleet the Navies page opens on. */
   navyFleetId: string | null
@@ -262,7 +267,7 @@ function makeLogEntry(partial: Omit<LogEntry, 'id'>): LogEntry {
 }
 
 /** Tabs of the World window (ui/hub/WorldHub.tsx). */
-export type HubTab = 'econdash' | 'geo' | 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife' | 'navy' | 'fdi' | 'operations' | 'command' | 'milintel'
+export type HubTab = 'econdash' | 'people' | 'geo' | 'affairs' | 'watch' | 'cabinet' | 'money' | 'atlas' | 'diary' | 'planning' | 'data' | 'documentary' | 'work' | 'climate' | 'investment' | 'regions' | 'economy' | 'society' | 'companies' | 'newspaper' | 'timeline' | 'rankings' | 'markets' | 'politics' | 'research' | 'infrastructure' | 'space' | 'diplomacy' | 'intelligence' | 'crises' | 'events' | 'order' | 'forces' | 'supply' | 'un' | 'calendar' | 'diplolife' | 'nationlife' | 'navy' | 'fdi' | 'operations' | 'command' | 'milintel'
 
 /** Starts the camera tour of the markers a turn put on the map; false if
  *  there is none, or the player turned it off. */
@@ -321,6 +326,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   cameraTour: null,
   mapLayer: 'political',
   showFleets: true,
+  showCities: true,
+  setShowCities: (on) => set({ showCities: on }),
+  cityId: null,
+  openCity: (id) => set({ cityId: id }),
   setShowFleets: (on) => set({ showFleets: on }),
   navyFleetId: null,
   openNavy: (fleetId = null) => {

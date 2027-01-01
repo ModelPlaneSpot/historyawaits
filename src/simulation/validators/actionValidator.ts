@@ -49,6 +49,7 @@ import {
 } from '../modules/nationalActions'
 import { POLICIES, applyEnactPolicy, applyRepealPolicy } from '../modules/policies'
 import { PROJECTS, applyCancelProject, applyStartProject, completionEffects, projectLabel, projectProblem } from '../modules/projects'
+import { CITY_BY_ID, controllerOf, isLine, placeOf } from '../sim/cities'
 import { ProjectType } from '@/domain/schemas'
 import { daysToTicks, formatGameDate } from '../gameDate'
 import { PolicyId } from '@/domain/schemas'
@@ -872,8 +873,39 @@ function validateRepealPolicy(state: WorldState, actorId: string, note: string |
 
 // --- Construction projects --------------------------------------------------
 
+const where = (state: WorldState, at: { cityId?: string; toCityId?: string; regionId?: string } | null): string => {
+  if (!at) return ''
+  const [a, b] = [at.cityId && CITY_BY_ID.get(at.cityId)?.name, at.toCityId && CITY_BY_ID.get(at.toCityId)?.name]
+  return a && b ? ` from ${a} to ${b}` : a ? ` in ${a}` : at.regionId ? ` in ${state.regions[at.regionId]?.name}` : ''
+}
+
+/** The city, cities or region of an order, or why it cannot go there. */
+function placeOrder(state: WorldState, actorId: string, type: ProjectType | null, place: string): { cityId?: string; toCityId?: string; regionId?: string } | string {
+  if (place.startsWith('region:')) {
+    const r = state.regions[place.slice(7)]
+    return r && r.controllerId === actorId ? { regionId: r.id } : 'That region is not in your territory.'
+  }
+  const [a, b] = place.split('>').map((id) => CITY_BY_ID.get(id))
+  if (!a) return 'I could not find that city.'
+  if (controllerOf(state, a) !== actorId) return `${a.name} is not in your territory: you can only build in your own cities.`
+  if (!b) return { cityId: a.id }
+  if (type && !isLine(type)) return { cityId: a.id }
+  const other = controllerOf(state, b)
+  if (other !== actorId) {
+    const op = state.entities[actorId]?.relations.find((r) => r.otherEntityId === other)?.opinion ?? 0
+    const war = Object.values(state.wars).some((w) => w.active && ((w.attackerIds.includes(actorId) && w.defenderIds.includes(other)) || (w.defenderIds.includes(actorId) && w.attackerIds.includes(other))))
+    if (war || op < 0) return `${state.entities[other]?.name ?? 'That country'} will not let a line be built to ${b.name} while relations are ${war ? 'at war' : 'this poor'}.`
+  }
+  return { cityId: a.id, toCityId: b.id }
+}
+
 function validateStartProject(state: WorldState, actorId: string, note: string | null, quantity: number | null, turn: number): ValidationResult {
-  const parsed = ProjectType.safeParse(note)
+  // "type@CITY", "type@CITY>CITY" or "type@region:ID" (command/fallbackParser.ts placeIn).
+  const [typeText, placeText] = (note ?? '').split('@')
+  const parsed = ProjectType.safeParse(typeText)
+  const at = placeText ? placeOrder(state, actorId, parsed.success ? parsed.data : null, placeText) : null
+  if (typeof at === 'string') return { ok: false, message: at }
+  if (parsed.success && parsed.data === 'regional_programme' && !at?.regionId) return { ok: false, message: 'Which region should the programme develop? Name it, or a city in it: "launch a regional development programme in Andalusia".' }
   if (!parsed.success) return { ok: false, message: 'Build what? I could not identify the project.' }
   const def = PROJECTS[parsed.data]
   const qty = Math.round(quantity ?? 1)
@@ -886,7 +918,12 @@ function validateStartProject(state: WorldState, actorId: string, note: string |
   }
   let completeTurn = 0
   const next = produce(state, (draft) => {
-    completeTurn = applyStartProject(draft.entities[actorId], parsed.data, qty, turn).completeTurn
+    const p = applyStartProject(draft.entities[actorId], parsed.data, qty, turn)
+    completeTurn = p.completeTurn
+    if (at) {
+      Object.assign(p, at)
+      p.note = placeOf(p) ?? (at.regionId ? `in ${draft.regions[at.regionId]?.name ?? 'a region'}` : null)
+    }
   })
   const fx = completionEffects(def, qty)
   const gains = [
@@ -900,7 +937,7 @@ function validateStartProject(state: WorldState, actorId: string, note: string |
   return {
     ok: true,
     state: next,
-    message: `Construction ordered: ${projectLabel(def, qty)} for $${((def.costUsd * qty) / 1e9).toFixed(1)}B, paid from the treasury. Expected completion: ${formatGameDate(completeTurn)} (${def.buildMonths} months).${gains.length ? ` When finished: ${gains.join(', ')}.` : ''}`,
+    message: `Construction ordered: ${projectLabel(def, qty)}${where(state, at)} for $${((def.costUsd * qty) / 1e9).toFixed(1)}B, paid from the treasury. Expected completion: ${formatGameDate(completeTurn)} (${def.buildMonths} months).${gains.length ? ` When finished: ${gains.join(', ')}.` : ''}`,
   }
 }
 

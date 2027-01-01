@@ -4400,3 +4400,32 @@ h4.dispatch-headline {
 .mil-route.open, .mil-conf.confirmed, .mil-sign.up { color: #7fcf9a; }
 .mil-conf, .mil-sign { font-size: 12px; }
 .mil-outlook td:nth-child(3) { white-space: normal; color: #a9b4bf; font-size: 12px; }
+
+/* Cities on the map (population 2.0) */
+.map-view .city-overlay { position: absolute; inset: 0; pointer-events: none; }
+.city-panel { position: absolute; top: 10px; left: 10px; width: min(360px, calc(100% - 20px)); max-height: calc(100% - 80px); overflow-y: auto; padding: 11px 13px; background: rgba(12, 20, 24, 0.96); border: 1px solid #35424f; border-radius: 9px; font-size: 13px; line-height: 1.42; color: #d5dce3; z-index: 6; }
+.city-head { display: flex; gap: 10px; align-items: flex-start; }
+.city-head .fi { font-size: 26px; margin-top: 2px; border-radius: 2px; }
+.city-head > div { flex: 1; min-width: 0; }
+.city-head h3 { margin: 0; font-size: 18px; color: #fff; }
+.city-head button { background: none; border: none; color: #9aa7b3; font-size: 16px; cursor: pointer; }
+.city-sub { font-size: 12px; color: #9aa7b3; }
+.city-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 10px 0 8px; }
+.city-figures div { min-width: 0; }
+.city-figures dt { font-size: 11px; color: #8b98a5; }
+.city-figures dd { margin: 0; color: #eef1f4; font-weight: 600; }
+.city-bars { display: grid; gap: 4px; margin: 6px 0; }
+.city-bar { display: grid; grid-template-columns: 96px 1fr 26px; gap: 8px; align-items: center; font-size: 12px; }
+.city-bar > div { height: 6px; background: #22303b; border-radius: 3px; overflow: hidden; }
+.city-bar i { display: block; height: 100%; background: #5fa8d8; border-radius: 3px; }
+.city-bar b { text-align: right; font-weight: 600; color: #eef1f4; }
+.city-panel h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #9aa7b3; }
+.city-note { margin: 0; color: #c3ccd5; }
+.city-list { margin: 0; padding-left: 16px; }
+.city-list time { color: #8b98a5; font-size: 11px; margin-right: 4px; }
+.city-chart { margin-top: 8px; }
+.city-invest { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.city-invest .hub-btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 6px 8px; font-size: 12px; }
+.city-invest .hub-btn small { color: #9aa7b3; font-size: 11px; }
+.city-foot { margin: 8px 0 0; font-size: 11px; color: #7e8b97; }
+@media (max-width: 700px) { .city-panel { top: auto; bottom: 150px; max-height: 50%; } }

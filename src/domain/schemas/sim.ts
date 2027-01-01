@@ -239,6 +239,63 @@ export const ElectionRecord = z.object({
 export type ElectionRecord = z.infer<typeof ElectionRecord>
 
 /** A long-term oil or gas supply agreement (sim/energyDeals.ts). */
+/** A city simulated in detail (sim/cities.ts). Its fixed facts (name,
+ *  place, country) are in data/generated/cities.json. */
+export const CitySim = z.object({
+  pop: z.number(),
+  pop0: z.number(),
+  /** Built-up area, km2. */
+  area: z.number(),
+  /** Output a year, USD, and per person. */
+  gdp: z.number(),
+  income: z.number(),
+  unemp: z.number(),
+  /** Homes missing, % of households; rents against the national start (1 = same). */
+  shortage: z.number(),
+  rent: z.number(),
+  homeless: z.number(),
+  /** 0-100 ratings. */
+  infra: z.number(),
+  edu: z.number(),
+  health: z.number(),
+  transport: z.number(),
+  industry: z.number(),
+  /** Districts built in the game, by project type. */
+  districts: z.record(z.string(), z.number()),
+  /** Growth, % a year (last month's pace). */
+  growth: z.number(),
+  /** [turn, thousands of people, $M of output], about once a year. */
+  hist: z.array(z.tuple([z.number(), z.number(), z.number()])),
+  /** Milestones already reported (1M, 5M...), as a bit set, and when it last made news. */
+  seen: z.number(),
+  newsTurn: z.number(),
+})
+export type CitySim = z.infer<typeof CitySim>
+
+/** A road or rail line between two cities, built in the game. */
+export const CityLink = z.object({
+  id: z.string(),
+  a: z.string(),
+  b: z.string(),
+  kind: z.enum(['railway', 'high_speed_rail', 'highway']),
+  km: z.number(),
+  turn: z.number().int(),
+})
+export type CityLink = z.infer<typeof CityLink>
+
+/** A country's towns as a whole: share of people in them, then and now. */
+export const UrbanState = z.object({
+  u: z.number(),
+  u0: z.number(),
+  pop0: z.number(),
+  lastPop: z.number(),
+  /** Rural people at the start, for depopulation. */
+  rural0: z.number(),
+  /** Bit set of national population events already reported. */
+  seen: z.number(),
+})
+export type UrbanState = z.infer<typeof UrbanState>
+
 /** Money from abroad behind a country's development (sim/development.ts). */
 export const Venture = z.object({
   id: z.string(),
@@ -894,6 +951,9 @@ export const SimState = z.object({
   /** Sales of the defence plants abroad (sim/defenceIndustry.ts). */
   energyDeals: z.array(EnergyDeal).optional(),
   ventures: z.array(Venture).optional(),
+  cities: z.record(z.string(), CitySim).optional(),
+  cityLinks: z.array(CityLink).optional(),
+  urban: z.record(z.string(), UrbanState).optional(),
   armsSales: z.array(z.object({ turn: z.number().int(), sellerId: z.string(), buyerId: z.string(), unit: z.string(), quantity: z.number(), usd: z.number() })).optional(),
   relWatch: z.array(z.object({ turn: z.number().int(), op: z.record(z.string(), z.number()) })).optional(),
   /** Turn of the last month-end processing. */

@@ -60,6 +60,8 @@ export function civicOf(a: { note?: string | null; percent?: number | null; quan
 
 /** The first registered order that recognizes the text. */
 export function parseCivic(text: string, help: ParseHelp): Partial<StructuredAction> | null {
+  // A district of a city is a building project (sim/cities.ts), not a civic order.
+  if (/^(?:build|construct|develop|create)\b.*\b(?:districts?|quarters?|tech(?:nology)? parks?|science parks?)\b/i.test(text)) return null
   for (const o of ORDERS.values()) {
     const p = o.parse(text, help)
     if (p) return { action: 'civic_order', note: p.detail ? `${o.kind}|${p.detail}` : o.kind, percent: p.percent ?? null, quantity: p.quantity ?? null, target: p.target ?? null }

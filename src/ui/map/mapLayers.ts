@@ -1,5 +1,7 @@
 import type { WorldState } from '@/domain/schemas'
 import { medianAge } from '@/simulation/sim/society'
+import { URBAN_PCT } from '@/simulation/sim/cities'
+import areas from '@/data/generated/regionAreas.json'
 import { transportIndex } from '@/simulation/sim/infra'
 import { blocName } from '@/simulation/sim/order/blocs'
 import { SERIES_COLORS } from '../hub/format'
@@ -12,7 +14,7 @@ import { SERIES_COLORS } from '../hub/format'
  * an orange ramp by escalation. The ramp poles were checked for contrast
  * and colour-blind separation against the map's ocean (#0c1418).
  */
-export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'orgs' | 'crises'
+export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'density' | 'urban' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'orgs' | 'crises'
 
 export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: string }[] = [
   { id: 'political', label: 'Political', low: '', high: '' },
@@ -24,6 +26,8 @@ export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: strin
   { id: 'infrastructure', label: 'Infrastructure', low: 'Poor', high: 'Advanced' },
   { id: 'technology', label: 'Technology', low: 'Fewer', high: 'More' },
   { id: 'population', label: 'Population', low: 'Smaller', high: 'Larger' },
+  { id: 'density', label: 'Population density', low: 'Empty', high: 'Crowded' },
+  { id: 'urban', label: 'Living in cities', low: 'Rural', high: 'Urban' },
   { id: 'growth', label: 'Economic growth', low: 'Shrinking', high: 'Booming' },
   { id: 'debt', label: 'Public debt (% of GDP)', low: 'Low', high: 'High' },
   { id: 'inflation', label: 'Inflation', low: 'Low', high: 'High' },
@@ -164,6 +168,12 @@ export function computeLayer(state: WorldState, layer: MapLayer, orgId = 'NATO')
       case 'softpower': if (n?.culture) { v = n.culture.softPower; label = `Influence ${v.toFixed(0)} out of 100` } break
       case 'separatism': { const m = (sim?.movements ?? []).filter((x) => x.countryId === e.id && x.status === 'active').sort((a, b) => b.support - a.support)[0]; if (m) { v = m.support; label = `${m.name}: ${Math.round(m.support)}% want independence` } break }
       case 'population': v = log(e.population.total); label = `${(e.population.total / 1e6).toFixed(1)} million people`; break
+      case 'density': {
+        const km2 = e.territoryRegionIds.reduce((a, id) => a + ((areas as Record<string, number>)[id] ?? 0), 0)
+        if (km2 > 0) { const d = e.population.total / km2; v = log(Math.max(0.5, d)); label = `${d >= 10 ? Math.round(d).toLocaleString() : d.toFixed(1)} people per km²` }
+        break
+      }
+      case 'urban': { const u = (sim?.urban?.[e.id]?.u ?? (URBAN_PCT[e.id] ?? NaN) / 100) * 100; if (Number.isFinite(u)) { v = u; label = `${u.toFixed(0)}% live in towns and cities` } break }
     }
     if (v != null && Number.isFinite(v)) raw.set(e.id, { v, label })
   }

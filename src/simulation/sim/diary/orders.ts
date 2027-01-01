@@ -276,7 +276,7 @@ export const DIARY_ORDERS: CivicOrder[] = [
   },
   {
     kind: 'rail_link', category: 'economy', prompt: 'rail_link|City A–City B: a railway between two of our cities',
-    parse: (t, h) => { if (!/\b(?:rail(?:way|road)?|train|connect)\b/i.test(t) || !/^(?:build|connect|link|construct|lay)\b/i.test(t)) return null; const l = link(t, h.me.id); return l ? { detail: l.join('–') } : null },
+    parse: (t, h) => { if (!/\b(?:rail(?:way|road)?|train|connect)\b/i.test(t) || !/^(?:build|connect|link|construct|lay)\b/i.test(t) || /high[- ]speed|bullet|maglev|highway|motorway|expressway|\d+\s*km/i.test(t)) return null; const l = link(t, h.me.id); return l ? { detail: l.join('–') } : null },
     label: (p) => `Build a railway ${p.detail}`,
     headline: (p, _w, A) => `${A} Builds a New Railway: ${p.detail}`,
     apply: (d, id, p, turn) => {
@@ -324,7 +324,7 @@ export const DIARY_ORDERS: CivicOrder[] = [
   },
   {
     kind: 'university', category: 'economy', prompt: 'university|city: found a new university',
-    parse: (t, h) => { if (!/^(?:open|found|build|establish|create)\s+(?:a|an|one)\s+(?:new\s+|major\s+|big\s+|public\s+){0,2}university\b/i.test(t)) return null; const c = (CITIES[h.me.id] ?? []).find((x) => t.toLowerCase().includes(x[0].toLowerCase())); return { detail: c?.[0] ?? '' } },
+    parse: (t, h) => { if (!/^(?:open|found|build|establish|create)\s+(?:a|an|one)\s+(?:new\s+|major\s+|big\s+|public\s+){0,2}university\b(?!\s+(?:district|quarter|campus))/i.test(t)) return null; const c = (CITIES[h.me.id] ?? []).find((x) => t.toLowerCase().includes(x[0].toLowerCase())); return { detail: c?.[0] ?? '' } },
     label: (p) => `Found a new university${p.detail ? ` in ${p.detail}` : ''}`,
     headline: (_p, _w, A) => `${A} Founds a New University`,
     apply: (d, id, p, turn) => {

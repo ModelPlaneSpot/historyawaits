@@ -57,6 +57,16 @@ const B = 1e9
 const M = 1e6
 
 export const PROJECTS: Record<ProjectType, ProjectDef> = {
+  residential_district: { type: 'residential_district', name: 'residential district', plural: 'residential districts', unit: 'item', category: 'social', costUsd: 3 * B, buildMonths: 36, gdpUsd: 150 * M, jobs: 2000, approval: 0.5, maxPerOrder: 10, upkeepPct: 1, adds: 'homes for about 60,000 people' },
+  commercial_district: { type: 'commercial_district', name: 'commercial district', plural: 'commercial districts', unit: 'item', category: 'industry', costUsd: 2 * B, buildMonths: 30, gdpUsd: 350 * M, jobs: 12000, maxPerOrder: 10, upkeepPct: 1.5, adds: 'shops, offices and services' },
+  industrial_district: { type: 'industrial_district', name: 'industrial district', plural: 'industrial districts', unit: 'item', category: 'industry', costUsd: 2.5 * B, buildMonths: 30, gdpUsd: 450 * M, jobs: 15000, maxPerOrder: 10, upkeepPct: 2, co2Mt: 0.3, adds: 'factories and workshops with their roads and power' },
+  financial_district: { type: 'financial_district', name: 'financial district', plural: 'financial districts', unit: 'item', category: 'industry', costUsd: 5 * B, buildMonths: 48, gdpUsd: 1.1 * B, jobs: 25000, maxPerOrder: 3, minGdpUsd: 100 * B, upkeepPct: 1.2, adds: 'towers for banks, insurers and head offices' },
+  tech_park: { type: 'tech_park', name: 'technology park', plural: 'technology parks', unit: 'item', category: 'industry', costUsd: 3 * B, buildMonths: 36, gdpUsd: 600 * M, jobs: 12000, tech: 0.3, maxPerOrder: 5, upkeepPct: 2, adds: 'laboratories and offices for technology companies' },
+  university_district: { type: 'university_district', name: 'university district', plural: 'university districts', unit: 'item', category: 'social', costUsd: 2 * B, buildMonths: 48, gdpUsd: 200 * M, jobs: 6000, approval: 0.4, maxPerOrder: 5, upkeepPct: 4, adds: 'campuses for about 40,000 students' },
+  logistics_district: { type: 'logistics_district', name: 'logistics centre', plural: 'logistics centres', unit: 'item', category: 'infrastructure', costUsd: 1.5 * B, buildMonths: 24, gdpUsd: 300 * M, jobs: 8000, maxPerOrder: 10, upkeepPct: 2, adds: 'warehouses, rail sidings and lorry depots' },
+  tourism_district: { type: 'tourism_district', name: 'tourism district', plural: 'tourism districts', unit: 'item', category: 'industry', costUsd: 2 * B, buildMonths: 36, gdpUsd: 400 * M, jobs: 14000, maxPerOrder: 5, upkeepPct: 1.5, adds: 'hotels, a waterfront and attractions for about 1.5 million more visitors a year' },
+  government_district: { type: 'government_district', name: 'government district', plural: 'government districts', unit: 'item', category: 'social', costUsd: 2.5 * B, buildMonths: 48, gdpUsd: 100 * M, jobs: 10000, maxPerOrder: 2, upkeepPct: 2, adds: 'ministries and public offices moved together' },
+  regional_programme: { type: 'regional_programme', name: 'regional development programme', plural: 'regional development programmes', unit: 'item', category: 'infrastructure', costUsd: 2 * B, buildMonths: 60, gdpUsd: 350 * M, jobs: 12000, approval: 0.5, maxPerOrder: 1, upkeepPct: 0.5, adds: 'roads, schools, clinics and business grants in a poorer region' },
   artificial_island: { type: 'artificial_island', name: 'artificial island', plural: 'artificial islands', unit: 'item', category: 'infrastructure', costUsd: 15 * B, buildMonths: 72, gdpUsd: 1.6 * B, jobs: 20000, maxPerOrder: 3, coastal: true, minGdpUsd: 150 * B, upkeepPct: 1, co2Mt: 0.3, nature: 'reclaimed seabed buries reefs and fishing grounds', adds: 'new land for homes, offices, resorts and ports' },
   new_city: { type: 'new_city', name: 'new city', plural: 'new cities', unit: 'item', category: 'social', costUsd: 25 * B, buildMonths: 84, gdpUsd: 2.8 * B, jobs: 100000, approval: 1.5, unrest: -1, maxPerOrder: 3, minGdpUsd: 200 * B, upkeepPct: 1.2, co2Mt: 1.2, nature: 'farmland and open country are built over', adds: 'the first phase: homes and offices for about 300,000 people' },
   industrial_corridor: { type: 'industrial_corridor', name: 'industrial corridor', plural: 'industrial corridors', unit: 'item', category: 'industry', costUsd: 8 * B, buildMonths: 48, gdpUsd: 1.3 * B, jobs: 30000, maxPerOrder: 5, upkeepPct: 2, co2Mt: 1.5, nature: 'a belt of factories, roads and rail along a trade route', adds: 'factory land, roads, rail and power along a trade route' },
@@ -184,6 +194,9 @@ export function completionEffects(def: ProjectDef, quantity: number) {
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
+/** Called when any project is finished (sim/cities.ts adds districts and lines). */
+export const onProjectComplete: ((state: WorldState, entity: WorldEntity, project: Project) => void)[] = []
+
 function completeProject(state: WorldState, entity: WorldEntity, project: Project, turn: number): void {
   const def = PROJECTS[project.type]
   const fx = completionEffects(def, project.quantity)
@@ -207,11 +220,12 @@ function completeProject(state: WorldState, entity: WorldEntity, project: Projec
   if (n?.climate && def.co2Mt) n.climate.co20 = Math.max(0.1, Math.round((n.climate.co20 + def.co2Mt * project.quantity) * 100) / 100)
   const built = (entity.built ??= {})
   built[project.type] = (built[project.type] ?? 0) + project.quantity
+  for (const f of onProjectComplete) f(state, entity, project)
 
   // Only notable completions make the world news.
   const notable = entity.isPlayerControlled || project.costUsd >= 5 * B
   if (notable) {
-    const what = projectLabel(def, project.quantity)
+    const what = `${projectLabel(def, project.quantity)}${project.cityId || project.regionId ? ` ${project.note ?? ''}`.trimEnd() : ''}`
     const effects = [
       fx.gdpUsd > 0 && `adding about $${(fx.gdpUsd / B).toFixed(1)}B a year to the economy`,
       fx.jobs > 0 && `${fx.jobs.toLocaleString()} permanent jobs`,
