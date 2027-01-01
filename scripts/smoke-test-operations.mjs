@@ -74,14 +74,16 @@ const o = await store((s) => s.worldState.sim.ops.list.find((x) => x.kind === 'b
 check(o?.status === 'active', 'the troops have arrived')
 await shot('ops-arrived')
 
-// Clicking a marker on the map: the operation is in the middle, left of the details.
+// Clicking a marker on the map, wherever it was put beside its neighbours
+// (a division may stand in the same region).
 await store((s, id) => s.focusOn({ entityId: null, regionId: null, opId: id }), o.id)
 await page.waitForTimeout(1200)
 await page.click('.ops-detail [aria-label="Close the details"]')
 const box = await page.locator('.map-view canvas').first().boundingBox()
-await page.mouse.click(box.x + box.width / 2 - 175, box.y + box.height / 2)
+const hit = await page.evaluate((id) => window.__opsHits.find((h) => h.ids.includes(id)), o.id)
+await page.mouse.click(box.x + hit.x, box.y + hit.y)
 await page.waitForTimeout(200)
-check(await page.locator('.ops-detail').count() === 1, 'a click on a marker opens it')
+check(await page.locator('.ops-detail').count() === 1 && /border with Mexico/.test(await page.locator('.ops-detail h3').innerText()), 'a click on a marker opens it')
 
 // The list, and the archive.
 await store((s) => s.openHub('operations'))

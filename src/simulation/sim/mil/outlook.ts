@@ -8,7 +8,8 @@ import { opinionOf } from '../negotiation'
 import { rivalryOf } from '../order/blocs'
 import { capitalPoint, km, neighboursOf } from '../ops/geo'
 import { areAllied } from '../relations'
-import { stocksOf } from './logistics'
+import { estimate } from '../intel'
+import { stocksOf, type Stocks } from './logistics'
 
 const TERRAIN = terrainData as unknown as Record<string, number>
 /** What a war would look like to a general staff: nine questions, each
@@ -32,15 +33,19 @@ function friends(s: WorldState, id: string, against: string): { power: number; n
   }
   return { power, names }
 }
-export function warOutlook(s: WorldState, a: string, b: string): Outlook {
+/** `viewer`: who is asking. Figures about other countries are then only what
+ *  its intelligence service believes, never the exact ones. */
+export function warOutlook(s: WorldState, a: string, b: string, viewer: string | null = null): Outlook {
+  const see = (id: string, key: string, v: number): number => (viewer ? estimate(s, viewer, id, key, v).value : v)
   const A = s.entities[a]
   const B = s.entities[b]
-  const sa = militaryStrength(A)
-  const sb = militaryStrength(B)
-  const men = (e: WorldEntity) => e.military.personnelActive + e.military.personnelReserve * 0.5
-  const quality = (e: WorldEntity) => (e.military.techLevel + forcesOf(e).training) / 2
-  const la = stocksOf(s, a)
-  const lb = stocksOf(s, b)
+  const sa = see(a, 'strength', militaryStrength(A))
+  const sb = see(b, 'strength', militaryStrength(B))
+  const men = (e: WorldEntity) => see(e.id, 'active', e.military.personnelActive) + see(e.id, 'reserve', e.military.personnelReserve) * 0.5
+  const quality = (e: WorldEntity) => (see(e.id, 'tech', e.military.techLevel) + see(e.id, 'training', forcesOf(e).training)) / 2
+  const stocks = (id: string): Stocks => Object.fromEntries(Object.entries(stocksOf(s, id)).map(([k, v]) => [k, clamp(see(id, k, v), 0, 100)])) as unknown as Stocks
+  const la = stocks(a)
+  const lb = stocks(b)
   const border = neighboursOf(s, a).includes(b)
   const d = km(capitalPoint(s, a), capitalPoint(s, b))
   const sea = A.military.equipment.ships >= 15 || A.military.equipment.aircraft >= 200

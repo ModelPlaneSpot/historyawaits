@@ -200,6 +200,10 @@ describe('supply, readiness and the assessment of a war', () => {
     expect(o.factors).toHaveLength(9)
     expect(o.factors.find((f) => f.key === 'strength')!.value).toBeGreaterThan(0.5)
     expect(o.factors.find((f) => f.key === 'logistics')!.value).toBeLessThan(0)
+    // Asked by a player who knows nothing of a country, it gives no exact figures away.
+    const blind = edit(pol, (d) => { d.sim!.nations.POL.intel.coverage = {} })
+    const seen = (v: string | null) => warOutlook(blind, 'POL', 'UKR', v).score
+    expect(seen('POL')).not.toBe(seen(null))
     // Without land border, ships or aircraft there is no war to win.
     expect(warOutlook(usa, 'PRY', 'MNG').score).toBeLessThan(0)
   })

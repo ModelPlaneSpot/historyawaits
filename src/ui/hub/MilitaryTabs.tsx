@@ -221,7 +221,7 @@ function Industry({ state, order }: { state: WorldState; order: Order }) {
         </div>
         {problem ? <p className="mil-problem">{problem}</p> : (
           <div className="mil-facts">
-            {pair('Price of one', fmtUsd(unit))}
+            {pair('Price of one', unit < 1e8 ? `$${(unit / 1e6).toFixed(1)}M` : fmtUsd(unit))}
             {pair('The whole order', fmtUsd(unit * qty))}
             {way === 'licence' && pair('Licence, paid at once', fmtUsd(licenceFee(unit * qty)))}
             {pair('First delivery', `after about ${ARMS[item].months} months`)}
@@ -302,7 +302,7 @@ export function MilitaryIntelTab({ state, entityId, setEntityId }: TabProps) {
   const rivals = useMemo(() => [...state.entities[me].relations].filter((r) => state.entities[r.otherEntityId]?.territoryRegionIds.length).sort((a, b) => a.opinion - b.opinion).slice(0, 6).map((r) => r.otherEntityId), [state, me])
   const id = entityId && entityId !== me && state.entities[entityId]?.territoryRegionIds.length ? entityId : (around.find((x) => !areAllied(state, me, x)) ?? rivals[0])
   const e = state.entities[id]
-  const outlook = useMemo(() => (e ? { ours: warOutlook(state, me, id), theirs: warOutlook(state, id, me) } : null), [state, me, id, e])
+  const outlook = useMemo(() => (e ? { ours: warOutlook(state, me, id, me), theirs: warOutlook(state, id, me, me) } : null), [state, me, id, e])
   const region = useMemo(() => {
     const mine = regionOf(state.entities[me])
     const l = new Set([me, ...around, ...Object.values(state.entities).filter((x) => x.territoryRegionIds.length && regionOf(x) === mine).map((x) => x.id)])
@@ -353,7 +353,7 @@ export function MilitaryIntelTab({ state, entityId, setEntityId }: TabProps) {
         <Card title="Intelligence estimates" id="mi-estimates" note="Ranges narrow as our agency learns more about the country (Intelligence page).">
           <table className="hub-table"><tbody>{estimates.map(([k, v]) => <tr key={k}><td>{k}</td><td className="num">{v.text}</td><td><span className={`mil-conf ${v.conf}`}>{CONFIDENCE_LABEL[v.conf]}</span></td></tr>)}</tbody></table>
         </Card>
-        <OutlookCard title={`If we attacked ${nm(state, id)}`} o={outlook.ours} note="What our general staff expects." />
+        <OutlookCard title={`If we attacked ${nm(state, id)}`} o={outlook.ours} note="What our general staff expects, from our intelligence estimates." />
         <OutlookCard title={`If ${nm(state, id)} attacked us`} o={outlook.theirs} note="As their general staff would see it: “we” are they." />
         <Card title="Balance of power in our region" id="mi-balance" note="Estimated fighting strength, compared with the strongest.">
           {region.map((x) => <Meter key={x.id} label={x.id === me ? `${nm(state, x.id)} (us)` : nm(state, x.id)} value={(x.v.value / best) * 100} word={n0(x.v.value)} hint={CONFIDENCE_LABEL[x.v.confidence]} />)}
