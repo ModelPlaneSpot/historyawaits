@@ -293,3 +293,15 @@ Rules live in `src/simulation/sim/ops`, state in `sim.ops` (`domain/schemas/ops.
 - `ui/map/OpsOverlay.tsx` draws on its own canvas above the map; forces move after the turn summary closes. `ui/hub/OperationsTab.tsx` is the list and the archive.
 - Save upgrade 28 adds operations to older games.
 - Browser check: `scripts/smoke-test-operations.mjs`.
+
+## Geopolitical intelligence
+
+Code in `src/simulation/sim/geo`, state in `sim.geo` (`domain/schemas/geo.ts`), page in `ui/hub/GeoTab.tsx` and `GeoWorld.tsx`.
+
+- `record.ts` is the file on every two countries. Trust, wars and incidents are stored for pairs with a history; the rest of `dossier()` is read from the world. `data.ts` has the real wars since 1945 and the long-standing border disputes. Record anything important between two countries with `noteIncident` or `remember`.
+- `assess.ts` is how a government decides: eight scored questions give a posture, and the posture tilts the IGPT brain (`postureBias`). `crisisMove` picks a government's step in a crisis. Both return the reasons that the player reads.
+- `month.ts` runs once a month: records, postures, territorial talks, alliances without trust, news about relations that changed level. It has its own dice (`geoRng`).
+- `world.ts` works out the dashboard and the values behind the map overlays. Nothing in it is stored.
+- News and decisions must name their causes. A shift without a recorded cause is not reported.
+- Save upgrade 31 opens the files in older games.
+- Checks: `geo.test.ts`, `scripts/smoke-test-geo.mjs` and `scripts/smoke-test-geo-world.mjs`.

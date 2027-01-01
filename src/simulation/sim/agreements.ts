@@ -10,6 +10,7 @@ import { incorporate, occupiedBy, regionList } from '../modules/sovereignty'
 import { transferRegion } from '../modules/territory'
 import { usdText } from './civicOrders'
 import { clamp, round } from './ids'
+import { trustBetween } from './geo/record'
 import { opinionOf } from './negotiation'
 import { areAllied, atWarTogether, conductOf, endTreaty, nearness, remember, threatOf, TREATY_NAME, treatiesBetween } from './relations'
 import { noteSale } from './affairs/store'
@@ -93,6 +94,8 @@ export function weighDeal(state: WorldState, deal: Deal, judge: string): { score
   const relation = (k: number) => add((op / 100) * k, op >= 0 ? 'our relations are good' : 'relations between us are poor')
   if (!same) add(-0.06, 'our political systems differ')
   add(((c.credibility - 65) / 100) * 0.7, c.credibility >= 65 ? 'you keep your agreements' : 'you have broken agreements before')
+  const trust = trustBetween(state, judge, other)
+  if (Math.abs(trust - 55) >= 12) add((trust - 55) / 260, trust >= 55 ? 'our governments have learned to trust each other' : 'there is little trust between our governments')
   if (c.aggression > 10) add(-c.aggression / 160, 'your recent use of force worries us')
   if (state.sanctions[`SANC-${other}-${judge}`] && !deal.conditions.includes('lift_sanctions')) add(-0.3, 'you are sanctioning us')
   // The situation between the two, not only the feeling (sim/geopolitics.ts).

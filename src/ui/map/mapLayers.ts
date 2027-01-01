@@ -4,6 +4,9 @@ import { URBAN_PCT } from '@/simulation/sim/cities'
 import areas from '@/data/generated/regionAreas.json'
 import { transportIndex } from '@/simulation/sim/infra'
 import { blocName } from '@/simulation/sim/order/blocs'
+import { confrontationRisk, influenceOver } from '@/simulation/sim/geo/world'
+import { dependence, mutual, pairKey, territorialIssue } from '@/simulation/sim/geo/record'
+import { areAllied, relationLevel, treatiesBetween } from '@/simulation/sim/relations'
 import { SERIES_COLORS } from '../hub/format'
 
 /**
@@ -14,7 +17,7 @@ import { SERIES_COLORS } from '../hub/format'
  * an orange ramp by escalation. The ramp poles were checked for contrast
  * and colour-blind separation against the map's ocean (#0c1418).
  */
-export type MapLayer = 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'density' | 'urban' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'orgs' | 'crises'
+export type MapLayer = 'hostile' | 'friendly' | 'alliances' | 'partners' | 'disputes' | 'influence' | 'tensions' | 'political' | 'economy' | 'military' | 'stability' | 'relations' | 'trade' | 'infrastructure' | 'technology' | 'population' | 'density' | 'urban' | 'growth' | 'debt' | 'inflation' | 'age' | 'popgrowth' | 'migration' | 'emissions' | 'air' | 'water' | 'tourism' | 'softpower' | 'separatism' | 'alignment' | 'orgs' | 'crises'
 
 export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: string }[] = [
   { id: 'political', label: 'Political', low: '', high: '' },
@@ -42,6 +45,13 @@ export const MAP_LAYERS: { id: MapLayer; label: string; low: string; high: strin
   { id: 'separatism', label: 'Support for independence movements', low: 'Low', high: 'High' },
   { id: 'alignment', label: 'Power blocs', low: '', high: '' },
   { id: 'orgs', label: 'Alliances & unions', low: '', high: '' },
+  { id: 'hostile', label: 'Hostile countries', low: 'Cool', high: 'Hostile' },
+  { id: 'friendly', label: 'Friendly countries', low: 'Warm', high: 'Close' },
+  { id: 'alliances', label: 'Military alliances', low: '', high: '' },
+  { id: 'partners', label: 'Economic partnerships', low: 'Some ties', high: 'Dependent' },
+  { id: 'disputes', label: 'Territorial disputes', low: '', high: '' },
+  { id: 'influence', label: 'Regional influence', low: 'Little', high: 'Strong' },
+  { id: 'tensions', label: 'Diplomatic tensions', low: 'Strained', high: 'Close to war' },
   { id: 'crises', label: 'Crises', low: 'Tension', high: 'Breaking point' },
 ]
 
@@ -50,8 +60,12 @@ const DIV = ['#eb6263', '#383838', '#519ced']
 /** The same power keeps the same colour all game long. */
 const BLOC_HUE: Record<string, number> = { USA: 0, CHN: 1, RUS: 5, IND: 2 }
 const CRISIS = ['#6b3418', '#f0905a']
+const HOSTILE = ['#5b2f33', '#f2696a']
+const FRIENDLY = ['#26466b', '#7db8f7']
+/** Layers seen from one country: the selected one, or the player's. */
+export const FOCUS_LAYERS: MapLayer[] = ['hostile', 'friendly', 'alliances', 'partners', 'influence']
 export const NO_DATA = '#262c33'
-export const RAMPS: Record<'seq' | 'div' | 'crisis', string[]> = { seq: SEQ, div: DIV, crisis: CRISIS }
+export const RAMPS: Record<LayerData['kind'], string[]> = { seq: SEQ, div: DIV, crisis: CRISIS, hostile: HOSTILE, friendly: FRIENDLY }
 
 function hex(c: string): [number, number, number] {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]
@@ -70,7 +84,7 @@ export function rampColor(stops: string[], t: number): string {
 export interface LayerData {
   colors: Map<string, string>
   values: Map<string, string>
-  kind: 'seq' | 'div' | 'crisis'
+  kind: 'seq' | 'div' | 'crisis' | 'hostile' | 'friendly'
   /** Named groups instead of a scale. */
   groups?: { label: string; color: string }[]
 }
@@ -78,7 +92,7 @@ export interface LayerData {
 const log = (v: number) => Math.log10(Math.max(1, v))
 
 /** The colour and readable value of every country for a layer. */
-export function computeLayer(state: WorldState, layer: MapLayer, orgId = 'NATO'): LayerData | null {
+export function computeLayer(state: WorldState, layer: MapLayer, orgId = 'NATO', focusId?: string | null): LayerData | null {
   if (layer === 'political') return null
   const sim = state.sim
   const player = state.playerEntityId
@@ -93,6 +107,81 @@ export function computeLayer(state: WorldState, layer: MapLayer, orgId = 'NATO')
       values.set(e.id, `Opinion ${op > 0 ? '+' : ''}${Math.round(op)}`)
     }
     return { colors, values, kind: 'div' }
+  }
+  const focus = focusId && state.entities[focusId] ? focusId : player
+  const F = state.entities[focus]?.name ?? ''
+  if (layer === 'hostile' || layer === 'friendly') {
+    for (const e of ents) {
+      if (e.id === focus) { colors.set(e.id, '#efefef'); values.set(e.id, focus === player ? 'You' : F); continue }
+      const op = Math.round(mutual(state, focus, e.id))
+      const v = layer === 'hostile' ? -op : op
+      colors.set(e.id, v >= 12 ? rampColor(layer === 'hostile' ? HOSTILE : FRIENDLY, (v - 12) / 70) : NO_DATA)
+      values.set(e.id, `${relationLevel(op)} with ${F} (${op > 0 ? '+' : ''}${op})`)
+    }
+    return { colors, values, kind: layer }
+  }
+  if (layer === 'alliances') {
+    const groups = [{ label: F, color: '#efefef' }, { label: `Allied with ${F}`, color: SERIES_COLORS[0] }, { label: `Allied with a country hostile to ${F}`, color: '#eb6263' }, { label: 'In another alliance', color: '#8a7a45' }, { label: 'No military alliance', color: '#3a4149' }]
+    const csto = sim?.orgs.CSTO?.active ? sim.orgs.CSTO.memberIds : []
+    const allied = (a: string, b: string) => areAllied(state, a, b) || (csto.includes(a) && csto.includes(b))
+    const foes = ents.filter((e) => e.id !== focus && mutual(state, focus, e.id) <= -40 && !allied(focus, e.id)).map((e) => e.id)
+    for (const e of ents) {
+      const names = [...new Set(e.allianceIds.filter((t) => state.treaties[t]?.active).flatMap((t) => (t === 'TREATY-NATO' ? ['NATO'] : state.treaties[t].memberIds.filter((x) => x !== e.id).map((x) => state.entities[x]?.name ?? x))))].concat(csto.includes(e.id) ? ['the CSTO'] : [])
+      const i = e.id === focus ? 0 : allied(focus, e.id) ? 1 : foes.some((x) => x !== e.id && allied(x, e.id)) ? 2 : names.length ? 3 : 4
+      colors.set(e.id, groups[i].color)
+      values.set(e.id, names.length ? `Allied with ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` and ${names.length - 4} more` : ''}` : 'No military alliance')
+    }
+    return { colors, values, kind: 'seq', groups }
+  }
+  if (layer === 'partners') {
+    for (const e of ents) {
+      if (e.id === focus) { colors.set(e.id, '#efefef'); values.set(e.id, F); continue }
+      const ours = dependence(state, focus, e.id)
+      const theirs = dependence(state, e.id, focus)
+      const v = Math.max(ours.value, theirs.value)
+      const deal = treatiesBetween(state, focus, e.id).some((t) => t.type === 'trade_agreement')
+      colors.set(e.id, v >= 5 || deal ? rampColor(SEQ, Math.max(v, 8) / 70) : NO_DATA)
+      values.set(e.id, v >= 5 ? `${F} depends on it ${ours.value}/100; it depends on ${F} ${theirs.value}/100` : deal ? 'A trade agreement, little trade yet' : `No close economic ties with ${F}`)
+    }
+    return { colors, values, kind: 'seq' }
+  }
+  if (layer === 'influence') {
+    for (const e of ents) {
+      if (e.id === focus) { colors.set(e.id, '#efefef'); values.set(e.id, F); continue }
+      const v = influenceOver(state, focus, e.id)
+      colors.set(e.id, v >= 5 ? rampColor(SEQ, (v - 5) / 70) : NO_DATA)
+      values.set(e.id, `Influence of ${F}: ${v}/100`)
+    }
+    return { colors, values, kind: 'seq' }
+  }
+  if (layer === 'disputes' || layer === 'tensions') {
+    const pairs = new Set(Object.keys(sim?.geo?.pairs ?? {}))
+    for (const r of sim?.order?.rivalries ?? []) pairs.add(pairKey(r.a, r.b))
+    const top = new Map<string, { v: number; text: string[] }>()
+    const put = (id: string, v: number, text: string) => { const t = top.get(id) ?? { v: 0, text: [] }; if (v > t.v) { t.v = v; t.text.unshift(text) } else t.text.push(text); top.set(id, t) }
+    for (const k of pairs) {
+      const [a, b] = k.split('|')
+      if (!state.entities[a] || !state.entities[b]) continue
+      if (layer === 'disputes') {
+        const d = territorialIssue(state, a, b)
+        if (!d.serious) continue
+        const hot = confrontationRisk(state, a, b).value >= 50 ? 2 : 1
+        put(a, hot, `with ${state.entities[b].name}: ${d.text}`)
+        put(b, hot, `with ${state.entities[a].name}: ${d.text}`)
+      } else if (mutual(state, a, b) <= -15) {
+        const r = confrontationRisk(state, a, b)
+        if (r.value < 15) continue
+        put(a, r.value, `${state.entities[b].name} ${r.value}/100`)
+        put(b, r.value, `${state.entities[a].name} ${r.value}/100`)
+      }
+    }
+    const groups = [{ label: 'Dispute that could turn into war, or has', color: '#eb6263' }, { label: 'Open dispute', color: '#d9a13f' }, { label: 'No serious dispute', color: '#3a4149' }]
+    for (const e of ents) {
+      const t = top.get(e.id)
+      colors.set(e.id, layer === 'disputes' ? groups[t ? 2 - t.v : 2].color : t ? rampColor(CRISIS, (t.v - 15) / 80) : NO_DATA)
+      values.set(e.id, !t ? (layer === 'disputes' ? 'No serious territorial dispute' : 'No dangerous tension') : layer === 'disputes' ? `Dispute ${t.text.slice(0, 2).join('; ')}` : `Tension with ${t.text.slice(0, 3).join(', ')}`)
+    }
+    return layer === 'disputes' ? { colors, values, kind: 'seq', groups } : { colors, values, kind: 'crisis' }
   }
   if (layer === 'alignment') {
     const poles = (sim?.order?.poles ?? []).map((p) => p.id)

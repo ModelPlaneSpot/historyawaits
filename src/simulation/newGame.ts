@@ -8,6 +8,7 @@ import treatiesData from '@/data/generated/treaties.json'
 import { applyOpeningScenario } from './openingScenario'
 import { ensureSim } from './sim'
 import { setupMil } from './sim/mil'
+import { openFiles } from './sim/geo'
 
 export function createNewGame(playerEntityId: string, calendarStartYear: number = getActiveCalendarStartYear()): WorldState {
   setActiveCalendarStartYear(calendarStartYear)
@@ -53,6 +54,9 @@ export function createNewGame(playerEntityId: string, calendarStartYear: number 
   ensureSim(state)
   applyOpeningScenario(state)
   setupMil(state)
+  // Again, now that the wars of the opening scenario are under way.
+  delete state.sim!.geo
+  openFiles(state)
   syncOps(state, 0)
   recordStart(state)
   return WorldState.parse(state)

@@ -13,6 +13,7 @@ import { warOutlook } from '@/simulation/sim/mil/outlook'
 import { orderBias } from '@/simulation/sim/order/bias'
 import { learnedDiplomaticAdjustment } from './diplomaticModel'
 import { diplomaticFit, peaceOutlook } from '@/simulation/sim/geopolitics'
+import { assess, postureBias, type Assessment } from '@/simulation/sim/geo/assess'
 
 /** A scored, explained decision IGPT would make for a country. */
 export interface IgptDecision {
@@ -46,6 +47,8 @@ export function isInternalMove(move: IgptMove): boolean {
 export interface ThinkOptions {
   /** Random tie-break noise (AI countries); omit for stable player advice. */
   rng?: () => number
+  /** The country's own reading of its position, when already made. */
+  assessment?: Assessment
 }
 
 /** Every option this country has right now, scored and explained, best first. */
@@ -53,6 +56,8 @@ export function think(index: WorldIndex, actorId: string, opts: ThinkOptions = {
   const self = index.state.entities[actorId]
   if (!self || !isAlive(self)) return []
   const sit = situation(index, self)
+  // First the position, then the options (sim/geo/assess.ts).
+  const position = opts.assessment ?? assess(index.state, index, actorId)
   const candidates = [...targetedCandidates(index, sit), ...internalCandidates(index, sit)]
 
   const decisions = candidates.map((c) => {
@@ -73,6 +78,11 @@ export function think(index: WorldIndex, actorId: string, opts: ThinkOptions = {
     if (ob.delta !== 0) {
       score += ob.delta
       if (ob.reason) reasons.push(ob.reason)
+    }
+    const pb = postureBias(index.state, position, actorId, c.move, c.targetId)
+    if (pb.delta !== 0) {
+      score += pb.delta
+      if (pb.reason) reasons.push(pb.reason)
     }
     // Blocs, rivalries, arms races, leaders (sim/order).
     const wo = orderBias(index.state, index, actorId, c.move, c.targetId)

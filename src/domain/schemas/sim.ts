@@ -9,6 +9,7 @@ import { Chat } from './chat'
 import { Navy } from './navy'
 import { Operations } from './ops'
 import { MilWorld } from './mil'
+import { Geo } from './geo'
 import { WorldEvent } from './events'
 import { Conduct, DiplomaticMemory, Obligation, OwnershipRecord, ProposalRecord, Talk } from './statecraft'
 import { Bill, Cluster, CompanyScandal, DevelopmentBank, DevelopmentLoan, EconomicZone, Epidemic, LobbyRequest, Movement, NationClimate, NationCulture, NationPlan, NationEpidemic, FdiWorld, NationFund, NationInvestment, NationLabor, RescueProgramme, WorldClimate } from './systems'
@@ -444,6 +445,11 @@ export const ObjectiveKind = z.enum([
   'reduce_debt',
   'reclaim_territory',
   'expand_trade',
+  'protect_integrity',
+  'economic_influence',
+  'regional_alliances',
+  'resolve_dispute',
+  'contain_neighbour',
   'rebuild',
 ])
 export type ObjectiveKind = z.infer<typeof ObjectiveKind>
@@ -836,6 +842,11 @@ export const CrisisKind = z.enum([
   'cyber_incident',
   'territorial_dispute',
   'government_collapse',
+  'diplomatic_expulsion',
+  'airspace_violation',
+  'sanctions_dispute',
+  'intelligence_scandal',
+  'disputed_election',
 ])
 export type CrisisKind = z.infer<typeof CrisisKind>
 
@@ -860,6 +871,8 @@ export const Crisis = z.object({
   log: z.array(z.object({ turn: z.number().int(), text: z.string(), escalation: z.number() })),
   status: z.enum(['active', 'resolved', 'war', 'faded']),
   outcome: z.string().nullable(),
+  /** Steps the governments took, with their reasons, newest last. */
+  moves: z.array(z.object({ turn: z.number().int(), by: z.string(), opt: z.string(), why: z.string() })).optional(),
   /** Player responses used (option ids), so each is used once per crisis. */
   playerResponses: z.array(z.string()),
 })
@@ -956,6 +969,8 @@ export const SimState = z.object({
   urban: z.record(z.string(), UrbanState).optional(),
   armsSales: z.array(z.object({ turn: z.number().int(), sellerId: z.string(), buyerId: z.string(), unit: z.string(), quantity: z.number(), usd: z.number() })).optional(),
   relWatch: z.array(z.object({ turn: z.number().int(), op: z.record(z.string(), z.number()) })).optional(),
+  /** Relations on record, postures and decisions (sim/geo). */
+  geo: Geo.optional(),
   /** Turn of the last month-end processing. */
   lastMonthTurn: z.number().int(),
 })

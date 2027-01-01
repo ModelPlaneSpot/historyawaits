@@ -12,6 +12,7 @@ import { ENERGY_GOODS, PRODUCER_SHARES } from './goods'
 import { clamp, round } from './ids'
 import { importDependence } from './markets'
 import { opinionOf } from './negotiation'
+import { trustBetween } from './geo/record'
 import { areAllied, atWarTogether, conductOf, memoriesOf, memoryNow, nearness, relationLevel, threatOf, treatiesBetween } from './relations'
 
 /**
@@ -150,11 +151,16 @@ export function diplomaticFit(s: WorldState, from: string, to: string, kind: Fit
   const theyFight = enemiesOf(s, to).length > 0 && !fightingTogether(s, from, to) && !areAllied(s, from, to)
   const fresh = freshStart(s, from, to)
   switch (kind) {
-    case 'friendship':
+    case 'friendship': {
+      // In wartime nobody courts the sworn ally of the country that is attacking it.
+      const bound = (x: string, y: string) => areAllied(s, x, y) || !!(s.sim?.orgs.CSTO?.active && s.sim.orgs.CSTO.memberIds.includes(x) && s.sim.orgs.CSTO.memberIds.includes(y))
+      if (!enemy && enemiesOf(s, from).some((x) => bound(x, to))) return no(`${T} is allied with a country we are fighting`)
+      if (!enemy && enemiesOf(s, to).some((x) => bound(x, from))) return no(`${T} is at war with our ally`)
       if (dispute.serious && !enemy && !fresh) return no(`${dispute.text} stands between us`)
       if (op <= -40 && !enemy && !fresh) return no(`relations with ${T} are ${relationLevel(op).toLowerCase()}, and nothing has changed to justify an opening`)
       if (enemy && op < 10) return together
       return { ok: true, why: fresh && op < 0 ? 'a new government gives both sides a chance to start again' : `better relations with ${T} serve us`, enemy: null }
+    }
     case 'trade':
       if (sanctions) return no('sanctions are in force between us')
       if (busy && op < 40 && !enemy) return no('we are at war; this is not the moment for trade talks as if nothing were happening')
@@ -167,6 +173,7 @@ export function diplomaticFit(s: WorldState, from: string, to: string, kind: Fit
       if (dispute.serious) return no(`${dispute.text} stands between us`)
       if (startedWar(s, to)) return no(`${T} is fighting a war of its own choosing`)
       if (rival && !enemy) return no(`${T} is a rival of ours`)
+      if (trustBetween(s, from, to) < 35) return no(`our governments do not trust each other enough (${Math.round(trustBetween(s, from, to))} of 100)`)
       if (op >= 40 && back >= 35) return { ok: true, why: `our relations with ${T} are ${relationLevel(op).toLowerCase()}`, enemy: null }
       if (enemy && op >= 10 && back >= 10) return { ...together, why: `we both face ${E}` }
       return no(`an alliance needs strong relations, and ours with ${T} are ${relationLevel(op).toLowerCase()} (${Math.round(op)})`)
@@ -176,6 +183,7 @@ export function diplomaticFit(s: WorldState, from: string, to: string, kind: Fit
     case 'technology':
       if (sanctions) return no('sanctions are in force between us')
       if (dispute.serious || (rival && !enemy)) return no(dispute.serious ? `${dispute.text} stands between us` : `sensitive technology is not shared with a rival`)
+      if (trustBetween(s, from, to) < 35) return no(`our governments do not trust each other enough (${Math.round(trustBetween(s, from, to))} of 100)`)
       if (op >= 25 && back >= 20) return { ok: true, why: `${T} is a partner we trust with research`, enemy: null }
       return enemy && op >= 10 ? { ...together, why: `we both need to keep ahead of ${E}` } : no('there is too little trust for sharing technology')
     case 'arms':

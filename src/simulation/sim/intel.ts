@@ -302,7 +302,7 @@ function completeOp(state: WorldState, actorId: string, op: NationIntel['ops'][n
       category: 'diplomacy', importance: def.hostile ? 'major' : 'medium', historyCategory: 'intelligence', consequences: [`Relations between ${target.name} and ${actor.name} fall`],
     })
     // An exposed attack is a diplomatic crisis between the two.
-    if (def.hostile) startCrisis(state, op.kind === 'cyber_attack' ? 'cyber_incident' : 'diplomatic_confrontation', [op.targetId, actorId], turn, `${target.name} has caught ${actor.name}'s ${n.intel.agency} carrying out ${def.name.toLowerCase()} and is demanding answers.`, [`Exposed ${def.name.toLowerCase()}`], 30)
+    if (def.hostile) startCrisis(state, op.kind === 'cyber_attack' ? 'cyber_incident' : 'intelligence_scandal', [op.targetId, actorId], turn, `${target.name} has caught ${actor.name}'s ${n.intel.agency} carrying out ${def.name.toLowerCase()} and is demanding answers.`, [`Exposed ${def.name.toLowerCase()}`], 30)
   } else if (success && op.kind === 'cyber_attack') {
     pushNews(state, turn, `Cyber Attack Hits ${target.name}`, `A major cyber attack has disrupted government and banking networks in ${target.name}. The attackers have not been identified.`, [op.targetId], { category: 'technology', importance: 'medium', historyCategory: 'intelligence' })
   }

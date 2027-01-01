@@ -5,6 +5,29 @@ import { relationLevel, threatOf } from '@/simulation/sim/relations'
 import { diplomaticFit, geoBriefing, opinionTrend, relationFactors, type BriefItem, type Briefing, type FitKind } from '@/simulation/sim/geopolitics'
 import { CountryChip, CountryPicker } from './common'
 import { useOrder, type TabProps } from './kit'
+import { DecisionsView, PairView, WorldView, type Pair } from './GeoWorld'
+
+const VIEWS = [['brief', 'Our briefing'], ['world', 'The world'], ['pair', 'Two countries'], ['decisions', 'Governments and decisions']] as const
+
+/** Geopolitical intelligence: our own briefing, the state of the world, the
+ *  file on any two countries, and what governments decide and why. */
+export function GeoTab(props: TabProps) {
+  const { state, entityId } = props
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>('brief')
+  const [two, setTwo] = useState<Pair>({ a: state.playerEntityId, b: entityId && entityId !== state.playerEntityId ? entityId : null })
+  const openPair = (a: string, b: string) => { setTwo({ a, b }); setView('pair') }
+  return (
+    <div className="hub-sys">
+      <div className="hub-subtabs" role="tablist" aria-label="Geopolitical intelligence">
+        {VIEWS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}
+      </div>
+      {view === 'brief' && <OurBriefing {...props} />}
+      {view === 'world' && <WorldView state={state} openPair={openPair} />}
+      {view === 'pair' && <PairView state={state} pair={two} setPair={setTwo} />}
+      {view === 'decisions' && <DecisionsView {...props} openPair={openPair} />}
+    </div>
+  )
+}
 
 /**
  * The geopolitical briefing: what the player's analysts see coming, and what
@@ -71,7 +94,7 @@ function Relationship({ state, id }: { state: WorldState; id: string }) {
   )
 }
 
-export function GeoTab({ state, entityId, setEntityId }: TabProps) {
+function OurBriefing({ state, entityId, setEntityId }: TabProps) {
   const order = useOrder()
   const brief = useMemo(() => geoBriefing(state), [state])
   const me = state.playerEntityId

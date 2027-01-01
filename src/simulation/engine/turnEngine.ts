@@ -7,6 +7,7 @@ import { advanceChats } from '../sim/chat'
 import { aiFleets, moveFleets, navalMonth, navyRng } from '../sim/navy'
 import { advanceOps } from '../sim/ops'
 import { advanceMil } from '../sim/mil'
+import { advanceGeo } from '../sim/geo'
 import { produce } from 'immer'
 import type { WorldEntity, WorldState } from '@/domain/schemas'
 import { advanceEconomy, applySanctionsAndTrade } from '../modules/economy'
@@ -151,6 +152,7 @@ export const STAGES: Stage[] = [
   { id: 'intelligence', label: 'Intelligence agencies and covert operations', cadence: 'month', run: (s, c) => advanceIntel(s, c.turn, c.rng) },
   { id: 'crises', label: 'International and domestic crises', cadence: 'month', run: (s, c) => advanceCrises(s, c.turn, c.rng) },
   { id: 'order', label: 'Leaders, blocs, rivalries, armed forces, straits, the UN and national ambitions', cadence: 'month', run: (s, c) => advanceOrder(s, c.turn, c.rng) },
+  { id: 'geo', label: 'Relations on record, national postures, territorial talks and shifts between countries', cadence: 'month', run: (s, c) => advanceGeo(s, c.turn) },
   { id: 'strategy', label: 'National objectives and strategic moves', cadence: 'month', run: (s, c) => advanceStrategy(s, c.turn, c.rng) },
   { id: 'ai', label: 'AI national decisions', cadence: 'tick', run: (s, c) => runIgpt(s, c.turn, c.rng) },
   { id: 'navy', label: 'Fleets at sea: voyages, presence, escorts, blockades and naval battles', cadence: 'tick', run: (s, c) => {

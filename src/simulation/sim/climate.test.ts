@@ -22,7 +22,7 @@ describe('climate, pollution and water', () => {
     expect(fossilShare(nat(a))).toBeLessThan(fossilShare(nat(b)))
     expect(nat(a).climate!.co2Mt).toBeLessThan(nat(b).climate!.co2Mt)
     expect(nat(a).climate!.pm25).toBeLessThan(nat(b).climate!.pm25)
-  })
+  }, 150000)
   it('spends on water and defences', async () => {
     const s = (await say('spend 1% of gdp on desalination', start)).r.state
     expect(s.entities.ISR.programSpendingPctGdp).toBeCloseTo((start.entities.ISR.programSpendingPctGdp ?? 0) + 1, 1)

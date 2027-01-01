@@ -19,7 +19,7 @@ import { OpsDetail, OpsFilters } from './OpsControls'
 import { controlPattern, type Hit } from './opsLayer'
 import { controlMap } from '@/simulation/sim/ops'
 import { useOpsStore, markersFor } from '@/state/opsStore'
-import { MAP_LAYERS, RAMPS, computeLayer } from './mapLayers'
+import { FOCUS_LAYERS, MAP_LAYERS, RAMPS, computeLayer } from './mapLayers'
 import { useGameStore } from '@/state/gameStore'
 import { useLocalFacts } from '@/data/localFacts'
 import { resolveEntityIdForAdmin0, type Admin0Feature } from './geoLookup'
@@ -181,7 +181,7 @@ export function MapView({
   const setLayer = useGameStore((s) => s.setMapLayer)
   const mapOrgId = useGameStore((s) => s.mapOrgId)
   const setMapOrgId = useGameStore((s) => s.setMapOrgId)
-  const layerData = useMemo(() => computeLayer(worldState, layer, mapOrgId), [worldState, layer, mapOrgId])
+  const layerData = useMemo(() => computeLayer(worldState, layer, mapOrgId, selectedEntityId), [worldState, layer, mapOrgId, selectedEntityId])
   const orgChoices = useMemo(() => Object.values(worldState.sim?.orgs ?? {}).filter((o) => o.active && o.memberIds.length > 1).sort((a, b) => (a.id === 'UN' ? 1 : 0) - (b.id === 'UN' ? 1 : 0) || b.memberIds.length - a.memberIds.length), [worldState.sim?.orgs])
 
   useEffect(() => {
@@ -754,6 +754,7 @@ export function MapView({
       {layerData && !legendOpen ? (
         <div className="map-legend map-legend-layer">
           <div className="map-legend-title">{MAP_LAYERS.find((l) => l.id === layer)?.label}</div>
+          {FOCUS_LAYERS.includes(layer) && <div className="map-legend-focus">Seen from {worldState.entities[selectedEntityId ?? '']?.name ?? worldState.entities[worldState.playerEntityId]?.name}. Select another country to change it.</div>}
           {layerData.groups ? layerData.groups.map((g) => <div key={g.label} className="map-legend-row"><span className="map-legend-swatch" style={{ background: g.color }} />{g.label}</div>) : <><div className="map-legend-ramp" style={{ background: `linear-gradient(90deg, ${RAMPS[layerData.kind].join(', ')})` }} />
           <div className="map-legend-ends"><span>{MAP_LAYERS.find((l) => l.id === layer)?.low}</span><span>{MAP_LAYERS.find((l) => l.id === layer)?.high}</span></div></>}
           <div className="map-legend-row"><span className="map-legend-swatch" style={{ background: '#e8b95a', transform: 'rotate(45deg) scale(0.7)' }} />Conference</div>

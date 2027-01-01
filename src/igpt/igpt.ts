@@ -1,4 +1,4 @@
-import type { WorldState } from '@/domain/schemas'
+import type { PostureKind, WorldState } from '@/domain/schemas'
 import { applyDeclareWar, applyProposePeace } from '@/simulation/modules/war'
 import {
   applyFormAlliance,
@@ -13,6 +13,9 @@ import { applyBuildUnits, applyDemobilize, applyMobilize } from '@/simulation/mo
 import { pushNews } from '@/simulation/modules/news'
 import { remember } from '@/simulation/sim/relations'
 import { atWarWith, buildWorldIndex, isAlive, maySign, noteSigned, type WorldIndex } from './context'
+import { assess } from '@/simulation/sim/geo/assess'
+import { noteDecision } from '@/simulation/sim/geo/month'
+import { noteIncident, pairKey, trustBetween } from '@/simulation/sim/geo/record'
 import { ACT_THRESHOLD, isInternalMove, think, type IgptDecision } from './brain'
 import { evaluateOutcomes, recordDecision } from './memory'
 
@@ -37,8 +40,9 @@ export function runIgpt(state: WorldState, turn: number, rng: () => number): voi
     const cadence = index.wars.has(entity.id) ? WARTIME_CADENCE : PEACETIME_CADENCE
     if ((turn + hashId(entity.id)) % cadence !== 0) continue
 
-    for (const decision of chooseActions(think(index, entity.id, { rng }))) {
-      executeDecision(state, index, decision, turn)
+    const assessment = assess(state, index, entity.id)
+    for (const decision of chooseActions(think(index, entity.id, { rng, assessment }))) {
+      executeDecision(state, index, decision, turn, assessment.posture)
     }
   }
 }
@@ -69,13 +73,13 @@ export function adviseCountry(state: WorldState, entityId: string, limit = 6): I
   return out
 }
 
-function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, turn: number): void {
+function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, turn: number, posture: PostureKind | null = null): void {
   const actor = state.entities[d.actorId]
   const target = d.targetId ? state.entities[d.targetId] : null
   if (!actor) return
   const c = d.candidate
   const news = (headline: string, body: string, importance: 'minor' | 'medium' | 'major' = 'minor', category: 'diplomacy' | 'economy' | 'military' = 'diplomacy') =>
-    pushNews(state, turn, headline, body, target ? [actor.id, target.id] : [actor.id], { category, importance, locationEntityId: actor.id })
+    pushNews(state, turn, headline, body, target ? [actor.id, target.id] : [actor.id], { category, importance, locationEntityId: actor.id, causes: d.reasons.filter((r) => !/^(?:Lesson|Caution|Experience|Learned)/.test(r)).slice(0, 3) })
 
   let done = true
   // Several countries decide in one tick, so the limit is checked again here.
@@ -105,7 +109,12 @@ function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, 
       break
     case 'improve_relations':
       if (!target) return
-      applyImproveRelations(state, actor.id, target.id)
+      {
+        // Words go as far as trust carries them.
+        const points = Math.round(4 + trustBetween(state, actor.id, target.id) * 0.16)
+        applyImproveRelations(state, actor.id, target.id, points)
+        if (state.sim?.geo?.pairs[pairKey(actor.id, target.id)]) noteIncident(state, actor.id, target.id, points / 4, `${actor.name} reached out to ${target.name}`, turn)
+      }
       break
     case 'form_alliance':
       if (!target || index.allies.get(actor.id)?.has(target.id) || !mayAgree('defense_pact')) return
@@ -152,6 +161,7 @@ function executeDecision(state: WorldState, index: WorldIndex, d: IgptDecision, 
   recordDecision(state, index, actor.id, d.move)
   const entry = { turn, actorId: actor.id, targetId: d.targetId, move: d.move, summary: `${actor.name}: ${d.summary}`, reasons: d.reasons.slice(0, 4) }
   pushBounded(state.igpt.log, entry)
+  if (!isInternalMove(d.move)) noteDecision(state, { turn, actorId: actor.id, targetId: d.targetId, kind: d.move, summary: entry.summary, reasons: d.reasons.filter((r) => !/^(?:Experience|Learned)/.test(r)).slice(0, 4), posture })
   if (actor.id === state.playerEntityId) pushBounded(state.igpt.playerLog, entry)
 }
 

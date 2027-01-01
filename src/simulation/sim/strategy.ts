@@ -14,6 +14,7 @@ import { appointMinister, minister, politicalSystem } from './people'
 import { releaseReserves, setBilateralTariff, stockpileGood } from './tradePolicy'
 import { yearsToTicks } from '../gameDate'
 import { registerUpgrade } from './core'
+import { territorialIssue } from './geo/record'
 
 /**
  * Strategic AI (spec part 1): every country holds a few objectives derived
@@ -31,7 +32,7 @@ import { registerUpgrade } from './core'
  */
 
 const EVAL_EVERY = 30 // ticks (about three months)
-const MAX_OBJECTIVES = 4
+const MAX_OBJECTIVES = 5
 /** The most living-world moves the AI makes in one month, worldwide. */
 export const MONTHLY_EVENT_BUDGET = 12
 
@@ -99,6 +100,7 @@ export function deriveObjectives(state: WorldState, index: WorldIndex, e: WorldE
   if (rival) add('counter_rival', 0.3 + (d?.aggression ?? 0) * 0.4, `${name(rival)} is a long-standing rival.`, rival, 'long')
   const claim = (d?.claims ?? []).find((id) => state.entities[id] && isAlive(state.entities[id]))
   if (claim && (d?.aggression ?? 0) > 0.5) add('reclaim_territory', (d?.aggression ?? 0) * 0.6, `${e.name} claims territory held by ${name(claim)}.`, claim, 'long')
+  const near = [...new Set([...(index.neighbors.get(e.id) ?? []), ...(d?.claims ?? []), ...(d?.rivals ?? [])])].filter((x) => state.entities[x] && isAlive(state.entities[x]))
   const ranks = index.ranks.get(e.id)
   if (ranks && ranks.military <= 6 && (d?.aggression ?? 0) > 0.4) add('regional_hegemony', 0.3 + (d?.aggression ?? 0) * 0.3, `One of the strongest militaries in the world (rank ${ranks.military}).`, null, 'long')
   if (e.military.techLevel < 50 && ((d?.militaryFocus ?? 0) > 0.5 || threat.level > 1)) add('modernize_military', clamp(0.25 + (50 - e.military.techLevel) / 100 + threat.level * 0.1, 0.2, 0.8), `Military technology is ${Math.round(e.military.techLevel)}/100.`, null, 'long')
@@ -109,6 +111,24 @@ export function deriveObjectives(state: WorldState, index: WorldIndex, e: WorldE
   if (exportShare > 0.3 || punished) add('expand_trade', clamp(exportShare + (punished ? 0.3 : 0), 0.2, 0.8), punished ? 'Its exports face foreign tariffs.' : `Exports are ${Math.round(exportShare * 100)}% of GDP.`)
   if ((n.bonuses.warDamage ?? 0) > 0.03 && !atWar(index, e.id)) add('rebuild', 0.8, 'The country is recovering from war damage.')
   if (n.space.agency && n.space.budgetPctGdp > 0.05) add('space_prestige', 0.2 + n.space.budgetPctGdp, `${n.space.agency} is a source of national prestige.`, null, 'long')
+  // Land: what others hold or claim of ours, and disputes better settled than fought over.
+  const held = Object.values(near).map((x) => ({ x, l: territorialIssue(state, e.id, x) })).filter((y) => y.l.serious)
+  const taken = held.find((y) => y.l.heldByB > 0)
+  if (taken) add('protect_integrity', 0.75, `${name(taken.x)} occupies part of its territory: ${taken.l.text}.`, taken.x, 'long')
+  else if (n.politics.separatism > 45) add('protect_integrity', clamp(n.politics.separatism / 110, 0.3, 0.8), `Support for breaking away stands at ${Math.round(n.politics.separatism)}% in parts of the country.`, null, 'long')
+  const open = held.find((y) => !y.l.heldByB && y.x !== claim)
+  if (open && (d?.diplomacy ?? 0.5) >= 0.35) add('resolve_dispute', 0.25 + (d?.diplomacy ?? 0.5) * 0.35, `An open dispute with ${name(open.x)}: ${open.l.text}.`, open.x, 'long')
+  // Neighbours that grow too strong, friends or not.
+  const own = Math.max(1, index.strength.get(e.id) ?? 1)
+  const big = (index.neighbors.get(e.id) ?? []).filter((x) => index.strength.has(x) && !index.allies.get(e.id)?.has(x)).map((x) => ({ x, r: index.strength.get(x)! / own, op: e.relations.find((q) => q.otherEntityId === x)?.opinion ?? 0 })).filter((y) => y.r > 2.5 && y.op < 25).sort((a, b) => b.r - a.r)[0]
+  if (big) add('contain_neighbour', clamp(0.2 + Math.log10(big.r) * 0.25 - big.op / 250, 0.15, 0.7), `${name(big.x)} next door is ${big.r >= 10 ? Math.round(big.r) : big.r.toFixed(1)} times as strong.`, big.x, 'long')
+  const allied = index.allies.get(e.id)?.size ?? 0
+  if (!d?.neutral && allied === 0) add('regional_alliances', clamp(0.25 + threat.level * 0.15 + (d?.diplomacy ?? 0.5) * 0.2, 0.2, 0.75), 'No country has promised to defend it.', null, 'long')
+  if (ranks && ranks.economy <= 25) add('economic_influence', clamp(0.55 - ranks.economy * 0.012 + (d?.economicFocus ?? 0.5) * 0.15, 0.2, 0.7), `Its economy is number ${ranks.economy} in the world, and markets abroad are its strongest lever.`, null, 'long')
+  // Nobody drifts without aims: trade, standing in the region and growth come last.
+  add('expand_trade', 0.16, `Exports are ${Math.round((n.trade.exportsUsd / Math.max(1, e.economy.gdpUsd)) * 100)}% of GDP; more markets mean less dependence on a few.`, null, 'long')
+  if (!d?.neutral) add('regional_alliances', 0.15, `${allied} countries are bound to defend it; that backing has to be kept up.`, null, 'long')
+  add('grow_economy', 0.14, `Growth is ${e.economy.growthRatePct.toFixed(1)}% a year.`, null, 'long')
   // One objective per kind, strongest first.
   const seen = new Set<string>()
   return out
@@ -133,6 +153,11 @@ const BIAS: Partial<Record<ObjectiveKind, Partial<Record<IgptMove, number>>>> = 
   join_bloc: { form_alliance: 0.1 },
   tech_leadership: { research: 0.1 },
   industrialize: { sign_trade: 0.06, research: 0.04 },
+  protect_integrity: { raise_military: 0.08, cut_military: -0.1, form_alliance: 0.06 },
+  economic_influence: { sign_trade: 0.1, send_aid: 0.06, sanction: -0.04 },
+  regional_alliances: { form_alliance: 0.14, improve_relations: 0.08 },
+  resolve_dispute: { improve_relations: 0.06, declare_war: -0.12 },
+  contain_neighbour: { form_alliance: 0.1, raise_military: 0.05 },
 }
 
 /** Moves aimed at a country an objective names: + toward a rival, - toward partners we depend on. */
@@ -145,6 +170,8 @@ export function objectiveBias(state: WorldState, actorId: string, move: IgptMove
     let v = (BIAS[o.kind]?.[move] ?? 0) * o.priority
     // Targeted objectives apply to their target only (and in reverse to others).
     if (o.targetId && targetId) {
+      if (o.kind === 'resolve_dispute' && o.targetId !== targetId) v = 0
+      if (o.kind === 'contain_neighbour' && move === 'form_alliance' && o.targetId === targetId) v = -0.2
       if ((o.kind === 'counter_rival' || o.kind === 'reclaim_territory' || o.kind === 'secure_border') && (move === 'sanction' || move === 'declare_war')) v = o.targetId === targetId ? v : 0
       if ((o.kind === 'secure_border' || o.kind === 'counter_rival') && move === 'form_alliance' && o.targetId === targetId) v = -0.3
       if (o.kind === 'counter_rival' && move === 'improve_relations' && o.targetId === targetId) v = -0.1 * o.priority
@@ -177,6 +204,11 @@ export const OBJECTIVE_LABEL: Record<ObjectiveKind, string> = {
   reclaim_territory: 'reclaim territory',
   expand_trade: 'expand trade',
   rebuild: 'rebuild after war',
+  protect_integrity: 'protect its territory',
+  economic_influence: 'extend its economic influence',
+  regional_alliances: 'build alliances in the region',
+  resolve_dispute: 'settle a territorial dispute',
+  contain_neighbour: 'keep a neighbour from dominating',
 }
 
 interface StrategyMove {

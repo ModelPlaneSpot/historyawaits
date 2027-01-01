@@ -1,4 +1,9 @@
-import { boundByPact, deterred } from './relations'
+import { boundByPact, deterred, nearness } from './relations'
+import { buildWorldIndex, isAlive, type WorldIndex } from '@/igpt/context'
+import { crisisMove } from './geo/assess'
+import { noteDecision } from './geo/month'
+import { geoOf, noteIncident, trustBetween } from './geo/record'
+import { recallAmbassador } from './life/abroad'
 import type { Crisis, CrisisKind, WorldState } from '@/domain/schemas'
 import { doctrineFor } from '@/igpt/doctrines'
 import { adjustOpinion, applySanction, isSanctioning } from '../modules/diplomacy'
@@ -16,8 +21,9 @@ import { opinionOf } from './negotiation'
  * energy shortage, a collapsing government, a war's refugees, an exposed
  * cyber attack. Each has a background, parties, an escalation ladder
  * (0-100), the stances of other countries (backing, condemning,
- * mediating) and a log. Escalation moves every month with the parties'
- * doctrines, their opinion of each other, the stances and the responses;
+ * mediating) and a log. Every month each government involved decides
+ * whether to press on, hold or look for a way out (crisisMove in
+ * geo/assess.ts), and that decision, with its reasons, moves the escalation;
  * at the top of the ladder a crisis turns into war, a bailout, a fallen
  * government or sanctions, and at the bottom it is resolved.
  *
@@ -40,12 +46,17 @@ export const CRISIS_LABEL: Record<CrisisKind, string> = {
   cyber_incident: 'Cyber incident',
   territorial_dispute: 'Territorial dispute',
   government_collapse: 'Government collapse',
+  diplomatic_expulsion: 'Diplomatic expulsions',
+  airspace_violation: 'Airspace violation',
+  sanctions_dispute: 'Sanctions dispute',
+  intelligence_scandal: 'Intelligence scandal',
+  disputed_election: 'Disputed election',
 }
 
-const BETWEEN: CrisisKind[] = ['border_dispute', 'maritime_incident', 'diplomatic_confrontation', 'territorial_dispute', 'cyber_incident', 'nuclear_proliferation']
-const WARLIKE: CrisisKind[] = ['border_dispute', 'maritime_incident', 'territorial_dispute']
+const BETWEEN: CrisisKind[] = ['border_dispute', 'maritime_incident', 'diplomatic_confrontation', 'territorial_dispute', 'cyber_incident', 'nuclear_proliferation', 'diplomatic_expulsion', 'airspace_violation', 'sanctions_dispute', 'intelligence_scandal']
+const WARLIKE: CrisisKind[] = ['border_dispute', 'maritime_incident', 'territorial_dispute', 'airspace_violation']
 const ECONOMIC: CrisisKind[] = ['economic_collapse', 'financial_crisis', 'energy_shortage']
-const DOMESTIC: CrisisKind[] = ['political_instability', 'government_collapse', 'terrorism']
+const DOMESTIC: CrisisKind[] = ['political_instability', 'government_collapse', 'terrorism', 'disputed_election']
 
 export function ladderStage(escalation: number): string {
   return escalation >= 75 ? 'Breaking point' : escalation >= 50 ? 'Brink' : escalation >= 25 ? 'Confrontation' : 'Tension'
@@ -72,6 +83,7 @@ export function crisisOptions(state: WorldState, c: Crisis, actorId: string): Cr
     out.push({ id: 'talks', news: 'Proposes Talks', label: `Propose talks with ${name(other)}`, effect: 'Escalation −10 and a conference next month' })
     out.push({ id: 'warn', news: 'Issues Warning', label: `Warn ${name(other)}`, effect: `Escalation +10; relations with ${name(other)} −8` })
     out.push({ id: 'mobilize', news: 'Mobilizes Forces', label: 'Mobilize forces', effect: 'Escalation +15; mobilization +10' })
+    out.push({ id: 'expel', news: 'Expels Diplomats', label: `Expel diplomats of ${name(other)}`, effect: `Escalation +7; ambassadors go home for six months; relations with ${name(other)} −6` })
     if (!isSanctioning(state, actorId, other)) out.push({ id: 'sanction', news: 'Imposes Sanctions', label: `Sanction ${name(other)}`, effect: 'Escalation +8; sanctions take effect' })
   }
   if (party && ECONOMIC.includes(c.kind)) {
@@ -80,6 +92,7 @@ export function crisisOptions(state: WorldState, c: Crisis, actorId: string): Cr
     out.push({ id: 'seek_bailout', news: 'Seeks Bailout', label: 'Seek an international bailout', effect: 'Escalation −25; debt +5% of GDP; stability −3' })
   }
   if (party && DOMESTIC.includes(c.kind)) {
+    if (c.kind === 'disputed_election') out.push({ id: 'recount', news: 'Orders a Recount', label: 'Order a recount under observers', effect: 'Escalation −18; stability +2; approval −1' })
     out.push({ id: 'reforms', news: 'Announces Reforms', label: 'Announce reforms', effect: 'Escalation −12; approval +3' })
     out.push({ id: 'crackdown', news: 'Orders Crackdown', label: 'Security crackdown', effect: 'Escalation −8 now; stability +3, unrest falls, approval −3' })
   }
@@ -101,9 +114,11 @@ export function applyCrisisResponse(state: WorldState, c: Crisis, actorId: strin
   let text: string
   const [opt, arg] = optionId.split(':')
   switch (opt) {
-    case 'de_escalate': delta = -15; if (n) n.politics.approval = clamp(n.politics.approval - 2, 0, 100); text = `${a.name} stepped back in the ${c.title.toLowerCase()}`; break
+    case 'de_escalate': delta = -15; if (n) n.politics.approval = clamp(n.politics.approval - 2, 0, 100); text = `${a.name} stepped back in the ${c.title}`; break
     case 'talks': delta = -10; if (other) organizeConference(state, actorId, c.kind === 'territorial_dispute' || c.kind === 'border_dispute' ? 'territorial' : 'security', [other, ...c.participantIds.filter((x) => x !== actorId && x !== other).slice(0, 3)], turn, rng, `${a.capital} Talks on the ${CRISIS_LABEL[c.kind]}`); text = `${a.name} proposed talks with ${on(other)}`; break
     case 'warn': delta = 10; if (other) adjustOpinion(state, actorId, other, -8); text = `${a.name} issued a stern warning to ${on(other)}`; break
+    case 'expel': delta = 7; if (other) { recallAmbassador(state, actorId, other); recallAmbassador(state, other, actorId); adjustOpinion(state, actorId, other, -6); noteIncident(state, actorId, other, -6, `${a.name} expelled diplomats of ${on(other)}`, turn) } text = `${a.name} expelled diplomats of ${on(other)}`; break
+    case 'recount': delta = -18; a.government.stability = clamp(a.government.stability + 2, 0, 100); if (n) n.politics.approval = clamp(n.politics.approval - 1, 0, 100); text = `${a.name} ordered a recount watched by observers from abroad`; break
     case 'mobilize': delta = 15; a.military.mobilizationLevel = clamp(a.military.mobilizationLevel + 10, 0, 100); text = `${a.name} mobilized its forces`; break
     case 'sanction': delta = 8; if (other) applySanction(state, actorId, other); text = `${a.name} imposed sanctions on ${on(other)}`; break
     case 'austerity': delta = -15; if (n) n.politics.approval = clamp(n.politics.approval - 4, 0, 100); a.economy.treasuryUsd += a.economy.gdpUsd * 0.005; text = `${a.name} announced an austerity package`; break
@@ -133,6 +148,8 @@ function logCrisis(c: Crisis, turn: number, text: string): void {
 export function startCrisis(state: WorldState, kind: CrisisKind, partyIds: string[], turn: number, background: string, causes: string[], escalation = 20): Crisis | null {
   const sim = state.sim!
   if (partyIds.some((p) => !state.entities[p])) return null
+  // Two countries at war are past a crisis.
+  if (BETWEEN.includes(kind) && partyIds.length > 1 && Object.values(state.wars).some((w) => w.active && ((w.attackerIds.includes(partyIds[0]) && w.defenderIds.includes(partyIds[1])) || (w.attackerIds.includes(partyIds[1]) && w.defenderIds.includes(partyIds[0]))))) return null
   const key = [...partyIds].sort().join('|')
   if (Object.values(sim.crises).some((c) => c.status === 'active' && [...c.partyIds].sort().join('|') === key)) return null
   const names = partyIds.map((p) => state.entities[p].name)
@@ -145,7 +162,7 @@ export function startCrisis(state: WorldState, kind: CrisisKind, partyIds: strin
   logCrisis(c, turn, background)
   sim.crises[c.id] = c
   updateStances(state, c)
-  pushNews(state, turn, `Crisis: ${title}`, `${background} ${causes.length ? `Behind it: ${causes.join('; ').toLowerCase()}.` : ''}`, partyIds, {
+  pushNews(state, turn, `Crisis: ${title}`, `${background} ${causes.length ? `Behind it: ${causes.join('; ')}.` : ''}`, partyIds, {
     category: BETWEEN.includes(kind) ? 'diplomacy' : ECONOMIC.includes(kind) ? 'economy' : 'politics', importance: 'major', historyCategory: 'crisis', threadId: c.id, causes,
   })
   return c
@@ -168,16 +185,17 @@ function updateStances(state: WorldState, c: Crisis): void {
 
 // ------------------------------------------------------------------ monthly
 
-const MAX_ACTIVE = 4
+const MAX_ACTIVE = 6
 
 export function advanceCrises(state: WorldState, turn: number, rng: () => number): void {
   const sim = state.sim
   if (!sim) return
   const growth: Record<string, number> = {}
   const infl: Record<string, number> = {}
+  const index = buildWorldIndex(state, turn)
   for (const c of Object.values(sim.crises)) {
     if (c.status !== 'active') continue
-    stepCrisis(state, c, turn, rng)
+    stepCrisis(state, c, turn, rng, index)
     if (c.status === 'active' && (ECONOMIC.includes(c.kind) || c.kind === 'refugee_crisis' || DOMESTIC.includes(c.kind))) {
       const p = c.partyIds[0]
       growth[p] = (growth[p] ?? 0) - c.escalation / (ECONOMIC.includes(c.kind) ? 35 : 120)
@@ -191,23 +209,48 @@ export function advanceCrises(state: WorldState, turn: number, rng: () => number
     n.bonuses.crisisGrowth = round(clamp((growth[id] ?? 0) - cyber, -4, 0), 3)
     n.bonuses.crisisInflation = round(clamp(infl[id] ?? 0, 0, 8), 3)
   }
-  if (Object.values(sim.crises).filter((c) => c.status === 'active').length < MAX_ACTIVE && rng() < 0.3) spawnCrisis(state, turn, rng)
+  if (Object.values(sim.crises).filter((c) => c.status === 'active').length < MAX_ACTIVE && rng() < 0.4) spawnCrisis(state, turn, rng)
   // Keep the 25 most recent finished crises.
   const done = Object.values(sim.crises).filter((c) => c.status !== 'active').sort((a, b) => (b.endTurn ?? 0) - (a.endTurn ?? 0))
   for (const c of done.slice(25)) delete sim.crises[c.id]
 }
 
-function stepCrisis(state: WorldState, c: Crisis, turn: number, rng: () => number): void {
+/** The governments involved each decide on a step, for reasons that go on
+ *  record (and into the news when they matter). */
+function partiesDecide(state: WorldState, c: Crisis, turn: number, rng: () => number, index: WorldIndex): void {
+  if (!BETWEEN.includes(c.kind) || c.partyIds.length < 2) return
+  const [a, b] = c.partyIds
+  for (const [id, other] of [[a, b], [b, a]]) {
+    const e = state.entities[id]
+    if (c.status !== 'active' || (e.isPlayerControlled && !state.igpt.autopilot) || !isAlive(e) || rng() > 0.6) continue
+    const options = crisisOptions(state, c, id).map((o) => o.id).filter((o) => o !== 'talks' || !c.moves?.some((m) => m.opt === 'talks'))
+    const choice = crisisMove(state, index, c, id, other, options, rng())
+    if (!choice) continue
+    const news = crisisOptions(state, c, id).find((o) => o.id === choice.option)?.news ?? ''
+    const before = Math.round(c.escalation)
+    const text = applyCrisisResponse(state, c, id, choice.option, turn, rng)
+    c.moves = [...(c.moves ?? []), { turn, by: id, opt: choice.option, why: choice.why }].slice(-16)
+    const last = c.log[c.log.length - 1]
+    last.text += ` Why: ${choice.why}.`
+    noteDecision(state, { turn, actorId: id, targetId: other, kind: 'crisis', summary: `${e.name} ${news.toLowerCase()} in the ${c.title}`, reasons: [choice.why.charAt(0).toUpperCase() + choice.why.slice(1), `Escalation went from ${before} to ${Math.round(c.escalation)} of 100`], posture: state.sim!.geo?.postures[id]?.kind ?? null })
+    if (choice.option === 'warn' && other !== state.playerEntityId) continue // words alone are not world news
+    pushNews(state, turn, `${e.name} ${news} in ${c.title}`, `${text.split(': ')[0]}. Its reasoning, according to officials: ${choice.why}.`, [id, other], { category: 'diplomacy', importance: other === state.playerEntityId ? 'major' : 'medium', historyCategory: 'crisis', threadId: c.id, causes: [choice.why] })
+  }
+}
+
+function stepCrisis(state: WorldState, c: Crisis, turn: number, rng: () => number, index: WorldIndex): void {
   const [a, b] = c.partyIds
   const ea = state.entities[a]
   if (!ea || (b && !state.entities[b])) return endCrisis(state, c, turn, 'faded', 'One of the parties no longer exists.')
   const before = c.escalation
   const da = doctrineFor(ea)
-  let drift = (rng() - 0.5) * 8
+  let drift = (rng() - 0.5) * 4
+  partiesDecide(state, c, turn, rng, index)
   if (b) {
     const db = doctrineFor(state.entities[b])
     const op = opinionOf(state, a, b)
-    drift += (da.aggression - 0.4) * 6 + (db.aggression - 0.45) * 3 - op / 40 - (da.diplomacy - 0.5) * 4
+    drift += (da.aggression - 0.4) * 3 + (db.aggression - 0.45) * 2 - op / 50 - (da.diplomacy - 0.5) * 3 - 1
+    if (c.kind === 'sanctions_dispute' && !isSanctioning(state, a, b) && !isSanctioning(state, b, a)) return endCrisis(state, c, turn, 'resolved', 'The sanctions behind it have been lifted.')
     // A war between them settles the matter one way or another.
     if (Object.values(state.wars).some((w) => w.active && [...w.attackerIds, ...w.defenderIds].includes(a) && [...w.attackerIds, ...w.defenderIds].includes(b))) return endCrisis(state, c, turn, 'war', 'The crisis has become a war.')
   } else drift += conditionPressure(state, c) * 6 - 2
@@ -219,14 +262,14 @@ function stepCrisis(state: WorldState, c: Crisis, turn: number, rng: () => numbe
   if (ladderStage(before) !== ladderStage(c.escalation)) {
     const up = c.escalation > before
     logCrisis(c, turn, `${up ? 'Escalated' : 'Eased'} to ${ladderStage(c.escalation).toLowerCase()} (${Math.round(c.escalation)}).`)
-    pushNews(state, turn, `${c.title} ${up ? 'Escalates' : 'Eases'}`, `The ${c.title.toLowerCase()} has ${up ? 'escalated' : 'eased'} to ${ladderStage(c.escalation).toLowerCase()}. ${up ? 'Diplomats warn that the situation could spiral further.' : 'Officials on both sides sound calmer.'}`, c.partyIds, {
+    pushNews(state, turn, `${c.title} ${up ? 'Escalates' : 'Eases'}`, `The ${c.title} has ${up ? 'escalated' : 'eased'} to ${ladderStage(c.escalation).toLowerCase()}. ${up ? 'Diplomats warn that the situation could spiral further.' : 'Officials on both sides sound calmer.'}`, c.partyIds, {
       category: BETWEEN.includes(c.kind) ? 'diplomacy' : 'politics', importance: up && c.escalation >= 50 ? 'major' : 'medium', historyCategory: 'crisis', threadId: c.id,
     })
   }
   // Domestic and economic crises wear on their country while they last.
   if (DOMESTIC.includes(c.kind)) ea.government.stability = clamp(ea.government.stability - c.escalation / 60, 0, 100)
   if (c.kind === 'refugee_crisis') { ea.economy.treasuryUsd -= ea.economy.gdpUsd * 0.0002; ea.population.unrest = clamp(ea.population.unrest + 0.5, 0, 100) }
-  if ((c.kind === 'diplomatic_confrontation' || c.kind === 'cyber_incident' || c.kind === 'nuclear_proliferation') && b) adjustOpinion(state, a, b, -1)
+  if ((c.kind === 'diplomatic_confrontation' || c.kind === 'cyber_incident' || c.kind === 'nuclear_proliferation' || c.kind === 'intelligence_scandal' || c.kind === 'diplomatic_expulsion') && b) adjustOpinion(state, a, b, -1)
 
   if (turn % 30 === 0) updateStances(state, c)
   if (c.escalation >= 85) return topOfLadder(state, c, turn)
@@ -234,6 +277,7 @@ function stepCrisis(state: WorldState, c: Crisis, turn: number, rng: () => numbe
   if (turn - c.startTurn > 180) endCrisis(state, c, turn, 'faded', 'The crisis has faded from the headlines.')
 }
 
+const turnsSinceVote = (state: WorldState, c: Crisis): number => state.turn - (state.sim!.nations[c.partyIds[0]]?.politics.lastElectionTurn ?? -999)
 /** How strongly the conditions behind a one-country crisis persist (0..1). */
 function conditionPressure(state: WorldState, c: Crisis): number {
   const e = state.entities[c.partyIds[0]]
@@ -242,6 +286,7 @@ function conditionPressure(state: WorldState, c: Crisis): number {
     case 'financial_crisis': return clamp((e.economy.debtToGdpPct - 90) / 60, 0, 1) * (e.economy.growthRatePct < 1 ? 1 : 0.4)
     case 'economic_collapse': return clamp((e.economy.inflationPct - 15) / 30 + (-e.economy.growthRatePct - 2) / 6, 0, 1)
     case 'energy_shortage': { const gi = GOOD_INDEX.electricity; return n ? clamp((n.trade.shortage[gi] / Math.max(1, n.trade.cons[gi])) * 8, 0, 1) : 0 }
+    case 'disputed_election': return clamp((turnsSinceVote(state, c) > 40 ? 0 : 0.5) + (45 - e.government.stability) / 60, 0, 1)
     case 'political_instability':
     case 'government_collapse': return clamp((40 - e.government.stability) / 30 + (30 - (n?.politics.approval ?? 50)) / 40, 0, 1)
     case 'terrorism': return clamp((45 - e.government.stability) / 40, 0, 1) * 0.6
@@ -265,7 +310,7 @@ function topOfLadder(state: WorldState, c: Crisis, turn: number): void {
     logCrisis(c, turn, `${ea.name} stepped back from the brink.`)
     return
   }
-  if (b && (c.kind === 'diplomatic_confrontation' || c.kind === 'cyber_incident' || c.kind === 'nuclear_proliferation')) {
+  if (b && BETWEEN.includes(c.kind)) {
     if (!isSanctioning(state, b, a)) applySanction(state, b, a)
     return endCrisis(state, c, turn, 'resolved', `${state.entities[b].name} imposed sanctions on ${ea.name}.`)
   }
@@ -275,7 +320,7 @@ function topOfLadder(state: WorldState, c: Crisis, turn: number): void {
     ea.government.stability = clamp(ea.government.stability - 6, 0, 100)
     return endCrisis(state, c, turn, 'resolved', `${ea.name} was forced into an emergency international bailout with tough conditions.`)
   }
-  if (c.kind === 'political_instability' || c.kind === 'government_collapse') {
+  if (c.kind === 'political_instability' || c.kind === 'government_collapse' || c.kind === 'disputed_election') {
     if (ea.government.type === 'democracy' && !ea.isPlayerControlled) applyCallElection(state, ea, turn)
     ea.government.stability = clamp(ea.government.stability - 8, 0, 100)
     return endCrisis(state, c, turn, 'resolved', ea.government.type === 'democracy' ? `The government of ${ea.name} fell and early elections were called.` : `The leadership of ${ea.name} survived only by force.`)
@@ -288,6 +333,7 @@ function endCrisis(state: WorldState, c: Crisis, turn: number, status: Crisis['s
   c.endTurn = turn
   c.outcome = outcome
   logCrisis(c, turn, outcome)
+  if (c.partyIds.length === 2 && BETWEEN.includes(c.kind)) noteIncident(state, c.partyIds[0], c.partyIds[1], c.peakEscalation >= 50 ? -8 : -3, `${c.title} (peak ${Math.round(c.peakEscalation)}/100): ${outcome.charAt(0).toLowerCase()}${outcome.slice(1).replace(/\.$/, '')}`, turn)
   if (status === 'war') return // the war module reports the war itself
   pushNews(state, turn, status === 'resolved' ? `${c.title} Ends` : `${c.title} Fades`, `${outcome} The crisis lasted ${Math.max(1, Math.round((turn - c.startTurn) / 10))} months and peaked at ${ladderStage(c.peakEscalation).toLowerCase()}.`, c.partyIds, {
     category: BETWEEN.includes(c.kind) ? 'diplomacy' : 'politics', importance: 'medium', historyCategory: 'crisis', threadId: c.id,
@@ -325,6 +371,34 @@ function spawnCrisis(state: WorldState, turn: number, rng: () => number): void {
     if (short > 0.06 && !recent('energy_shortage', [e.id])) cands.push({ w: 0.7, kind: 'energy_shortage', parties: [e.id], bg: `Rolling blackouts have hit ${e.name}: the grid cannot meet demand.`, causes: [`${Math.round(short * 100)}% of electricity demand unmet`] })
     if (n.politics.approval < 22 && e.government.stability < 40 && !recent('political_instability', [e.id])) cands.push({ w: 0.6, kind: e.government.stability < 20 ? 'government_collapse' : 'political_instability', parties: [e.id], bg: `Mass protests are calling for the government of ${e.name} to go.`, causes: [`Approval at ${Math.round(n.politics.approval)}%`, `Stability at ${Math.round(e.government.stability)}`] })
     if (e.government.stability < 28 && !recent('terrorism', [e.id])) cands.push({ w: 0.25, kind: 'terrorism', parties: [e.id], bg: `A wave of attacks by armed groups has struck ${e.name}.`, causes: [`Stability at ${Math.round(e.government.stability)}`] })
+  }
+  // Confrontations between any two countries whose record calls for one.
+  for (const [k, p] of Object.entries(geoOf(state).pairs)) {
+    const [x, y] = k.split('|')
+    const ex = state.entities[x]
+    const ey = state.entities[y]
+    if (!ex || !ey || !isAlive(ex) || !isAlive(ey) || atWar(x) || atWar(y)) continue
+    const op = (opinionOf(state, x, y) + opinionOf(state, y, x)) / 2
+    if (op > -20) continue
+    const [f, t] = doctrineFor(ex).aggression >= doctrineFor(ey).aggression ? [ex, ey] : [ey, ex]
+    const bad = p.incidents.filter((i) => i.v <= -5 && turn - i.turn <= 90 && !/expelled|peak /.test(i.text)).slice(-1)[0]
+    const trust = trustBetween(state, x, y)
+    if (bad && op < -30 && !recent('diplomatic_expulsion', [x, y])) cands.push({ w: 0.5, kind: 'diplomatic_expulsion', parties: [t.id, f.id], bg: `${t.name} has ordered diplomats of ${f.name} to leave the country, and ${f.name} promises an answer in kind.`, causes: [bad.text, `Relations at ${Math.round(op)}`] })
+    if (nearness(ex, ey) >= 1 && Math.min(ex.military.equipment.aircraft, ey.military.equipment.aircraft) > 40 && trust < 45 && !recent('airspace_violation', [x, y])) cands.push({ w: 0.25, kind: 'airspace_violation', parties: [f.id, t.id], bg: `Warplanes of ${f.name} have crossed into the airspace of ${t.name}, which scrambled fighters to turn them back.`, causes: [`Relations at ${Math.round(op)}`, `Trust between the two at ${Math.round(trust)} of 100`] })
+  }
+  for (const s of Object.values(state.sanctions)) {
+    const x = state.entities[s.actorId]
+    const y = state.entities[s.targetId]
+    if (!x || !y || s.startTurn <= 0 || turn - s.startTurn > 60 || atWar(x.id) || atWar(y.id) || recent('sanctions_dispute', [x.id, y.id])) continue
+    cands.push({ w: 0.4, kind: 'sanctions_dispute', parties: [y.id, x.id], bg: `${y.name} calls the sanctions imposed by ${x.name} economic warfare and demands that they end.`, causes: [`New sanctions of ${x.name} on ${y.name}`] })
+  }
+  for (const e of Object.values(state.entities)) {
+    const pol = sim.nations[e.id]?.politics
+    const vote = pol?.lastElection
+    if (e.kind !== 'country' || !pol || pol.lastElectionTurn == null || turn - pol.lastElectionTurn > 30 || pol.lastElectionTurn <= 0 || e.government.stability > 55) continue
+    const two = Object.values(vote?.shares ?? {}).sort((p, q) => q - p)
+    const margin = two.length > 1 ? two[0] - two[1] : 99
+    if (margin < 6 && !recent('disputed_election', [e.id])) cands.push({ w: 0.8, kind: 'disputed_election', parties: [e.id], bg: `The losing side refuses to accept the result of the election in ${e.name}, decided by ${margin.toFixed(1)} points, and has called its supporters onto the streets.`, causes: [`A margin of ${margin.toFixed(1)} points`, `Stability at ${Math.round(e.government.stability)}`] })
   }
   for (const w of Object.values(state.wars)) {
     if (!w.active) continue

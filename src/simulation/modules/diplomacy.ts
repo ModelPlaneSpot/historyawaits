@@ -167,8 +167,8 @@ export function applyWithdrawRecognition(state: WorldState, actorId: string, tar
   adjustOpinion(state, actorId, targetId, -25)
 }
 
-export function applyImproveRelations(state: WorldState, actorId: string, targetId: string): void {
-  adjustOpinion(state, actorId, targetId, 20)
+export function applyImproveRelations(state: WorldState, actorId: string, targetId: string, points = 20): void {
+  adjustOpinion(state, actorId, targetId, points)
   const rel = state.entities[actorId]?.relations.find((r) => r.otherEntityId === targetId)
   if (!rel) return
   if (rel.status === 'hostile' && rel.opinion > -20) setRelationStatus(state, actorId, targetId, 'neutral')
